@@ -55,6 +55,7 @@ public static class WateringFittings
         switch (source.kind)
         {
             case PileKind.HandPump: return source.litres;
+            case PileKind.DrilledWell: return source.litres;   // pumped (E2)
             case PileKind.FuelPump: return WateringRules.FuelPumpLitres(source.Count(WateringRules.GasolineId), source.litres);
             default:
                 int n = 0;
@@ -73,6 +74,8 @@ public static class WateringFittings
                 given = Mathf.Min(litres, source.litres);
                 source.litres -= given;
                 return given;
+            case PileKind.DrilledWell:
+                return PoweredUpgrades.DrawPumped(source, litres);   // the well pump (E2)
             case PileKind.FuelPump:
                 while (source.litres < litres && source.Count(WateringRules.GasolineId) > 0)
                 {
@@ -98,9 +101,16 @@ public static class WateringFittings
         }
     }
 
-    // The nearest source within reach that has water (or, if none has, the nearest at all, so the prompt can say it is empty).
+    // The nearest source within reach that has water (or, if none has, the nearest at all, so the prompt can say it is empty). A fitting plumbed to a
+    // Drilled Well whose pump has power (E2) draws from the well first, however far it is.
     public static WoodPileState SourceOf(WoodManager wood, WoodPileState fitting, out float metres)
     {
+        WoodPileState pumped = PoweredUpgrades.PumpedSource(fitting);
+        if (pumped != null && pumped.litres > 0)
+        {
+            metres = Vector3.Distance(pumped.position, fitting.position);
+            return pumped;
+        }
         WoodPileState best = null, bestDry = null;
         float bestD = float.MaxValue, bestDryD = float.MaxValue;
         foreach (WoodPileState pile in wood.Piles)

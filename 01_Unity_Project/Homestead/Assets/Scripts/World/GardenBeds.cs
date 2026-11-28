@@ -103,6 +103,8 @@ public static class GardenBeds
         WateringFittings.Hour(wood);
         // The vent openers (G6): each opens or shuts its cover for the hour, before the heat and the beds.
         VentOpeners.Hour(wood, airC);
+        // The Thermostat Controllers (E2): after the openers, so a powered controller has the last word on the vents, and before the heat it sets.
+        PoweredUpgrades.Hour(wood, airC);
         // Greenhouse stoves and heaters (G4): whether each burns this hour, before the beds and benches feel it.
         GreenhouseHeat.Hour(wood, airC);
         // Glass Greenhouses' seedling benches (G3).

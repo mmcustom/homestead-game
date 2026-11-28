@@ -27,6 +27,7 @@ public static class GreenhouseHeat
         foreach (WoodPileState pile in heat)
             if (pile.kind == PileKind.WaterBarrels)
                 insideC += GreenhouseHeatRules.BarrelEffectC(sun01);
+        float target = PoweredUpgrades.HeatTarget(house, float.NaN); // the Thermostat Controller's setting while it runs (E2)
         foreach (WoodPileState pile in heat)
         {
             if (!IsBurning(pile))
@@ -34,8 +35,13 @@ public static class GreenhouseHeat
             if (pile.kind == PileKind.GreenhouseStove)
                 insideC += GreenhouseHeatRules.StoveGainC(SizeOf(house));
             else if (pile.kind == PileKind.PropaneHeater)
-                insideC += GreenhouseHeatRules.PropaneGainC(insideC, SizeOf(house));
+                insideC += GreenhouseHeatRules.PropaneGainC(insideC, SizeOf(house), float.IsNaN(target) ? GreenhouseHeatRules.PropaneHoldC : target);
+            else if (pile.kind == PileKind.ElectricHeater)
+                insideC += PoweredRules.ElectricGainC(insideC, SizeOf(house), float.IsNaN(target) ? PoweredRules.ElectricHoldC : target);
         }
+        // The controller's fan (E2) takes a little more heat out while it runs.
+        if (PoweredUpgrades.FanRunningIn(house))
+            insideC -= PoweredRules.FanCoolingC;
         return insideC;
     }
 
@@ -57,7 +63,9 @@ public static class GreenhouseHeat
             if (pile.kind == PileKind.GreenhouseStove && pile.Count(GreenhouseHeatRules.FirewoodId) > 0 && insideC < GreenhouseHeatRules.StoveTargetC)
                 insideC += GreenhouseHeatRules.StoveGainC(size);
             else if (pile.kind == PileKind.PropaneHeater && (pile.jobHours > 0f || pile.Count(GreenhouseHeatRules.TankId) > 0))
-                insideC += GreenhouseHeatRules.PropaneGainC(insideC, size);
+                insideC += GreenhouseHeatRules.PropaneGainC(insideC, size, PoweredUpgrades.HeatTarget(cover, GreenhouseHeatRules.PropaneHoldC));
+            else if (pile.kind == PileKind.ElectricHeater && PoweredUpgrades.Powered(cover))
+                insideC += PoweredRules.ElectricGainC(insideC, size, PoweredUpgrades.HeatTarget(cover, PoweredRules.ElectricHoldC));
         }
         return insideC;
     }
@@ -68,7 +76,7 @@ public static class GreenhouseHeat
         bool stoveOut = false, propaneOut = false;
         foreach (WoodPileState pile in new List<WoodPileState>(wood.Piles))
         {
-            if (pile.kind != PileKind.GreenhouseStove && pile.kind != PileKind.PropaneHeater)
+            if (pile.kind != PileKind.GreenhouseStove && pile.kind != PileKind.PropaneHeater && pile.kind != PileKind.ElectricHeater)
                 continue;
             bool wasBurning = IsBurning(pile);
             pile.cropFlags &= ~Burning;
@@ -81,10 +89,21 @@ public static class GreenhouseHeat
             }
             float inside = GardenBeds.FrameInside(house, airC); // the barrels, but not this heater
             int size = SizeOf(house);
-            if (pile.kind == PileKind.GreenhouseStove)
+            if (pile.kind == PileKind.ElectricHeater)
+            {
+                // No fuel (E2): it heats while its greenhouse is wired and powered, to its own 5 C or the controller's setting.
+                float gain = PoweredUpgrades.Powered(house) ? PoweredRules.ElectricGainC(inside, size, PoweredUpgrades.HeatTarget(house, PoweredRules.ElectricHoldC)) : 0f;
+                if (gain > 0f)
+                {
+                    pile.cropFlags |= Burning;
+                    if (PowerManager.Instance != null)
+                        PowerManager.Instance.AddLoadWh(PoweredRules.ElectricWh(gain, size));
+                }
+            }
+            else if (pile.kind == PileKind.GreenhouseStove)
             {
                 int wood_ = pile.Count(GreenhouseHeatRules.FirewoodId);
-                if (GreenhouseHeatRules.StoveBurns(true, wood_, inside))
+                if (GreenhouseHeatRules.StoveBurns(true, wood_, inside, PoweredUpgrades.HeatTarget(house, GreenhouseHeatRules.StoveTargetC)))
                 {
                     pile.Take(GreenhouseHeatRules.FirewoodId, 1);
                     pile.cropFlags |= Burning;
@@ -97,7 +116,7 @@ public static class GreenhouseHeat
             }
             else
             {
-                float burn = GreenhouseHeatRules.PropaneBurn(inside, size);
+                float burn = GreenhouseHeatRules.PropaneBurn(inside, size, PoweredUpgrades.HeatTarget(house, GreenhouseHeatRules.PropaneHoldC));
                 if (burn > 0f)
                 {
                     if (pile.jobHours <= 0f && pile.Count(GreenhouseHeatRules.TankId) > 0)
@@ -138,6 +157,11 @@ public static class GreenhouseHeat
         {
             case PileKind.GreenhouseStove: return GreenhouseHeatRules.StoveHeader(IsOn(s), IsBurning(s), s.Count(GreenhouseHeatRules.FirewoodId));
             case PileKind.PropaneHeater: return GreenhouseHeatRules.HeaterHeader(IsOn(s), IsBurning(s), s.Count(GreenhouseHeatRules.TankId), s.jobHours);
+            case PileKind.ElectricHeater:
+            {
+                WoodPileState house = WoodManager.Instance != null ? WoodManager.Instance.HouseAt(s.position) : null;
+                return PoweredRules.HeaterHeader(IsOn(s), house != null && PoweredUpgrades.Powered(house), IsBurning(s), PoweredUpgrades.HeatTarget(house, PoweredRules.ElectricHoldC));
+            }
             default: return GreenhouseHeatRules.BarrelsHeader;
         }
     }
@@ -148,6 +172,7 @@ public static class GreenhouseHeat
         {
             case PileKind.GreenhouseStove: return GreenhouseHeatRules.StovePrompt(IsOn(s), s.Count(GreenhouseHeatRules.FirewoodId));
             case PileKind.PropaneHeater: return GreenhouseHeatRules.HeaterPrompt(IsOn(s), s.jobHours > 0f || s.Count(GreenhouseHeatRules.TankId) > 0);
+            case PileKind.ElectricHeater: return PoweredRules.HeaterPrompt(IsOn(s));
             default: return null;
         }
     }
@@ -155,7 +180,7 @@ public static class GreenhouseHeat
     public static string SecondaryPrompt(WoodPileState s)
     {
         if (WoodManager.HammerEquipped)
-            return $"Take the {WoodManager.PileName(s.kind)} out  (half its materials back, and its fuel)";
+            return s.kind == PileKind.ElectricHeater ? $"Take the {WoodManager.PileName(s.kind)} out  (it comes back whole)" : $"Take the {WoodManager.PileName(s.kind)} out  (half its materials back, and its fuel)";
         switch (s.kind)
         {
             case PileKind.GreenhouseStove: return GreenhouseHeatRules.StoveLoadPrompt(Carried(GreenhouseHeatRules.FirewoodId), s.Count(GreenhouseHeatRules.FirewoodId));
@@ -171,7 +196,7 @@ public static class GreenhouseHeat
         WoodManager wood = WoodManager.Instance;
         if (wood == null || s.kind == PileKind.WaterBarrels)
             return;
-        bool fuel = s.kind == PileKind.GreenhouseStove ? s.Count(GreenhouseHeatRules.FirewoodId) > 0 : s.jobHours > 0f || s.Count(GreenhouseHeatRules.TankId) > 0;
+        bool fuel = s.kind == PileKind.ElectricHeater || (s.kind == PileKind.GreenhouseStove ? s.Count(GreenhouseHeatRules.FirewoodId) > 0 : s.jobHours > 0f || s.Count(GreenhouseHeatRules.TankId) > 0);
         if (!IsOn(s) && !fuel)
         {
             ToolStatus.Flash(Prompt(s), 2.5f);
@@ -186,6 +211,11 @@ public static class GreenhouseHeat
         wood.NotifyChanged(s);
         if (AudioManager.Instance != null)
             AudioManager.Instance.Play(SoundCue.UiClick);
+        if (s.kind == PileKind.ElectricHeater)
+        {
+            ToolStatus.Flash(IsOn(s) ? (house != null && PoweredUpgrades.Powered(house) ? "Turned the Electric Heater on" : "Turned it on - it heats once this greenhouse is wired to the Power Shed and has power") : "Turned the Electric Heater off", 3f);
+            return;
+        }
         ToolStatus.Flash(s.kind == PileKind.GreenhouseStove
             ? (IsOn(s) ? $"Lit the stove - it burns while the greenhouse is below {GreenhouseHeatRules.StoveTargetC:0} C" : "Let the stove go out")
             : (IsOn(s) ? $"Turned the heater on - it keeps the greenhouse at {GreenhouseHeatRules.PropaneHoldC:0} C or above" : "Turned the heater off"), 3f);
@@ -264,6 +294,10 @@ public static class GreenhouseHeat
                 Tinted(Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(0f, 0.56f, 0f), new Vector3(0.42f, 0.04f, 0.42f)), iron);
                 if (IsBurning(state))
                     Tinted(Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(0f, 0.6f, 0f), new Vector3(0.36f, 0.01f, 0.36f)), new Color(1f, 0.4f, 0.1f));
+                break;
+            case PileKind.ElectricHeater:
+                Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.3f, 0f), new Vector3(0.4f, 0.5f, 0.25f)), steel);
+                Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.34f, -0.13f), new Vector3(0.3f, 0.3f, 0.01f)), IsBurning(state) ? new Color(1f, 0.35f, 0.1f) : iron);
                 break;
             default:
                 foreach (float x in new[] { -0.3f, 0.3f })

@@ -44,7 +44,7 @@ public class FelledTree
 // Kitchen add-ons, batch 1: Countertop, Shelving, Grill (a Wood-Fired Grill: a second furnished fire) and SlopSink stand in the four fixed slots of a finished Kitchen
 // (Setbacks.KitchenLayout; WoodManager.AddonSlots). Single-step builds with the Hammer; the slot is just their position, so there is no parent link saved.
 // (Saved as numbers, so new kinds go on the end.)
-public enum PileKind { Felled, WoodStorage, RockStorage, WaterBarrel, FoodCache, StorageBin, Tent, LeanTo, Cabin, CabinSite, ToolRack, TarpShelter, RainBarrel, WellSite, Well, Outhouse, OuthouseSite, WaterBarrelSite, RainBarrelSite, FoodCacheSite, WoodShedSite, WoodShed, KitchenSite, KitchenRoofSite, Kitchen, Countertop, Shelving, Grill, SlopSink, LeachHopperSite, LeachHopper, HandCartSite, HandCart, WorkshopSite, Workshop, PotterSite, PotterShed, KilnSite, Kiln, CharcoalPitSite, CharcoalPit, BloomerySite, Bloomery, SmithySite, Smithy, CompostBin, DryingRack, SmokehouseSite, Smokehouse, RootCellarSite, RootCellar, SawPitSite, SawPit, SaltBarrel, HideFrame, TanningVat, SawmillSite, Sawmill, GardenBed, TanningVatSite, RaisedBedSite, WattleFence, DeerFence, FenceGate, ColdFrameSmall, ColdFrameMedium, ColdFrameLarge, HoopHouseSiteSmall, HoopHouseSiteMedium, HoopHouseSiteLarge, HoopHouseSmall, HoopHouseMedium, HoopHouseLarge, GlassHouseSiteSmall, GlassHouseSiteMedium, GlassHouseSiteLarge, GlassHouseSmall, GlassHouseMedium, GlassHouseLarge, SeedlingBench, GreenhouseStove, PropaneHeater, WaterBarrels, HoseBib, HoseReel, HandPump, FuelPump, VentOpener, DeliveryPad, PoleBarnSiteSmall, PoleBarnSiteMedium, PoleBarnSiteLarge, PoleBarnSmall, PoleBarnMedium, PoleBarnLarge, DrilledWellSite, DrilledWell, PowerShed, SolarRack, Generator }
+public enum PileKind { Felled, WoodStorage, RockStorage, WaterBarrel, FoodCache, StorageBin, Tent, LeanTo, Cabin, CabinSite, ToolRack, TarpShelter, RainBarrel, WellSite, Well, Outhouse, OuthouseSite, WaterBarrelSite, RainBarrelSite, FoodCacheSite, WoodShedSite, WoodShed, KitchenSite, KitchenRoofSite, Kitchen, Countertop, Shelving, Grill, SlopSink, LeachHopperSite, LeachHopper, HandCartSite, HandCart, WorkshopSite, Workshop, PotterSite, PotterShed, KilnSite, Kiln, CharcoalPitSite, CharcoalPit, BloomerySite, Bloomery, SmithySite, Smithy, CompostBin, DryingRack, SmokehouseSite, Smokehouse, RootCellarSite, RootCellar, SawPitSite, SawPit, SaltBarrel, HideFrame, TanningVat, SawmillSite, Sawmill, GardenBed, TanningVatSite, RaisedBedSite, WattleFence, DeerFence, FenceGate, ColdFrameSmall, ColdFrameMedium, ColdFrameLarge, HoopHouseSiteSmall, HoopHouseSiteMedium, HoopHouseSiteLarge, HoopHouseSmall, HoopHouseMedium, HoopHouseLarge, GlassHouseSiteSmall, GlassHouseSiteMedium, GlassHouseSiteLarge, GlassHouseSmall, GlassHouseMedium, GlassHouseLarge, SeedlingBench, GreenhouseStove, PropaneHeater, WaterBarrels, HoseBib, HoseReel, HandPump, FuelPump, VentOpener, DeliveryPad, PoleBarnSiteSmall, PoleBarnSiteMedium, PoleBarnSiteLarge, PoleBarnSmall, PoleBarnMedium, PoleBarnLarge, DrilledWellSite, DrilledWell, PowerShed, SolarRack, Generator, ThermostatController, ElectricHeater, SinkFaucet, BatteryCharger, PowerShedSite }
 
 [Serializable]
 public class WoodPileState
@@ -293,7 +293,7 @@ public class WoodPileState
     public bool IsOpenWoodPile => IsWoodPile;
     public bool IsWoodShed => kind == PileKind.WoodShed;
     // Drawn and handled by PlacedStructure, not WoodPile or Shelter.
-    public bool IsPlacedStructure => kind == PileKind.WellSite || kind == PileKind.Well || kind == PileKind.DrilledWellSite || kind == PileKind.DrilledWell || PowerStructures.IsPowerKind(kind) || kind == PileKind.Outhouse || kind == PileKind.Kitchen || kind == PileKind.Countertop || kind == PileKind.Grill || kind == PileKind.SlopSink || kind == PileKind.LeachHopper || kind == PileKind.Workshop || kind == PileKind.PotterShed || kind == PileKind.Kiln || kind == PileKind.CharcoalPit || kind == PileKind.Bloomery || kind == PileKind.Smithy || kind == PileKind.Smokehouse || kind == PileKind.SawPit || kind == PileKind.HideFrame || kind == PileKind.TanningVat || kind == PileKind.Sawmill || kind == PileKind.GardenBed || WoodManager.IsFenceKind(kind) || WoodManager.IsColdFrame(kind) || WoodManager.IsWalkIn(kind) || kind == PileKind.SeedlingBench || WoodManager.IsHeatKind(kind) || WateringFittings.IsWaterKind(kind) || kind == PileKind.VentOpener || WellsAndOuthouses.IsStagedSite(kind);
+    public bool IsPlacedStructure => kind == PileKind.WellSite || kind == PileKind.Well || kind == PileKind.DrilledWellSite || kind == PileKind.DrilledWell || PowerStructures.IsPowerKind(kind) || PoweredUpgrades.IsKind(kind) || kind == PileKind.BatteryCharger || kind == PileKind.PowerShedSite || kind == PileKind.Outhouse || kind == PileKind.Kitchen || kind == PileKind.Countertop || kind == PileKind.Grill || kind == PileKind.SlopSink || kind == PileKind.LeachHopper || kind == PileKind.Workshop || kind == PileKind.PotterShed || kind == PileKind.Kiln || kind == PileKind.CharcoalPit || kind == PileKind.Bloomery || kind == PileKind.Smithy || kind == PileKind.Smokehouse || kind == PileKind.SawPit || kind == PileKind.HideFrame || kind == PileKind.TanningVat || kind == PileKind.Sawmill || kind == PileKind.GardenBed || WoodManager.IsFenceKind(kind) || WoodManager.IsColdFrame(kind) || WoodManager.IsWalkIn(kind) || kind == PileKind.SeedlingBench || WoodManager.IsHeatKind(kind) || WateringFittings.IsWaterKind(kind) || kind == PileKind.VentOpener || WellsAndOuthouses.IsStagedSite(kind);
     public bool IsKitchen => kind == PileKind.KitchenSite || kind == PileKind.KitchenRoofSite || kind == PileKind.Kitchen;
     // A Countertop, Shelving, Grill or Slop Sink: stands in one of a finished Kitchen's four fixed slots (Setbacks.KitchenLayout).
     public bool IsKitchenAddon => WoodManager.IsKitchenAddon(kind);
@@ -326,6 +326,11 @@ public class WoodPileState
             case PileKind.PowerShed:
             case PileKind.SolarRack:
             case PileKind.Generator: return false; // R puts batteries, panels or Gasoline in (PowerStructures), not the store screen (slice E1)
+            case PileKind.ThermostatController:
+            case PileKind.ElectricHeater:
+            case PileKind.SinkFaucet: return false; // nothing is stored in them (slice E2)
+            case PileKind.BatteryCharger: return false; // R puts empty packs on it (CordlessTools, slice E3)
+            case PileKind.PowerShedSite: return false; // R leaves power parts for the electrician (ElectricianSite, slice E4)
             case PileKind.CabinSite:
                 return WoodManager.Instance != null && Array.IndexOf(WoodManager.CabinMaterialIds, itemId) >= 0 &&
                        Count(itemId) < WoodManager.Instance.CabinRequired(itemId);
@@ -1673,7 +1678,7 @@ public class WoodManager : MonoBehaviour, ISaveable
 
     // --- Greenhouse heat (Greenhouses.md, slice G4; GreenhouseHeatRules): a Wood Stove or Propane Heater in a house's heater spot, Water Barrels in its barrel spot ---
 
-    public static bool IsHeatKind(PileKind kind) => kind == PileKind.GreenhouseStove || kind == PileKind.PropaneHeater || kind == PileKind.WaterBarrels;
+    public static bool IsHeatKind(PileKind kind) => kind == PileKind.GreenhouseStove || kind == PileKind.PropaneHeater || kind == PileKind.WaterBarrels || kind == PileKind.ElectricHeater;
 
     // The Delivery Pad (slice D1), or null: Trading Post deliveries come to it.
     public WoodPileState DeliveryPad
@@ -1695,9 +1700,12 @@ public class WoodManager : MonoBehaviour, ISaveable
         if (IsColdFrame(kind)) return KnowHowRules.Happening.ColdFramePlaced;
         if (IsHoopSite(kind) || IsHoopHouse(kind)) return KnowHowRules.Happening.HoopSitePlaced;
         if (IsGlassSite(kind) || IsGlassHouse(kind) || kind == PileKind.SeedlingBench) return KnowHowRules.Happening.GlassSitePlaced;
-        if (IsHeatKind(kind)) return KnowHowRules.Happening.HeatPlaced;
+        if (IsHeatKind(kind) && kind != PileKind.ElectricHeater) return KnowHowRules.Happening.HeatPlaced;
         if (kind == PileKind.HoseBib || kind == PileKind.HoseReel || kind == PileKind.HandPump || kind == PileKind.FuelPump) return KnowHowRules.Happening.WateringPlaced;
         if (kind == PileKind.VentOpener) return KnowHowRules.Happening.VentOpenerPlaced;
+        if (PoweredUpgrades.IsKind(kind) || kind == PileKind.ElectricHeater) return KnowHowRules.Happening.PoweredPlaced;
+        if (kind == PileKind.BatteryCharger) return KnowHowRules.Happening.CordlessPlaced;
+        if (kind == PileKind.PowerShedSite) return KnowHowRules.Happening.ElectricianHired;
         if (kind == PileKind.DeliveryPad) return KnowHowRules.Happening.DeliveryPadPlaced;
         if (IsBarnKind(kind)) return KnowHowRules.Happening.BarnPlaced;
         if (kind == PileKind.DrilledWellSite || kind == PileKind.DrilledWell) return KnowHowRules.Happening.DrilledWellPlaced;
@@ -1706,10 +1714,10 @@ public class WoodManager : MonoBehaviour, ISaveable
     }
 
     // What is fitted in a spot inside a greenhouse: the heat (G4), the Hose Bib (G5) and the Vent Opener (G6, which also fits a Cold Frame).
-    public static bool IsHouseFitting(PileKind kind) => IsHeatKind(kind) || kind == PileKind.HoseBib || kind == PileKind.VentOpener;
+    public static bool IsHouseFitting(PileKind kind) => IsHeatKind(kind) || kind == PileKind.HoseBib || kind == PileKind.VentOpener || kind == PileKind.ThermostatController;
 
     // Which spot a fitting takes: the heater spot (stove or heater), the barrel spot, the hose bib's, or the vent opener's.
-    static int SpotGroup(PileKind kind) => kind == PileKind.WaterBarrels ? 1 : kind == PileKind.HoseBib ? 2 : kind == PileKind.VentOpener ? 3 : 0;
+    static int SpotGroup(PileKind kind) => kind == PileKind.WaterBarrels ? 1 : kind == PileKind.HoseBib ? 2 : kind == PileKind.VentOpener ? 3 : kind == PileKind.ThermostatController ? 4 : 0;
 
     // What a fitting can go in: a walk-in greenhouse, or for the Vent Opener (G6) a Cold Frame too.
     public static bool IsFittingHost(PileKind fitting, PileKind host) => IsWalkIn(host) || (fitting == PileKind.VentOpener && IsColdFrame(host));
@@ -1725,7 +1733,8 @@ public class WoodManager : MonoBehaviour, ISaveable
     }
 
     public static GreenhouseHeatRules.Heat HeatOf(PileKind kind) =>
-        kind == PileKind.GreenhouseStove ? GreenhouseHeatRules.Heat.Stove : kind == PileKind.PropaneHeater ? GreenhouseHeatRules.Heat.Propane : GreenhouseHeatRules.Heat.Barrels;
+        kind == PileKind.GreenhouseStove ? GreenhouseHeatRules.Heat.Stove : kind == PileKind.PropaneHeater ? GreenhouseHeatRules.Heat.Propane :
+        kind == PileKind.ElectricHeater ? GreenhouseHeatRules.Heat.Electric : GreenhouseHeatRules.Heat.Barrels;
 
     // 0 small, 1 medium, 2 large, for either kind of house.
     public static int HouseSizeIndex(PileKind houseKind) => IsGlassHouse(houseKind) ? (int)GlassSizeOf(houseKind) : (int)HoopSizeOf(houseKind);
@@ -1742,6 +1751,13 @@ public class WoodManager : MonoBehaviour, ISaveable
             world = house.position + Quaternion.Euler(0f, house.yaw, 0f) * new Vector3(vx, 0f, vz);
             yaw = house.yaw + (IsColdFrame(house.kind) ? 180f : 0f); // its back against the wall either way
             return IsFittingHost(heatKind, house.kind);
+        }
+        // The Thermostat Controller (E2): in the middle of the inside of the back wall, facing into the house.
+        if (heatKind == PileKind.ThermostatController)
+        {
+            world = house.position + Quaternion.Euler(0f, house.yaw, 0f) * new Vector3(0f, 0f, HouseLength(house.kind) / 2f - VentRules.Inset);
+            yaw = house.yaw + 180f;
+            return IsWalkIn(house.kind);
         }
         // The Hose Bib (G5): on the inside of the front wall, beside the door, in every greenhouse.
         if (heatKind == PileKind.HoseBib)
@@ -1816,7 +1832,7 @@ public class WoodManager : MonoBehaviour, ISaveable
         if (house == null)
         {
             WoodPileState inside = HouseAt(spot.point);
-            reason = kind == PileKind.VentOpener ? VentRules.NoSpot
+            reason = kind == PileKind.VentOpener ? VentRules.NoSpot : kind == PileKind.ThermostatController ? PoweredRules.ControllerSpot
                 : inside != null && !HeatSlotOf(inside, kind, out _, out _) ? GreenhouseHeatRules.NoRoom(HeatOf(kind)) : GreenhouseHeatRules.NoSpot;
             return false;
         }
@@ -1974,7 +1990,7 @@ public class WoodManager : MonoBehaviour, ISaveable
 
     public static readonly PileKind[] Buildable =
         { PileKind.WoodStorage, PileKind.RockStorage, PileKind.WaterBarrelSite, PileKind.RainBarrelSite, PileKind.FoodCacheSite, PileKind.WoodShedSite, PileKind.StorageBin, PileKind.SaltBarrel, PileKind.CompostBin, PileKind.DryingRack, PileKind.HideFrame, PileKind.ToolRack, PileKind.TarpShelter, PileKind.Tent, PileKind.LeanTo, PileKind.CabinSite,
-          PileKind.WellSite, PileKind.OuthouseSite, PileKind.KitchenSite, PileKind.LeachHopperSite, PileKind.HandCartSite, PileKind.WorkshopSite, PileKind.PotterSite, PileKind.KilnSite, PileKind.CharcoalPitSite, PileKind.BloomerySite, PileKind.SmithySite, PileKind.SmokehouseSite, PileKind.RootCellarSite, PileKind.SawPitSite, PileKind.SawmillSite, PileKind.GardenBed, PileKind.RaisedBedSite, PileKind.WattleFence, PileKind.DeerFence, PileKind.FenceGate, PileKind.ColdFrameSmall, PileKind.ColdFrameMedium, PileKind.ColdFrameLarge, PileKind.HoopHouseSiteSmall, PileKind.HoopHouseSiteMedium, PileKind.HoopHouseSiteLarge, PileKind.GlassHouseSiteSmall, PileKind.GlassHouseSiteMedium, PileKind.GlassHouseSiteLarge, PileKind.GreenhouseStove, PileKind.PropaneHeater, PileKind.WaterBarrels, PileKind.HoseBib, PileKind.HoseReel, PileKind.HandPump, PileKind.FuelPump, PileKind.VentOpener, PileKind.DeliveryPad, PileKind.PoleBarnSiteSmall, PileKind.PoleBarnSiteMedium, PileKind.PoleBarnSiteLarge, PileKind.DrilledWellSite, PileKind.PowerShed, PileKind.SolarRack, PileKind.Generator, PileKind.TanningVatSite,
+          PileKind.WellSite, PileKind.OuthouseSite, PileKind.KitchenSite, PileKind.LeachHopperSite, PileKind.HandCartSite, PileKind.WorkshopSite, PileKind.PotterSite, PileKind.KilnSite, PileKind.CharcoalPitSite, PileKind.BloomerySite, PileKind.SmithySite, PileKind.SmokehouseSite, PileKind.RootCellarSite, PileKind.SawPitSite, PileKind.SawmillSite, PileKind.GardenBed, PileKind.RaisedBedSite, PileKind.WattleFence, PileKind.DeerFence, PileKind.FenceGate, PileKind.ColdFrameSmall, PileKind.ColdFrameMedium, PileKind.ColdFrameLarge, PileKind.HoopHouseSiteSmall, PileKind.HoopHouseSiteMedium, PileKind.HoopHouseSiteLarge, PileKind.GlassHouseSiteSmall, PileKind.GlassHouseSiteMedium, PileKind.GlassHouseSiteLarge, PileKind.GreenhouseStove, PileKind.PropaneHeater, PileKind.WaterBarrels, PileKind.HoseBib, PileKind.HoseReel, PileKind.HandPump, PileKind.FuelPump, PileKind.VentOpener, PileKind.DeliveryPad, PileKind.PoleBarnSiteSmall, PileKind.PoleBarnSiteMedium, PileKind.PoleBarnSiteLarge, PileKind.DrilledWellSite, PileKind.PowerShed, PileKind.SolarRack, PileKind.Generator, PileKind.ThermostatController, PileKind.ElectricHeater, PileKind.SinkFaucet, PileKind.BatteryCharger, PileKind.PowerShedSite, PileKind.TanningVatSite,
           PileKind.Countertop, PileKind.Shelving, PileKind.Grill, PileKind.SlopSink };
 
     public const string TentId = "tent";
@@ -2053,6 +2069,11 @@ public class WoodManager : MonoBehaviour, ISaveable
             case PileKind.PowerShed: return "Power Shed";
             case PileKind.SolarRack: return "Solar Panel Rack";
             case PileKind.Generator: return "Generator";
+            case PileKind.ThermostatController: return PoweredRules.ControllerName;
+            case PileKind.ElectricHeater: return PoweredRules.HeaterName;
+            case PileKind.SinkFaucet: return PoweredRules.SinkName;
+            case PileKind.BatteryCharger: return CordlessRules.ChargerName;
+            case PileKind.PowerShedSite: return ElectricRules.SiteName;
             case PileKind.Outhouse: return "Outhouse";
             case PileKind.OuthouseSite: return "Outhouse Site";
             case PileKind.WaterBarrelSite: return "Water Barrel Site";
@@ -2146,6 +2167,11 @@ public class WoodManager : MonoBehaviour, ISaveable
             case PileKind.PowerShed: return new[] { new WoodStack { itemId = PowerRules.InverterId, count = 1 }, new WoodStack { itemId = WateringRules.LumberId, count = 12 } };
             case PileKind.SolarRack: return new[] { new WoodStack { itemId = WateringRules.LumberId, count = 6 } };
             case PileKind.Generator: return new[] { new WoodStack { itemId = PowerRules.GeneratorId, count = 1 } };
+            // Slice E2: each is fitted as it comes.
+            case PileKind.ThermostatController: return new[] { new WoodStack { itemId = PoweredRules.ControllerId, count = 1 } };
+            case PileKind.ElectricHeater: return new[] { new WoodStack { itemId = PoweredRules.HeaterId, count = 1 } };
+            case PileKind.SinkFaucet: return new[] { new WoodStack { itemId = PoweredRules.SinkId, count = 1 } };
+            case PileKind.BatteryCharger: return new[] { new WoodStack { itemId = CordlessRules.ChargerId, count = 1 } };   // slice E3
             case PileKind.FuelPump: return new[] { new WoodStack { itemId = WateringRules.FuelPumpId, count = 1 }, new WoodStack { itemId = WateringRules.LumberId, count = WateringRules.PumpLumber } };
             // Automatic venting (G6).
             case PileKind.VentOpener: return new[] { new WoodStack { itemId = VentRules.ItemId, count = 1 } };
@@ -2345,6 +2371,22 @@ public class WoodManager : MonoBehaviour, ISaveable
         // A stove, heater or barrels (G4) goes in its spot inside a finished greenhouse.
         if (IsHouseFitting(kind))
             return CanBuildHeatAt(kind, spot, out reason);
+        // One Power Shed Site (E4), and none once a Power Shed stands: the electrician installs one system.
+        if (kind == PileKind.PowerShedSite)
+        {
+            foreach (WoodPileState other in piles)
+                if (other.kind == PileKind.PowerShed || other.kind == PileKind.PowerShedSite)
+                {
+                    reason = other.kind == PileKind.PowerShed ? ElectricRules.HaveShed : "One Power Shed Site at a time.";
+                    return false;
+                }
+        }
+        // A Battery Charger (E3) plugs into a building it can be wired through, close by; then the open-ground rules below.
+        if (kind == PileKind.BatteryCharger && CordlessTools.BuildingNear(this, spot.point) == null)
+        {
+            reason = CordlessRules.ChargerSpot;
+            return false;
+        }
         // A Hand Pump or Fuel Pump (G5) stands on the bank of the creek or a pond (a Hand Pump beside a Well too); then the open-ground rules below.
         if (WateringFittings.IsPump(kind) && !WateringFittings.PumpSiteOk(kind, spot.point))
         {
@@ -2636,6 +2678,10 @@ public class WoodManager : MonoBehaviour, ISaveable
             case PileKind.HandPump:
             case PileKind.FuelPump:
             case PileKind.VentOpener:
+            case PileKind.ThermostatController:
+            case PileKind.ElectricHeater:
+            case PileKind.SinkFaucet:
+            case PileKind.BatteryCharger:
                 return true;
             default:
                 return false;
@@ -2680,6 +2726,19 @@ public class WoodManager : MonoBehaviour, ISaveable
         pileViews.Remove(pile.id);
         SpawnPile(pile);
         PileChanged?.Invoke(pile);
+    }
+
+    // A crew (the electrician, E4) stands a finished pile of this kind at a spot on the ground, free of cost and of the placement rules.
+    public WoodPileState PlaceByCrew(PileKind kind, Vector3 point, float yaw)
+    {
+        Terrain terrain = Terrain.activeTerrain;
+        if (terrain != null)
+            point.y = terrain.SampleHeight(point) + terrain.transform.position.y;
+        var pile = new WoodPileState { id = nextPileId++, kind = kind, position = point, yaw = yaw, builtDay = 0 };
+        piles.Add(pile);
+        SpawnPile(pile);
+        PileChanged?.Invoke(pile);
+        return pile;
     }
 
     // Testing only (TimeDebugControls): stands a finished pile of this kind at a spot, free of cost and of the placement rules.
@@ -3100,7 +3159,7 @@ public class WoodManager : MonoBehaviour, ISaveable
     // The Hammer is what dismantles anything finished, the way it's what completes a cabin.
     public static bool HammerEquipped =>
         InventoryManager.Instance != null && InventoryManager.Instance.EquippedTool != null &&
-        InventoryManager.Instance.EquippedTool.Id == HammerId;
+        (InventoryManager.Instance.EquippedTool.Id == HammerId || InventoryManager.Instance.EquippedTool.Id == CordlessRules.DriverId);   // the Impact Driver builds too (E3)
 
     // The cabin's hearth, found by where CompleteCabin put it — or, for a cabin saved before the hearth moved indoors and
     // not yet migrated, where it used to be.

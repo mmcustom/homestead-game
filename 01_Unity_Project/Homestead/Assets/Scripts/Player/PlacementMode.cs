@@ -566,7 +566,7 @@ public class PlacementMode : MonoBehaviour
             bestDistance = distance;
             bestYaw = slotYaw;
             spot = ground;
-            note = kind == PileKind.WaterBarrels ? "the barrel spot" : kind == PileKind.HoseBib ? "beside the door" : kind == PileKind.VentOpener ? (WoodManager.IsColdFrame(house.kind) ? "the frame's back wall" : "beside the door") : "the heater spot";
+            note = kind == PileKind.WaterBarrels ? "the barrel spot" : kind == PileKind.HoseBib ? "beside the door" : kind == PileKind.VentOpener ? (WoodManager.IsColdFrame(house.kind) ? "the frame's back wall" : "beside the door") : kind == PileKind.ThermostatController ? "the back wall" : "the heater spot";
             if (TooFar(ground.point))
             {
                 valid = false;

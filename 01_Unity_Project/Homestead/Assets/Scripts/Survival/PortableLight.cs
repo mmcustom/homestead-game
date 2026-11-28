@@ -8,6 +8,7 @@ public struct PortableLightSaveData
 {
     public float torchHoursLeft;
     public float lanternFuelHours;
+    public float packWh;   // slice E3 (appended, so older saves load 0): the charge of the Battery Pack in the cordless tools
 }
 
 // Core_Survival_System.md's Portable Lighting (2026-10-03): the Torch and the Lantern, the two Tools that put a light
@@ -31,6 +32,12 @@ public class PortableLight : MonoBehaviour, ISaveable
     public const string TorchId = "torch";
     public const string LanternId = "lantern";
     public const string LampOilId = "lamp_oil";
+    public const string WorkLightId = CordlessRules.WorkLightId;   // slice E3: a bright LED light on the cordless Battery Pack, no fuel
+
+    // The Battery Pack clipped into the cordless tools (CordlessTools draws it), in watt-hours; 0 when none is in.
+    public float packWh;
+    const float WorkLightIntensity = 260f, WorkLightRange = 26f;
+    static readonly Color WorkLightColor = new Color(0.95f, 0.97f, 1f);
 
     // In-game hours.
     const float TorchBurnHours = 3f;
@@ -115,7 +122,7 @@ public class PortableLight : MonoBehaviour, ISaveable
         if (!inventory.Player.Has(TorchId))
             torchHoursLeft = 0f;
 
-        bool holding = equipped == TorchId || equipped == LanternId;
+        bool holding = equipped == TorchId || equipped == LanternId || equipped == WorkLightId;
         if (holding && Playing)
         {
             if (attack != null && attack.WasPressedThisFrame())
@@ -162,6 +169,14 @@ public class PortableLight : MonoBehaviour, ISaveable
             if (torchHoursLeft <= 0f)
                 torchHoursLeft = TorchBurnHours;
         }
+        else if (id == WorkLightId)
+        {
+            if (!CordlessTools.CanDraw(0.01f))
+            {
+                ToolStatus.Flash(CordlessRules.Flat, 3f);
+                return;
+            }
+        }
         else if (lanternFuelHours <= 0f)
         {
             ToolStatus.Flash("The Lantern is out of oil — refill it with Lamp Oil from the Inventory (I).", 3f);
@@ -204,6 +219,14 @@ public class PortableLight : MonoBehaviour, ISaveable
                 ToolStatus.Flash("Your torch has burned out.", 3f);
             }
         }
+        else if (litId == WorkLightId)
+        {
+            if (!CordlessTools.Draw(CordlessRules.WorkLightWatts * hours))
+            {
+                litId = null;
+                ToolStatus.Flash("The Work Light's Battery Pack is flat.", 3f);
+            }
+        }
         else
         {
             lanternFuelHours -= hours;
@@ -226,6 +249,11 @@ public class PortableLight : MonoBehaviour, ISaveable
             line = lit ? $"Torch — burning, {left:0.0} h left. Click to snuff it."
                        : FireManager.HasIgnition || NearBurningFire ? $"Torch — {left:0.0} h of burn. Click to light it."
                                                  : "Torch — needs Flint and Steel, or stand by a burning Campfire, to light.";
+        }
+        else if (equipped == WorkLightId)
+        {
+            line = lit ? $"Work Light - on ({CordlessTools.PackLine()}, about {CordlessRules.LightHours(packWh):0.0} h). Click to switch it off."
+                 : CordlessTools.CanDraw(0.01f) ? $"Work Light - {CordlessTools.PackLine()}. Click to switch it on." : "Work Light - " + CordlessRules.Flat;
         }
         else
         {
@@ -256,15 +284,16 @@ public class PortableLight : MonoBehaviour, ISaveable
             return;
 
         bool torch = lastLitId == TorchId;
-        float full = torch ? TorchIntensity : LanternIntensity;
+        bool work = lastLitId == WorkLightId;
+        float full = torch ? TorchIntensity : work ? WorkLightIntensity : LanternIntensity;
         float flicker = torch
             ? 0.82f + 0.12f * Mathf.PerlinNoise(Time.time * 9f, 0.7f) + 0.06f * Mathf.Sin(Time.time * 17f)
             : 0.95f + 0.05f * Mathf.PerlinNoise(Time.time * 3f, 0.2f);
         float dying = torch ? Mathf.Lerp(0.4f, 1f, Mathf.Clamp01(torchHoursLeft / TorchLowHours)) : 1f;
 
         heldLight.enabled = true;
-        heldLight.color = torch ? TorchColor : LanternColor;
-        heldLight.range = torch ? TorchRange : LanternRange;
+        heldLight.color = torch ? TorchColor : work ? WorkLightColor : LanternColor;
+        heldLight.range = torch ? TorchRange : work ? WorkLightRange : LanternRange;
         heldLight.intensity = full * shown * flicker * dying;
     }
 
@@ -324,18 +353,20 @@ public class PortableLight : MonoBehaviour, ISaveable
     {
         torchHoursLeft = 0f;
         lanternFuelHours = 0f;
+        packWh = 0f;
         litId = null;
         shown = 0f;
     }
 
     public PortableLightSaveData CaptureState() =>
-        new PortableLightSaveData { torchHoursLeft = torchHoursLeft, lanternFuelHours = lanternFuelHours };
+        new PortableLightSaveData { torchHoursLeft = torchHoursLeft, lanternFuelHours = lanternFuelHours, packWh = packWh };
 
     // Whatever was burning is out after a load.
     public void RestoreState(PortableLightSaveData data)
     {
         torchHoursLeft = Mathf.Clamp(data.torchHoursLeft, 0f, TorchBurnHours);
         lanternFuelHours = Mathf.Clamp(data.lanternFuelHours, 0f, LanternCapacityHours);
+        packWh = Mathf.Clamp(data.packWh, 0f, CordlessRules.PackWh);
         litId = null;
     }
 

@@ -160,6 +160,8 @@ Real-world off-grid sizing data and formulas this document's numbers are grounde
 - **E2, powered upgrades:** the Greenhouse Thermostat Controller and the Drilled Well's electric pump.
 - **E3, power tools:** the Charger and battery packs, the cordless Chainsaw, Impact Driver, Circular Saw and Work Light, and Workshop power tools.
 - **E4, the electrician:** hire the whole system by phone.
+- **Later (after E3 and E4), cabin heat:** heat upgrades for the Small Cabin's campfire and hearth (Mike, 2026-11-28): a wood stove (fed with wood and relit by hand if it goes out), better hearth and campfire pieces, a Propane Heater and an Electric Heater. To be designed with Mike when it comes up.
+- **Later, larger cabins and modern homes:** an indoor kitchen sink with running water belongs to those (Mike, 2026-11-28).
 # As built: slice E1 (2026-11-28, awaiting Mike's play-test)
 
 **The parts (Trading Post, Stocked, at the real prices above):** Solar Panel (400 W, $260), Battery Module (5.12 kWh, $1,200), Power Inverter (6,000 W, $1,550), Generator (5,000 W, $1,200) and Buried Cable ($1.50 a foot). Each has an Inventory tip, and buying them is booked under "Bought: building materials" in the ledger.
@@ -185,3 +187,111 @@ Real-world off-grid sizing data and formulas this document's numbers are grounde
 **Tests:** PowerE1Tests (11), and the count tests: 100 PileKinds ending with Generator, 38 know-how entries, 170 market rows, 99 stocked, 91 sell back, 62 in the Stocked group, and the phone's ten apps.
 
 **Not in E1 (the later slices):** the Thermostat Controller and well pump (E2), the cordless tools and Charger (E3), and hiring an electrician (E4).
+# Mike's answers (2026-11-28): slice E2, powered upgrades
+
+1. **Thermostat Controller:** both. Once wired, it runs the greenhouse's existing gear (opens and closes the Vent Openers, switches the stove or Propane Heater) AND it switches a new Electric Heater and a Circulation Fan.
+2. **Settings:** simple targets. E opens a small panel: a heat-below and a vent-above temperature with +/- buttons, and on/off.
+3. **Well pump:** running water plus a tap. With an electric pump and a pressure tank on the Drilled Well, the hose bibs, hose reels and drip lines run from the well with no hand pumping, and a Sink & Faucet gives clean drinking water.
+4. **Plumbing:** lay a water line, like the power cable: buried PEX pipe bought by the foot, from the well to each bib or sink.
+5. **The sink:** a Sink & Faucet you can install in the Cabin or the Kitchen.
+6. **Power draw:** real figures. The pump about 1,000 W while it runs (only when water is used), the controller a few watts, the Electric Heater 1,500 W and the fan about 50 W.
+7. **No power:** fall back to manual. The pitcher pump still works by hand, and the greenhouse gear goes back to hand control.
+# As built: slice E2 (2026-11-28, awaiting Mike's play-test)
+
+**The parts (Trading Post, Stocked):** Thermostat Controller ($180), Electric Heater ($90), Circulation Fan ($60), Well Pump with its pressure tank ($950), PEX Pipe ($0.60 a foot) and Sink & Faucet ($180). The greenhouse gear is booked as other goods, and the plumbing as building materials.
+
+**Thermostat Controller (Build tab, Other; Hammer):** it snaps to the middle of the back wall inside any Hoop House or Glass Greenhouse, one per house. With the greenhouse wired from the Power Shed and the system powered:
+- It opens the vents (or a Hoop House's sides) when the house would reach its vent setting with them shut, and shuts them 4 C below it. It runs after the wax Vent Openers each hour, so it has the last word.
+- Every stove, Propane Heater and Electric Heater in the house that is lit or on holds the controller's heat setting instead of its own (8 C stove, 5 C propane, 5 C electric). The wood stove still needs its Firewood.
+- E opens its panel, and the mouse is free while it is open: heat-below and vent-above, each with - and + buttons, and On/Off. Heat-below runs from 0 to 20 C (default 10), and vent-above from 15 to 35 C (default 27). The two stay at least 4 C apart. E, Esc or walking away closes the panel.
+- R with a Circulation Fan fits the fan, which shows above the controller. It runs whenever the house is at or above the vent setting and cools the house 3 C more (50 W).
+- It draws 5 W itself.
+
+**Electric Heater (Build tab, Other; Hammer):** it goes in the heater spot, the same spot as the stove and the Propane Heater. E turns it on. It needs no fuel. While its greenhouse is wired and powered, it heats to 5 C, or to the controller's setting. It adds at most 8, 5 or 3 C in a small, medium or large house, a third to half what propane gives. It draws 1,500 W times the share of full output it uses.
+
+**Well Pump:**
+- R at a Drilled Well with a pump in your pack fits it. A blue pressure tank then stands beside the well, and the well can be wired from the Power Shed.
+- R at the well then starts laying PEX Pipe, and E on a Hose Bib, a Hose Reel or a Sink & Faucet plumbs it. The pipe is bought by the foot, up to 150 m a run, and draws as a darker trench line than the cable.
+- A plumbed fitting draws from the pumped well first, however far away it is, including its morning drip timer. The well's 1,000 L buffer and its recovery still limit how much there is.
+- The pump uses 1,000 W while the water runs: 40 L a minute, about 0.42 Wh a litre.
+
+**Outdoor Sink (built from a Sink & Faucet; Build tab, Other; Hammer):** a free-standing utility sink on open ground (Mike, 2026-11-28: an indoor kitchen sink waits for the larger cabins and modern homes). Plumbed from a powered, pumped well, E fills the Bucket or Canteen in hand with excellent water, or gives you a drink. The Kitchen's Slop Sink can be plumbed the same way, and then its E runs the tap; without power it is the plain slop sink again.
+
+**No power:** the controller, the fan and the Electric Heater stop. The vents and other heaters stay as they are, for you to work by hand. Plumbed fittings fall back to any barrel or pump within 15 m. The pitcher pump on the Drilled Well still pumps by hand.
+
+**The power hour:** things that run only part of the hour (the pump, the heater, the controller and the fan) add their watt-hours to the next hour's load (PowerState.pendingWh). The shed panel and phone show the last hour's total and list the plumbed fittings.
+
+**Saves:** the pipes and pending load are saved with the power state. The controller's settings are saved on its pile: heat in litres and vent in hopperWater, offset by 50. The pump is a flag on the Drilled Well (cropFlags bit 256). Older saves load with no pipes and default settings.
+
+**Know-how:** entry 39, "Powered Upgrades: Thermostat, Heater and Running Water", unlocked by building any of the three, fitting a pump, or laying pipe.
+
+**Art:** structure_thermostatcontroller (with its Fan child), structure_electricheater (with State_Burning), structure_sinkfaucet, and the six item models. item_well_pump is also the tank beside the well. Build and item icons are rendered.
+
+**Tests:** PoweredE2Tests (10), plus the count tests: 103 PileKinds ending with SinkFaucet, 39 know-how entries, 176 market rows, 105 stocked, 96 sell back, and 68 in the Stocked group.
+# Mike's answers (2026-11-28): slice E3, cordless tools
+
+1. **What they do:** faster versions of the hand tools. The Chainsaw fells and bucks far faster than the axe. The Impact Driver builds with fewer blows than the Hammer. The Circular Saw cuts Lumber from logs by hand. The Work Light is a bright light with no fuel.
+2. **Batteries:** one shared pack type, like a real 18 V platform. Any pack fits any tool, each pack shows its charge, and you swap packs and recharge the empties at the Charger.
+3. **The Charger:** set on a bench in a wired building (Workshop, Cabin or barn). It charges the packs left in it and shows as a load.
+4. **Workshop power tools:** left for later. E3 is the cordless tools and the Charger only.
+# As built: slice E3 (2026-11-28, awaiting Mike's play-test)
+
+**Colours:** red bodies, black handles and packs (Mike, mid-slice). It is a made-up brand with no names or logos. A green strip on a pack shows it is charged, and a dark one shows it is empty.
+
+**The parts (Trading Post, Stocked, all booked as tools):** Chainsaw ($250), Impact Driver ($130), Circular Saw ($200), Work Light ($90), Battery Pack ($130) and Battery Charger ($90). Each is the bare tool and the pack is sold separately, as real 18 V tools are. An empty pack is not bought back.
+
+**One shared pack (18 V, 5 Ah, 90 Wh):**
+- Any tool takes any pack. The pack in the tools is one charge, saved with the player (PortableLightSaveData.packWh).
+- Each blow takes its share. The Chainsaw takes 4 Wh a blow (about 22 blows), the Impact Driver 1 Wh (90), the Circular Saw 3 Wh (30), and the Work Light 15 W (6 hours).
+- When the pack runs flat it comes back as an empty Battery Pack, and the next charged one carried goes in by itself.
+- With no charge there is no blow, and a message says to carry a charged pack.
+- A cordless tool takes half the stamina of a swung hand tool.
+
+**The tools:**
+- **Chainsaw:** a felling tool at 0.25 times the Axe's blows (a broad hardwood about 3 instead of 10). It splits a wood pile at half the Axe's blows. Held two-handed.
+- **Impact Driver:** counts as the Hammer everywhere (placing, building, taking down), and each building blow counts twice. Held one-handed.
+- **Circular Saw:** hold click on a wood pile with 2 Logs to cut them into 3 Lumber in 6 cuts, left in the pile for E. That is the Saw Pit's yield, in 6 cuts instead of 20 strokes. Held two-handed.
+- **Work Light:** equip and click to switch on. It is a white light, brighter and farther-reaching than the Lantern, and runs off the pack.
+
+**Battery Charger (Build tab, Other; Hammer or Impact Driver):**
+- It is a small bench with the charger, and must stand within 6 m of a building that can be wired: a Cabin, Workshop, Potter's Shed, Smithy or Kitchen, measured from its middle, or a barn or greenhouse, measured from its end wall.
+- R puts up to 4 empty packs on it.
+- With that building wired and powered it charges one pack an hour, adding about 106 Wh to the hour's load. E takes the charged ones.
+- Taken down, it comes back whole with its packs.
+
+**In hand:** ToolViewPrimitives draws the four tools in red and black, and ToolWork, HeldTools and ArtSwap's tool table list them. There are no Blender hand models yet. The item and build icons come from Art/item_* models (cordless.py).
+
+**Know-how:** entry 40, "Cordless Tools and Battery Packs", unlocked by building a Charger or the first work with a cordless tool.
+
+**Tests:** CordlessE3Tests (6), plus the count tests: 104 PileKinds ending with BatteryCharger, 40 know-how entries, 182 market rows, 111 stocked, 74 in the Stocked group, and 37 tools drawn in hand.
+
+**Notes for Mike:** the charger stands beside its building rather than inside, because nothing is built inside a barn and the Cabin and Workshop have no indoor build spots yet. Workshop power tools wait for a later slice.
+# Mike's answers (2026-11-28): slice E4, the electrician
+
+1. **What hiring gets you:** both. A package (Small, Medium or Large) with every part included, or labour only for the parts you already have.
+2. **Timing:** like the driller. Mark where the Power Shed goes; the crew comes in 3 days and works 2. Half is paid up front, and half when it is done.
+3. **Wiring:** all wireable buildings in reach, with the cable billed by the foot.
+
+# As built: slice E4 (2026-11-28, awaiting Mike's play-test)
+
+**Power Shed Site (Build tab, Other; free to mark):** it shows stakes with orange flags, a sign, and a string line where the racks will stand. You can only mark one at a time, and none once a Power Shed stands, because one system works at a time. Leave about 12 m clear in front of it. R stores the power parts carried, for a labour-only job: an Inverter, up to 8 Batteries, up to 12 Panels, a Generator, and up to 5 Gasoline. R with the Hammer takes the site up and returns them.
+
+**Booking (phone, Contractors, "Electrician"):**
+- **Small:** 4 panels (1.6 kW), 2 batteries (10.2 kWh), $8,490.
+- **Medium:** 8 panels, 4 batteries and a generator, $14,630.
+- **Large:** 12 panels, 8 batteries and a generator, $22,470.
+
+Each package price is the parts at Trading Post prices plus labour of $3,500, $5,000 or $7,000.
+
+**Labour only:** $1,500 plus $300 a rack plus $50 a battery, for the parts left at the site. It needs an Inverter.
+
+**The job:**
+- Half is paid when you book, and the crew comes 3 days later and works for 2. The site shows a cable reel and boxes while they work.
+- When they finish, the balance and the Buried Cable for every run ($1.50 a foot) are taken as soon as there is the cash.
+- The site becomes the Power Shed with its batteries. The racks stand 4, 7 and 10 m in front of it with their panels, the generator stands 2.6 m to its right with any Gasoline left, and every wireable building within 150 m is wired, with trench lines.
+
+**Know-how:** entry 41, "Hiring an Electrician", unlocked by marking a site or the job finishing.
+
+**Tests:** ElectricianE4Tests (5), plus the count tests: 105 PileKinds ending with PowerShedSite, and 41 know-how entries.
+
+**Note for Mike:** the crew stands the racks and generator at fixed spots in front of and beside the shed, without checking for trees or buildings there. The site's string line shows where they will go.

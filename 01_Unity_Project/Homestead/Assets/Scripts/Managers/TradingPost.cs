@@ -433,6 +433,167 @@ public class TradingPost : MonoBehaviour, ISaveable
         return true;
     }
 
+    // --- The electrician (slice E4, ElectricRules): hired by phone for a Power Shed Site, a package with every part or labour only ---
+
+    public static bool ShedStanding()
+    {
+        if (WoodManager.Instance != null)
+            foreach (WoodPileState p in WoodManager.Instance.Piles)
+                if (p.kind == PileKind.PowerShed)
+                    return true;
+        return false;
+    }
+
+    // The quote for this site and package (before the cable), or -1 when it cannot be booked (message says why).
+    public long ElectricQuote(WoodPileState site, ElectricRules.Package package, out string message)
+    {
+        message = "";
+        if (site == null || site.kind != PileKind.PowerShedSite)
+        {
+            message = ElectricRules.NoSite;
+            return -1;
+        }
+        if (ShedStanding())
+        {
+            message = ElectricRules.HaveShed;
+            return -1;
+        }
+        if (package == ElectricRules.Package.LaborOnly)
+        {
+            if (site.Count(PowerRules.InverterId) <= 0)
+            {
+                message = ElectricRules.NeedsInverter;
+                return -1;
+            }
+            return ElectricRules.LaborOnlyCents(site.Count(PowerRules.PanelId), site.Count(PowerRules.BatteryId));
+        }
+        return ElectricRules.PackageCents(package);
+    }
+
+    public bool HireElectrician(WoodPileState site, ElectricRules.Package package, out string message)
+    {
+        long cents = ElectricQuote(site, package, out message);
+        if (cents < 0)
+            return false;
+        if (CrewFor(site.id) != null)
+        {
+            message = ElectricRules.CrewHasIt;
+            return false;
+        }
+        long deposit = ElectricRules.Deposit(cents);
+        if (deposit > money)
+        {
+            message = $"Not enough money - the electrician wants {Money.Format(deposit)} now.";
+            return false;
+        }
+        if (LedgerManager.Instance != null)
+            LedgerManager.Instance.Record(LedgerCategory.Contractors, deposit);
+        money = Money.Sub(money, deposit);
+        site.jobItem = ElectricRules.CrewMarker;
+        crews.Add(new CrewJob { siteId = site.id, bookedDay = Today, job = CrewJob.JobElectric, size = (int)package, cents = cents });
+        WoodManager.Instance.NotifyChanged(site);
+        message = ElectricRules.Booked(package, cents);
+        MoneyChanged?.Invoke();
+        OrderChanged?.Invoke();
+        return true;
+    }
+
+    // The buildings the crew will wire from a shed at this spot, and the feet of cable that takes.
+    static List<WoodPileState> CrewWireTargets(WoodPileState shed, out int feet)
+    {
+        feet = 0;
+        var targets = new List<WoodPileState>();
+        PowerManager power = PowerManager.Instance;
+        foreach (WoodPileState p in WoodManager.Instance.Piles)
+        {
+            if (p == shed || !PowerManager.WireableNow(p) || (power != null && power.IsWired(p)))
+                continue;
+            float metres = Vector3.Distance(p.position, shed.position);
+            if (metres > PowerRules.MaxRunMetres)
+                continue;
+            targets.Add(p);
+            feet += PowerRules.CableFeet(metres);
+        }
+        return targets;
+    }
+
+    void ElectricUpdate(int i, CrewJob job, double now)
+    {
+        WoodPileState site = PileById(job.siteId);
+        if (site == null || site.kind != PileKind.PowerShedSite)
+        {
+            crews.RemoveAt(i);
+            return;
+        }
+        float progress = ElectricRules.Progress(job.bookedDay, now);
+        if (progress < 1f)
+        {
+            if (Mathf.Abs(site.buildProgress - progress) > 0.02f || (progress > 0f && site.buildProgress <= 0f))
+            {
+                site.buildProgress = progress;
+                WoodManager.Instance.NotifyChanged(site);
+            }
+            return;
+        }
+        List<WoodPileState> targets = CrewWireTargets(site, out int feet);
+        long balance = ElectricRules.Balance(job.cents) + ElectricRules.CableCents(feet);
+        if (!job.balancePaid)
+        {
+            if (balance > money)
+            {
+                if (owedTold.Add(job.siteId))
+                    ToolStatus.Banner(ElectricRules.Owed(balance), 10f);
+                return;
+            }
+            if (LedgerManager.Instance != null)
+                LedgerManager.Instance.Record(LedgerCategory.Contractors, balance);
+            money = Money.Sub(money, balance);
+            job.balancePaid = true;
+            MoneyChanged?.Invoke();
+        }
+        // Done and paid: the shed stands where the site was, the racks in front and the generator beside, and every building in reach is wired.
+        var package = (ElectricRules.Package)job.size;
+        bool labour = package == ElectricRules.Package.LaborOnly;
+        int panels = labour ? site.Count(PowerRules.PanelId) : ElectricRules.Panels(package);
+        int batteries = labour ? site.Count(PowerRules.BatteryId) : ElectricRules.Batteries(package);
+        bool generator = labour ? site.Count(PowerRules.GeneratorId) > 0 : ElectricRules.Generator(package);
+        int gasoline = site.Count(WateringRules.GasolineId);
+        WoodManager wood = WoodManager.Instance;
+        site.contents.Clear();
+        site.jobItem = null;
+        site.kind = PileKind.PowerShed;
+        site.buildProgress = 0f;
+        site.builtDay = Today;
+        if (batteries > 0)
+            site.Add(PowerRules.BatteryId, Mathf.Min(batteries, PowerRules.BatteriesPerShed));
+        wood.NotifyChanged(site);
+        Quaternion turn = Quaternion.Euler(0f, site.yaw, 0f);
+        for (int r = 0; r < ElectricRules.Racks(panels); r++)
+        {
+            WoodPileState rack = wood.PlaceByCrew(PileKind.SolarRack, site.position + turn * new Vector3(0f, 0f, ElectricRules.RackZ(r)), site.yaw);
+            rack.Add(PowerRules.PanelId, Mathf.Min(PowerRules.PanelsPerRack, panels - r * PowerRules.PanelsPerRack));
+            wood.NotifyChanged(rack);
+        }
+        if (generator)
+        {
+            WoodPileState gen = wood.PlaceByCrew(PileKind.Generator, site.position + turn * new Vector3(ElectricRules.GeneratorX, 0f, 0f), site.yaw);
+            if (gasoline > 0)
+            {
+                gen.Add(WateringRules.GasolineId, gasoline);
+                wood.NotifyChanged(gen);
+            }
+        }
+        if (PowerManager.Instance != null)
+            foreach (WoodPileState target in targets)
+                PowerManager.Instance.WireByCrew(site, target);
+        if (JournalManager.Instance != null)
+            JournalManager.Instance.NoteHappening(KnowHowRules.Happening.ElectricianHired);
+        crews.RemoveAt(i);
+        owedTold.Remove(job.siteId);
+        ToolStatus.Banner(ElectricRules.Done(balance, targets.Count), 10f);
+        OrderChanged?.Invoke();
+    }
+
     // The driller's hour: the site shows the rig while it drills (buildProgress); when it is done the balance is taken (as soon as there is the cash) and the well stands.
     void DrillUpdate(int i, CrewJob job, double now)
     {
@@ -490,6 +651,11 @@ public class TradingPost : MonoBehaviour, ISaveable
             if (job.job == CrewJob.JobDrill)
             {
                 DrillUpdate(i, job, now);
+                continue;
+            }
+            if (job.job == CrewJob.JobElectric)
+            {
+                ElectricUpdate(i, job, now);
                 continue;
             }
             WoodPileState site = PileById(job.siteId);

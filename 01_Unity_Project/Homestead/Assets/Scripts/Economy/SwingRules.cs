@@ -24,6 +24,7 @@ public static class ToolWork
         "box_trap", "fish_trap", "rabbit_snare", "knife", "flint_and_steel", "pouch", "clay_pot", "cooking_pot", "potash_kettle", "tarp",
         "hoe", "watering_can",
         "bark_spud", // the Draw Knife (2026-11-25; it kept the Bark Spud's item id), pulled at the Saw Pit
+        "chainsaw", "impact_driver", "circular_saw", "work_light", // the cordless tools (E3)
     };
 
     public static bool IsViewTool(string toolId) => toolId != null && Array.IndexOf(ViewToolIds, toolId) >= 0;
@@ -35,6 +36,9 @@ public static class ToolWork
         {
             case "wood_saw":
             case "bark_spud": return WorkKind.Saw; // the Draw Knife pulls back and forth like the saw
+            case "chainsaw":
+            case "circular_saw": return WorkKind.Saw; // the cordless saws (E3)
+            case "impact_driver": return WorkKind.Build;
             case "hammer": return WorkKind.Build;
             case "shovel":
             case "iron_shovel": return WorkKind.Dig;

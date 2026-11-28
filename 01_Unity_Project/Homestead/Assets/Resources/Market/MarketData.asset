@@ -1140,6 +1140,90 @@ MonoBehaviour:
     kind: 0
     seasonalBuy: 0
     sellCents: 0
+  - itemId: thermostat_controller
+    group: 7
+    pool: thermostat_controller
+    baseCents: 18000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: electric_heater
+    group: 7
+    pool: electric_heater
+    baseCents: 9000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: circulation_fan
+    group: 7
+    pool: circulation_fan
+    baseCents: 6000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: well_pump
+    group: 7
+    pool: well_pump
+    baseCents: 95000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: pex_pipe
+    group: 7
+    pool: pex_pipe
+    baseCents: 60
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: sink_faucet
+    group: 7
+    pool: sink_faucet
+    baseCents: 18000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: chainsaw
+    group: 7
+    pool: chainsaw
+    baseCents: 25000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: impact_driver
+    group: 7
+    pool: impact_driver
+    baseCents: 13000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: circular_saw
+    group: 7
+    pool: circular_saw
+    baseCents: 20000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: work_light
+    group: 7
+    pool: work_light
+    baseCents: 9000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: battery_pack
+    group: 7
+    pool: battery_pack
+    baseCents: 13000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: battery_charger
+    group: 7
+    pool: battery_charger
+    baseCents: 9000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
   - itemId: sticks
     group: 0
     pool: sticks

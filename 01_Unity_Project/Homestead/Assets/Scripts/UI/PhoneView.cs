@@ -593,6 +593,47 @@ public class PhoneView : MonoBehaviour
             }
         }
         Fixed(Label(content, $"The rig comes {DrillRules.LeadDays} days after booking and drills for {DrillRules.DrillDays}; the balance is paid when it is done.", 15, new Color(1f, 1f, 1f, 0.7f), TextAnchor.UpperLeft, false).gameObject, 44f);
+
+        // The electrician (slice E4): a package with every part, or labour only for the parts left at the site.
+        Section("Electrician");
+        WoodPileState powerSite = null;
+        if (wood != null)
+            foreach (WoodPileState pile in wood.Piles)
+                if (pile.kind == PileKind.PowerShedSite)
+                    powerSite = pile;
+        if (powerSite == null)
+            Fixed(Label(content, TradingPost.ShedStanding() ? ElectricRules.HaveShed : ElectricRules.NoSite, 17, new Color(1f, 1f, 1f, 0.85f), TextAnchor.MiddleLeft, false).gameObject, 66f);
+        else
+        {
+            CrewJob job = post != null ? post.CrewFor(powerSite.id) : null;
+            if (job != null)
+                Row(ElectricRules.SiteName, ElectricWords(job));
+            else if (post != null)
+                foreach (ElectricRules.Package package in new[] { ElectricRules.Package.Small, ElectricRules.Package.Medium, ElectricRules.Package.Large, ElectricRules.Package.LaborOnly })
+                {
+                    long cents = post.ElectricQuote(powerSite, package, out string why);
+                    Row(ElectricRules.Name(package), cents < 0 ? why : (package == ElectricRules.Package.LaborOnly ? "the parts left at the site; " : ElectricRules.Contents(package) + "; ") + ElectricRules.Quote(cents));
+                    if (cents < 0)
+                        continue;
+                    WoodPileState target = powerSite;
+                    ElectricRules.Package chosen = package;
+                    Action($"Hire: {ElectricRules.Name(package).ToLower()}  ({Money.Format(ElectricRules.Deposit(cents))} now)", new Color(0.85f, 0.7f, 0.1f), () =>
+                    {
+                        post.HireElectrician(target, chosen, out string message);
+                        Show("contractors");
+                        Toast(message);
+                    });
+                }
+        }
+        Fixed(Label(content, $"The crew comes {ElectricRules.LeadDays} days after booking and works {ElectricRules.WorkDays}; the balance and the cable (by the foot) are paid when it is done, and every building in reach is wired.", 15, new Color(1f, 1f, 1f, 0.7f), TextAnchor.UpperLeft, false).gameObject, 66f);
+    }
+
+    static string ElectricWords(CrewJob job)
+    {
+        double now = TimeManager.Instance != null ? TimeManager.Instance.TotalHours : 0;
+        float progress = ElectricRules.Progress(job.bookedDay, now);
+        int today = TimeManager.Instance != null ? TimeManager.Instance.TotalDays : 0;
+        return progress <= 0f ? ElectricRules.Waiting(job.bookedDay + ElectricRules.LeadDays - today) : progress >= 1f ? "Finished - balance due" : $"Installing - {progress * 100f:0}% done";
     }
 
     static string DrillWords(CrewJob job)

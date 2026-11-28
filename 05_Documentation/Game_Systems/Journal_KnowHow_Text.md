@@ -456,3 +456,35 @@ Power comes in pieces you buy at the Trading Post and add up. Build a Power Shed
 Every hour the panels make power by the sun's height and the sky: most at midday in summer, little on a grey winter day, nothing at night. The batteries store it, and they are never run below 10%. A Generator (set it down from the Build tab) runs on Gasoline: load cans with R. It starts by itself when the batteries fall below 20% and stops at 80%, burning about half a gallon an hour.
 
 To wire a building, carry Buried Cable (sold by the foot), press R at the Power Shed and then E on the building; the run takes a foot of cable for every foot of distance. Wired cabins, barns, greenhouses and workshops get electric lights that come on at dusk. E at the Power Shed (or the Power app on your phone) shows the charge, what the sun is making, what is being used and the generator's fuel.
+
+## 39. Powered Upgrades: Thermostat, Heater and Running Water
+
+Trigger: first Thermostat Controller, Electric Heater or Outdoor Sink built, Well Pump fitted, or pipe laid.
+
+Powered upgrades are the first things to run on your power. Each comes from the Trading Post and goes in with the Hammer.
+
+A Thermostat Controller goes on the back wall inside a greenhouse. Wire that greenhouse from the Power Shed and it runs the house for you: it opens the vents (or a Hoop House's sides) when it gets warm and shuts them as it cools, and every stove or heater in the house holds its heat setting. Press E at it to set the heat-below and vent-above temperatures, or to switch it off. R with a Circulation Fan fits a fan that runs when it is hot and cools a little more. An Electric Heater goes in the heater spot: no fuel, 1,500 W while it heats.
+
+A Well Pump turns a Drilled Well into running water. Press R at the well to fit it, then wire the well from the Power Shed. Carry PEX Pipe (sold by the foot), press R at the well and E on a Hose Bib, a Hose Reel, an Outdoor Sink or the Kitchen's Slop Sink to plumb it. They then draw from the well with no pumping, and the pump uses about 1,000 W while the water runs. An Outdoor Sink (from a Sink & Faucet) stands on open ground; E at it, or at a plumbed Slop Sink, fills your Bucket or Canteen with excellent water.
+
+When the power is out, the gear is yours again: the pitcher pump on the well still works by hand, and the vents and heaters go back to how you set them.
+
+## 40. Cordless Tools and Battery Packs
+
+Trigger: first Battery Charger built, or first work with a cordless tool.
+
+Cordless tools are faster versions of the hand tools, all on one 18 V Battery Pack: any pack fits any tool. Each tool and the packs are sold separately at the Trading Post.
+
+The Chainsaw fells a tree in about a quarter of the Axe's blows and bucks a wood pile in half. The Impact Driver builds anything the Hammer builds, in half the blows. The Circular Saw, held on a wood pile with two Logs in it, cuts them into three Lumber in six cuts (the Saw Pit takes twenty strokes). The Work Light is a bright light with no fuel: click to switch it on. A cordless tool takes half the effort of swinging a hand tool.
+
+A Battery Pack holds 90 Wh: about twenty Chainsaw blows, ninety with the Impact Driver, thirty Circular Saw cuts or six hours of light. When it runs flat it comes back to your pack empty, and the next charged pack you carry goes in by itself. Build a Battery Charger (Build tab, Other) beside a Cabin, Workshop, barn or another building you can wire. Press R to put empty packs on it. With that building wired to the Power Shed it charges one an hour, and E takes the charged ones.
+
+## 41. Hiring an Electrician
+
+Trigger: first Power Shed Site marked, or the electrician's job finished.
+
+An electrician will put the whole power system in for you. First mark a Power Shed Site (Build tab, Other; free) where the shed should stand, with about 12 m clear in front of it for the panel racks. Then open the Contractors app on your phone (P).
+
+A Small system is 4 panels and 2 batteries; a Medium one 8 panels, 4 batteries and a generator; a Large one 12 panels, 8 batteries and a generator. Each comes with the inverter and every part, at Trading Post prices plus the labour. Or, for labour only, leave the power parts you have bought at the site (press R there; an Inverter at least) and the crew installs those for a smaller fee.
+
+Half is paid when you book. The crew comes three days later and works for two. When it is done, the balance is taken with the Buried Cable for the runs, by the foot, and every building that can be wired within 150 m of the shed is wired. Only one Power Shed works at a time, so the electrician will not book a site once a shed stands.

@@ -53,7 +53,9 @@ public class PowerManager : MonoBehaviour, ISaveable
 
     // --- What is wired, and what it draws ---
 
-    // What can be wired in this slice: buildings with lights. (E2 adds the Thermostat Controller and the well pump; E3 the Charger.)
+    // What can be wired: buildings with lights (E1); a greenhouse's controller and heater come with its wire. A Drilled Well with its pump fitted (E2) too.
+    public static bool WireableNow(WoodPileState target) => target != null && (Wireable(target.kind) || (target.kind == PileKind.DrilledWell && PoweredUpgrades.PumpFitted(target)));
+
     public static bool Wireable(PileKind kind) =>
         kind == PileKind.Cabin || WoodManager.IsBarn(kind) || WoodManager.IsWalkIn(kind) || kind == PileKind.Workshop || kind == PileKind.PotterShed ||
         kind == PileKind.Smithy || kind == PileKind.Kitchen;
@@ -86,6 +88,13 @@ public class PowerManager : MonoBehaviour, ISaveable
 
     // Whether a wired thing has power now.
     public bool HasPower(WoodPileState target) => state.powered && IsWired(target);
+
+    // Slice E2: watt-hours used by something that runs only part of the hour (the pump, the Electric Heater, the controller and its fan), added to the next hour's load.
+    public void AddLoadWh(float wh)
+    {
+        if (wh > 0f)
+            state.pendingWh += wh;
+    }
 
     public float LoadWattsNow()
     {
@@ -175,6 +184,7 @@ public class PowerManager : MonoBehaviour, ISaveable
         WoodPileState shed = Shed;
         // Wires to things that are gone are taken off the list.
         state.wires.RemoveAll(w => Pile(w.targetId) == null || Pile(w.shedId) == null);
+        state.pipes.RemoveAll(w => Pile(w.targetId) == null || Pile(w.shedId) == null);
         if (shed == null)
         {
             state.powered = false;
@@ -183,7 +193,9 @@ public class PowerManager : MonoBehaviour, ISaveable
         }
         WoodPileState gen = GeneratorPile;
         bool fuel = gen != null && (state.fuelLeft > 0f || gen.Count(WateringRules.GasolineId) > 0);
-        PowerHour h = PowerRules.Hour(state.chargeWh, shed.Count(PowerRules.BatteryId), true, SolarWhNow(), LoadWattsNow(), state.generatorOn, fuel);
+        float load = LoadWattsNow() + state.pendingWh;
+        state.pendingWh = 0f;
+        PowerHour h = PowerRules.Hour(state.chargeWh, shed.Count(PowerRules.BatteryId), true, SolarWhNow(), load, state.generatorOn, fuel);
         bool wasPowered = state.powered;
         state.chargeWh = h.chargeWh;
         state.powered = h.powered;
@@ -193,6 +205,7 @@ public class PowerManager : MonoBehaviour, ISaveable
         state.lastGeneratorWh = h.generatorWh;
         if (h.generatorOn && gen != null)
             Burn(gen, h.gallons);
+        CordlessTools.Hour(WoodManager.Instance); // the Battery Chargers (E3): one pack an hour on a powered building
         if (wasPowered && !state.powered && state.wires.Count > 0 && h.loadWh > 0f)
             ToolStatus.Banner(h.problem ?? PowerRules.BatteriesLow, 6f);
     }
@@ -263,6 +276,7 @@ public class PowerManager : MonoBehaviour, ISaveable
 
     public void StartWiring(WoodPileState shed)
     {
+        PipingFrom = null;
         WiringFrom = shed;
         ToolStatus.Flash("Laying cable from the Power Shed - press E on a building to wire it; R at the shed to stop", 5f);
     }
@@ -271,6 +285,13 @@ public class PowerManager : MonoBehaviour, ISaveable
 
     void UpdateWiring()
     {
+        if (PipingFrom != null)
+        {
+            if (Pile(PipingFrom.id) == null || GameManager.Instance.State != GameState.Playing)
+                PipingFrom = null;
+            else
+                ToolStatus.Report($"Laying pipe from the Drilled Well  ({Carried(PoweredRules.PipeId)} ft of PEX Pipe carried)  -  E on a Hose Bib, Hose Reel or Sink to plumb it, R at the well to stop");
+        }
         if (WiringFrom == null)
             return;
         if (Pile(WiringFrom.id) == null || GameManager.Instance.State != GameState.Playing)
@@ -287,7 +308,7 @@ public class PowerManager : MonoBehaviour, ISaveable
     {
         if (WiringFrom == null || target == null || target.id == WiringFrom.id)
             return false;
-        if (!Wireable(target.kind))
+        if (!WireableNow(target))
         {
             ToolStatus.Flash($"Nothing to power at the {WoodManager.PileName(target.kind)} yet", 3f);
             return true;
@@ -313,7 +334,7 @@ public class PowerManager : MonoBehaviour, ISaveable
         }
         inventory.RemoveFromPlayer(PowerRules.CableId, feet);
         state.wires.Add(new WireRun { shedId = WiringFrom.id, targetId = target.id, metres = metres });
-        DrawTrench(state.wires[state.wires.Count - 1]);
+        DrawTrench(state.wires[state.wires.Count - 1], CableColour);
         ToolStatus.Flash($"Wired the {WoodManager.PileName(target.kind)} - {feet} ft of cable buried", 3.5f);
         if (JournalManager.Instance != null)
             JournalManager.Instance.NoteHappening(KnowHowRules.Happening.PowerShedPlaced);
@@ -322,7 +343,105 @@ public class PowerManager : MonoBehaviour, ISaveable
         return true;
     }
 
+    // The electrician (E4) runs the cable: no cable from the pack (it was billed by the foot).
+    public void WireByCrew(WoodPileState shed, WoodPileState target)
+    {
+        if (shed == null || target == null || IsWired(target))
+            return;
+        var run = new WireRun { shedId = shed.id, targetId = target.id, metres = Vector3.Distance(shed.position, target.position) };
+        state.wires.Add(run);
+        DrawTrench(run, CableColour);
+        RefreshLights();
+        Changed?.Invoke();
+    }
+
+    // --- Water lines (slice E2) ---
+
+    // The pipe being laid (null when not): the Drilled Well it starts from.
+    public static WoodPileState PipingFrom { get; private set; }
+
+    static int Carried(string id) => InventoryManager.Instance != null ? InventoryManager.Instance.Player.Count(id) : 0;
+
+    public void StartPiping(WoodPileState well)
+    {
+        WiringFrom = null;
+        PipingFrom = well;
+        ToolStatus.Flash("Laying pipe from the Drilled Well - press E on a Hose Bib, Hose Reel or Sink to plumb it; R at the well to stop", 5f);
+    }
+
+    public static void StopPiping() => PipingFrom = null;
+
+    public static bool Pipeable(PileKind kind) => kind == PileKind.HoseBib || kind == PileKind.HoseReel || kind == PileKind.SinkFaucet || kind == PileKind.SlopSink;
+
+    public bool IsPiped(WoodPileState target) => target != null && state.pipes.Exists(p => p.targetId == target.id);
+
+    // The Drilled Well a fitting is plumbed to, or null.
+    public WoodPileState PipedWell(WoodPileState target)
+    {
+        if (target == null)
+            return null;
+        WireRun run = state.pipes.Find(p => p.targetId == target.id);
+        return run != null ? Pile(run.shedId) : null;
+    }
+
+    public float PipeMetres(WoodPileState target)
+    {
+        WireRun run = target != null ? state.pipes.Find(p => p.targetId == target.id) : null;
+        return run != null ? run.metres : 0f;
+    }
+
+    // E while laying cable or pipe: connects the thing aimed at if it can be. Returns whether E was used.
+    public bool TryConnect(WoodPileState target)
+    {
+        if (WiringFrom != null)
+            return TryWire(target);
+        if (PipingFrom != null)
+            return TryPipe(target);
+        return false;
+    }
+
+    public bool TryPipe(WoodPileState target)
+    {
+        if (PipingFrom == null || target == null || target.id == PipingFrom.id)
+            return false;
+        if (!Pipeable(target.kind))
+        {
+            ToolStatus.Flash(PoweredRules.NotPipeable, 3f);
+            return true;
+        }
+        if (IsPiped(target))
+        {
+            ToolStatus.Flash($"The {WoodManager.PileName(target.kind)} is plumbed already", 3f);
+            return true;
+        }
+        float metres = Vector3.Distance(PipingFrom.position, target.position);
+        if (metres > PoweredRules.MaxPipeMetres)
+        {
+            ToolStatus.Flash($"Too far - {metres:0} m; a pipe run can be up to {PoweredRules.MaxPipeMetres:0} m", 3f);
+            return true;
+        }
+        int feet = PoweredRules.PipeFeet(metres);
+        int carried = Carried(PoweredRules.PipeId);
+        if (carried < feet)
+        {
+            ToolStatus.Flash($"That run needs {feet} ft of PEX Pipe - you carry {carried} ft", 3.5f);
+            return true;
+        }
+        InventoryManager.Instance.RemoveFromPlayer(PoweredRules.PipeId, feet);
+        var run = new WireRun { shedId = PipingFrom.id, targetId = target.id, metres = metres };
+        state.pipes.Add(run);
+        DrawTrench(run, PipeColour);
+        ToolStatus.Flash($"Plumbed the {WoodManager.PileName(target.kind)} - {feet} ft of pipe buried", 3.5f);
+        if (JournalManager.Instance != null)
+            JournalManager.Instance.NoteHappening(KnowHowRules.Happening.PoweredPlaced);
+        WoodManager.Instance.NotifyChanged(target);
+        Changed?.Invoke();
+        return true;
+    }
+
     // --- The trench lines ---
+
+    static readonly Color CableColour = new Color(0.26f, 0.19f, 0.12f), PipeColour = new Color(0.2f, 0.22f, 0.26f);
 
     readonly List<GameObject> trenches = new List<GameObject>();
 
@@ -333,10 +452,12 @@ public class PowerManager : MonoBehaviour, ISaveable
                 Destroy(t);
         trenches.Clear();
         foreach (WireRun w in state.wires)
-            DrawTrench(w);
+            DrawTrench(w, CableColour);
+        foreach (WireRun p in state.pipes)
+            DrawTrench(p, PipeColour);
     }
 
-    void DrawTrench(WireRun w)
+    void DrawTrench(WireRun w, Color colour)
     {
         WoodPileState a = Pile(w.shedId), b = Pile(w.targetId);
         if (a == null || b == null)
@@ -360,7 +481,7 @@ public class PowerManager : MonoBehaviour, ISaveable
             seg.transform.rotation = Quaternion.LookRotation(p1 - p0);
             seg.transform.localScale = new Vector3(0.25f, 0.03f, Vector3.Distance(p0, p1) + 0.05f);
             var block = new MaterialPropertyBlock();
-            block.SetColor("_BaseColor", new Color(0.26f, 0.19f, 0.12f));
+            block.SetColor("_BaseColor", colour);
             seg.GetComponent<MeshRenderer>().SetPropertyBlock(block);
         }
     }
@@ -372,6 +493,7 @@ public class PowerManager : MonoBehaviour, ISaveable
         state = new PowerState();
         lastHour = -1;
         WiringFrom = null;
+        PipingFrom = null;
         foreach (var pair in lights)
             if (pair.Value != null)
                 Destroy(pair.Value);
@@ -386,6 +508,8 @@ public class PowerManager : MonoBehaviour, ISaveable
         state = data ?? new PowerState();
         if (state.wires == null)
             state.wires = new List<WireRun>();
+        if (state.pipes == null)
+            state.pipes = new List<WireRun>();
         pendingDraw = true;
     }
 

@@ -778,6 +778,11 @@ public class CraftingScreen : GameScreen
             case PileKind.PowerShed:
             case PileKind.SolarRack:
             case PileKind.Generator:
+            case PileKind.ThermostatController:
+            case PileKind.ElectricHeater:
+            case PileKind.SinkFaucet:
+            case PileKind.BatteryCharger:
+            case PileKind.PowerShedSite:
             case PileKind.HideFrame:
             case PileKind.TanningVat:
             case PileKind.TanningVatSite:
@@ -1049,6 +1054,11 @@ public class CraftingScreen : GameScreen
             case PileKind.HandPump:
             case PileKind.FuelPump: return WateringRules.Help(kind.ToString());
             case PileKind.VentOpener: return VentRules.Help();
+            case PileKind.ThermostatController: return PoweredRules.Help("ThermostatController");
+            case PileKind.ElectricHeater: return PoweredRules.Help("ElectricHeater");
+            case PileKind.SinkFaucet: return PoweredRules.Help("SinkFaucet");
+            case PileKind.BatteryCharger: return CordlessRules.Help();
+            case PileKind.PowerShedSite: return ElectricRules.SiteHelp();
             case PileKind.DeliveryPad: return DeliveryRules.Help();
             case PileKind.PoleBarnSiteSmall:
             case PileKind.PoleBarnSiteMedium:

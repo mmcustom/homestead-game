@@ -160,4 +160,8 @@ public class PowerState
     public float lastSolarWh, lastLoadWh, lastGeneratorWh;
     public float fuelLeft;   // gallons left in the can the Generator is burning (it opens a new can when this runs out)
     public List<WireRun> wires = new List<WireRun>();
+    // Slice E2 (appended, so older saves load them empty): water lines from a Drilled Well (shedId is the well) to a fitting or sink, and the watt-hours
+    // drawn since the last hour by things that only run some of the time (the well pump, the Electric Heater, the controller and its fan).
+    public List<WireRun> pipes = new List<WireRun>();
+    public float pendingWh;
 }

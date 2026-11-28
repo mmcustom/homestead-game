@@ -147,6 +147,12 @@ public static class LedgerCategories
         { PowerRules.PanelId, LedgerCategory.BuyBuildingMaterials }, { PowerRules.BatteryId, LedgerCategory.BuyBuildingMaterials },
         { PowerRules.InverterId, LedgerCategory.BuyBuildingMaterials }, { PowerRules.GeneratorId, LedgerCategory.BuyBuildingMaterials },
         { PowerRules.CableId, LedgerCategory.BuyBuildingMaterials },
+        // Powered upgrades E2 (2026-11-28): the greenhouse gear as other goods (like the stove and heater), the plumbing as building materials.
+        { PoweredRules.ControllerId, LedgerCategory.BuyOtherGoods }, { PoweredRules.HeaterId, LedgerCategory.BuyOtherGoods }, { PoweredRules.FanId, LedgerCategory.BuyOtherGoods },
+        // Cordless tools E3 (2026-11-28): the tools, their packs and the charger.
+        { CordlessRules.ChainsawId, LedgerCategory.BuyTools }, { CordlessRules.DriverId, LedgerCategory.BuyTools }, { CordlessRules.CircularSawId, LedgerCategory.BuyTools },
+        { CordlessRules.WorkLightId, LedgerCategory.BuyTools }, { CordlessRules.PackId, LedgerCategory.BuyTools }, { CordlessRules.ChargerId, LedgerCategory.BuyTools },
+        { PoweredRules.PumpId, LedgerCategory.BuyBuildingMaterials }, { PoweredRules.PipeId, LedgerCategory.BuyBuildingMaterials }, { PoweredRules.SinkId, LedgerCategory.BuyBuildingMaterials },
         // Everything you need or can build (2026-11-27): building materials, and the rest as other goods.
         { "firewood", LedgerCategory.BuyCookingWaterFire }, { "logs", LedgerCategory.BuyBuildingMaterials }, { "stone", LedgerCategory.BuyBuildingMaterials },
         { SupplyRules.SticksId, LedgerCategory.BuyBuildingMaterials }, { SupplyRules.BranchesId, LedgerCategory.BuyBuildingMaterials },

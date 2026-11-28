@@ -102,9 +102,17 @@ public static class ToolViewPrimitives
             case "watering_can": return new Layout { twoHanded = false, holdPitch = 0f, tip = new Vector3(0f, -0.20f, 0f) };
             // The Draw Knife (2026-11-25): a handle in each fist, the blade across in front of them, edge toward the player (Blender: tool_bark_spud).
             case "bark_spud": return new Layout { twoHanded = true, holdPitch = -10f, gripLeft = new Vector3(-0.34f, 0f, 0f), tip = new Vector3(-0.17f, -0.02f, 0.07f) };
+            // The cordless tools (E3): the right hand on the rear handle or pistol grip; the chainsaw's bar and the circular saw's blade forward.
+            case "chainsaw": return new Layout { twoHanded = true, holdPitch = -10f, gripLeft = new Vector3(-0.02f, 0.14f, 0.12f), tip = new Vector3(0f, -0.02f, 0.62f) };
+            case "circular_saw": return new Layout { twoHanded = true, holdPitch = -18f, gripLeft = new Vector3(-0.08f, 0.08f, 0.14f), tip = new Vector3(0f, -0.08f, 0.22f) };
+            case "impact_driver": return new Layout { twoHanded = false, holdPitch = -8f, tip = new Vector3(0f, 0.11f, 0.17f) };
+            case "work_light": return new Layout { twoHanded = false, holdPitch = -6f, tip = new Vector3(0f, 0.06f, 0.10f) };
             default: return new Layout { twoHanded = false, holdPitch = -12f, gripLeft = Vector3.zero, tip = Vector3.zero };
         }
     }
+
+    public static readonly Color CordlessRed = new Color(0.62f, 0.08f, 0.06f); // the cordless platform's colour (Mike, 2026-11-28: red and black); a made-up brand, no real one
+    public static readonly Color CordlessDark = new Color(0.10f, 0.10f, 0.11f);
 
     // The head, blade or striking face colour: stone for the stone tools, steel for the iron ones (and the steel Axe and Saw), dark wood for the wooden mallet.
     public static Color HeadColour(string toolId)
@@ -147,6 +155,35 @@ public static class ToolViewPrimitives
                 Part(root.transform, PrimitiveType.Cube, "Handle", new Vector3(0f, 0f, 0.04f), new Vector3(0.032f, 0.05f, 0.16f), Wood);
                 Part(root.transform, PrimitiveType.Cube, "Head", new Vector3(0f, -0.035f, 0.40f), new Vector3(0.005f, 0.075f, 0.50f), head);
                 Part(root.transform, PrimitiveType.Cube, "Teeth", new Vector3(0f, -0.078f, 0.40f), new Vector3(0.008f, 0.012f, 0.50f), Color.Lerp(head, Color.white, 0.35f));
+                break;
+            // ---- The cordless tools (E3): a red body, a black handle and a pack under it. ----
+            case "chainsaw":
+                Part(root.transform, PrimitiveType.Cube, "Body", new Vector3(0f, 0.05f, 0.12f), new Vector3(0.11f, 0.14f, 0.24f), CordlessRed);
+                Part(root.transform, PrimitiveType.Cube, "Handle", new Vector3(0f, 0.03f, -0.04f), new Vector3(0.035f, 0.05f, 0.12f), CordlessDark);
+                Part(root.transform, PrimitiveType.Cube, "Front Handle", new Vector3(-0.02f, 0.14f, 0.12f), new Vector3(0.14f, 0.025f, 0.025f), CordlessDark);
+                Part(root.transform, PrimitiveType.Cube, "Pack", new Vector3(0f, -0.04f, 0.10f), new Vector3(0.08f, 0.05f, 0.12f), CordlessDark);
+                Part(root.transform, PrimitiveType.Cube, "Head", new Vector3(0f, 0.02f, 0.44f), new Vector3(0.012f, 0.07f, 0.40f), Steel);
+                Part(root.transform, PrimitiveType.Cube, "Chain", new Vector3(0f, 0.02f, 0.44f), new Vector3(0.016f, 0.08f, 0.41f), Color.Lerp(Steel, Color.white, 0.3f));
+                break;
+            case "circular_saw":
+                Part(root.transform, PrimitiveType.Cube, "Handle", new Vector3(0f, 0.04f, 0f), new Vector3(0.035f, 0.10f, 0.05f), CordlessDark);
+                Part(root.transform, PrimitiveType.Cube, "Body", new Vector3(0.04f, 0.02f, 0.10f), new Vector3(0.08f, 0.09f, 0.12f), CordlessRed);
+                Part(root.transform, PrimitiveType.Cylinder, "Head", new Vector3(-0.03f, -0.04f, 0.14f), new Vector3(0.18f, 0.004f, 0.18f), Steel, new Vector3(0f, 0f, 90f));
+                Part(root.transform, PrimitiveType.Cylinder, "Guard", new Vector3(-0.03f, 0.0f, 0.14f), new Vector3(0.19f, 0.01f, 0.19f), Galvanized, new Vector3(0f, 0f, 90f));
+                Part(root.transform, PrimitiveType.Cube, "Shoe", new Vector3(-0.01f, -0.09f, 0.14f), new Vector3(0.12f, 0.008f, 0.24f), Galvanized);
+                Part(root.transform, PrimitiveType.Cube, "Pack", new Vector3(0.03f, 0.09f, -0.02f), new Vector3(0.07f, 0.05f, 0.10f), CordlessDark);
+                break;
+            case "impact_driver":
+                Part(root.transform, PrimitiveType.Cube, "Handle", new Vector3(0f, 0.02f, 0f), new Vector3(0.035f, 0.11f, 0.04f), CordlessDark);
+                Part(root.transform, PrimitiveType.Cube, "Body", new Vector3(0f, 0.11f, 0.04f), new Vector3(0.05f, 0.06f, 0.15f), CordlessRed);
+                Part(root.transform, PrimitiveType.Cylinder, "Head", new Vector3(0f, 0.11f, 0.14f), new Vector3(0.012f, 0.03f, 0.012f), Steel, new Vector3(90f, 0f, 0f));
+                Part(root.transform, PrimitiveType.Cube, "Pack", new Vector3(0f, -0.05f, 0.01f), new Vector3(0.07f, 0.05f, 0.10f), CordlessDark);
+                break;
+            case "work_light":
+                Part(root.transform, PrimitiveType.Cube, "Handle", new Vector3(0f, 0f, 0f), new Vector3(0.035f, 0.08f, 0.04f), CordlessDark);
+                Part(root.transform, PrimitiveType.Cube, "Body", new Vector3(0f, 0.07f, 0.04f), new Vector3(0.12f, 0.08f, 0.05f), CordlessRed);
+                Part(root.transform, PrimitiveType.Cube, "Head", new Vector3(0f, 0.07f, 0.068f), new Vector3(0.10f, 0.06f, 0.006f), new Color(0.95f, 0.95f, 0.9f));
+                Part(root.transform, PrimitiveType.Cube, "Pack", new Vector3(0f, -0.06f, 0.01f), new Vector3(0.07f, 0.05f, 0.10f), CordlessDark);
                 break;
             case "hammer":
                 Handle(root.transform, -0.06f, 0.30f, 0.032f);
