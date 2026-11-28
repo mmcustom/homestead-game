@@ -22,3 +22,8 @@ Thumbs.db
 /Xtra Sound files/
 # Blender's automatic copy of the previous save (the .blend itself is committed)
 *.blend1
+# Blender working files, reference images and Claude's scratch scripts: kept locally, not committed (2026-11-28). Files already tracked stay tracked.
+/Art/Blender_Work/
+/Art/References/
+/Art/deer.png
+/_claude_tmp/
