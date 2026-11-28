@@ -152,6 +152,10 @@ public static class LedgerCategories
         // Cordless tools E3 (2026-11-28): the tools, their packs and the charger.
         { CordlessRules.ChainsawId, LedgerCategory.BuyTools }, { CordlessRules.DriverId, LedgerCategory.BuyTools }, { CordlessRules.CircularSawId, LedgerCategory.BuyTools },
         { CordlessRules.WorkLightId, LedgerCategory.BuyTools }, { CordlessRules.PackId, LedgerCategory.BuyTools }, { CordlessRules.ChargerId, LedgerCategory.BuyTools },
+        // Cabin heat H1 (2026-11-28): the stove, heaters and hearth pieces as other goods (like the greenhouse stove and heater).
+        { HearthRules.StoveId, LedgerCategory.BuyOtherGoods }, { HearthRules.FireBackId, LedgerCategory.BuyOtherGoods }, { HearthRules.CraneId, LedgerCategory.BuyOtherGoods },
+        { HearthRules.ScreenId, LedgerCategory.BuyOtherGoods }, { HearthRules.GrateId, LedgerCategory.BuyOtherGoods },
+        { HearthRules.PropaneHeaterId, LedgerCategory.BuyOtherGoods }, { HearthRules.ElectricHeaterId, LedgerCategory.BuyOtherGoods },
         { PoweredRules.PumpId, LedgerCategory.BuyBuildingMaterials }, { PoweredRules.PipeId, LedgerCategory.BuyBuildingMaterials }, { PoweredRules.SinkId, LedgerCategory.BuyBuildingMaterials },
         // Everything you need or can build (2026-11-27): building materials, and the rest as other goods.
         { "firewood", LedgerCategory.BuyCookingWaterFire }, { "logs", LedgerCategory.BuyBuildingMaterials }, { "stone", LedgerCategory.BuyBuildingMaterials },

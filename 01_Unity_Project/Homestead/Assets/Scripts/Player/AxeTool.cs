@@ -774,6 +774,20 @@ public class AxeTool : MonoBehaviour
 
     // Swings if Attack is held and the tool is ready. Returns whether a blow landed. sound: the blow's sound (the chop
     // unless given).
+    // The sound of one blow with the tool in hand: the Wood Saw's stroke, the Chainsaw's cut, or an axe's chop (2026-11-28).
+    static void PlayBlow(Vector3 at)
+    {
+        AudioManager audio = AudioManager.Instance;
+        if (audio == null)
+            return;
+        if (Equipped == SawId)
+            audio.PlaySaw(at);
+        else if (Equipped == CordlessRules.ChainsawId)
+            audio.PlayChainsaw(at);
+        else
+            audio.PlayChop(at);
+    }
+
     bool Swing(Vector3 point, System.Action<Vector3> sound = null)
     {
         if (!attack.IsPressed() || Time.time < nextSwing)
@@ -802,8 +816,8 @@ public class AxeTool : MonoBehaviour
         lastBlowTime = Time.time;
         if (sound != null)
             sound(point);
-        else if (AudioManager.Instance != null)
-            AudioManager.Instance.PlayChop(point);
+        else
+            PlayBlow(point);
         WorldFx.Blow(Equipped, point, transform.position); // chips, stone, dirt or dust where it landed (Wave 8)
         return true;
     }
@@ -918,7 +932,7 @@ public class AxeTool : MonoBehaviour
         {
             nextSplitChop = Time.unscaledTime + swingSeconds;
             if (AudioManager.Instance != null)
-                AudioManager.Instance.PlayChop(player.transform.position + player.transform.forward * 0.8f);
+                PlayBlow(player.transform.position + player.transform.forward * 0.8f);
         }
 
         if (splitProgress < seconds)

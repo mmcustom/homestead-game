@@ -1429,3 +1429,13 @@ Sources: one shared file, Art/Blender_Work/structure_wave3/structure_wave3.blend
 - item_battery_pack / item_battery_pack_empty: the 18 V pack, with a green gauge strip when charged and a dark one when empty.
 - item_battery_charger, and structure_batterycharger: a small wooden bench with the four-bay charger and its cord. Children Pack_1 .. Pack_4 show as many packs as are on it. 296 tris.
 - Status: in Unity, awaiting Mike's in-game check.
+
+## Cabin heat H1 (2026-11-28): in Unity, awaiting in-game check
+Made by Art/Blender_Work/hearth.py; Unity +Z is Blender -Y; the origin is the fire's spot (or the heater's foot).
+- structure_cabin_stove (348 tris): a small cast-iron box stove, its cooktop at 0.6 m, the pipe to 1.7 m at the back. Campfire.SyncPieces shows it in place of the open hearth.
+- structure_fire_back (120): an iron plate behind the fire, its top arched.
+- structure_fire_screen (696): a three-panel mesh screen in front of the fire.
+- structure_fire_grate (156): a ring of twelve stones and an iron grate on two legs.
+- structure_cooking_crane (116): a post at the side with an arm over the fire (Tripod draws it, and the pot hangs from its chain).
+- structure_cabinpropaneheater (120) and structure_cabinelectricheater (496): the heaters, lifted onto the cabin floor by CabinHeat.Build.
+- item_cabin_stove, item_fire_back, item_cooking_crane, item_fire_screen, item_fire_grate, item_cabin_propane_heater, item_cabin_electric_heater: the same models for the icons.

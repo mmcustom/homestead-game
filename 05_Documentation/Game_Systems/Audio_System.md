@@ -218,3 +218,88 @@ Not part of the 22-file spec: `SFX/footsteps rain.wav`. Mike kept this on purpos
 3. The Future System list exists so this design isn't lost, not as a request to build it now — those wait for their respective managers (Hunting, Fishing, Trapping, Livestock, Wildlife, interiors) to exist first.
 
 4. This is a first pass, not locked — the same balancing-pass status as every other content doc in this set. Expect additions once playtesting reveals silence where a sound would help, or noise where one doesn't.
+
+## Saws (2026-11-28)
+
+| id | Trigger | Sourced file |
+|---|---|---|
+| sfx_saw | Each stroke of the Wood Saw, both when felling and at the Saw Pit | `hand_saw-cutting-wood.wav`, copied into `Assets/Audio/SFX/`. **Implemented 2026-11-28.** It plays one of 22 strokes, never the same one twice running. Each lasts 0.85 s at volume 0.2, the same as the chop. |
+| sfx_chainsaw | Each cut of the cordless Chainsaw, both felling and splitting | `chainsaw.flac`, copied into `Assets/Audio/SFX/`. **Implemented 2026-11-28.** It plays one of 7 loud cutting runs, each 1.1 s at volume 0.14. |
+
+How it is wired: `AudioManager.PlaySaw` / `PlayChainsaw`, called from `AxeTool.PlayBlow` according to the tool in hand. The slices are set on the AudioManager in `Bootstrap.unity`. If either clip is missing, it falls back to the axe's chop.
+
+The Circular Saw and Impact Driver still use the chop. They need recordings of their own; see "Still needed" below.
+
+## Still needed (2026-11-28, Mike to source)
+
+**Already in `Xtra Sound files/` but not wired yet**
+- `hammering.wav`: Hammer blows
+- `rolling-on-wood.wav` / `wooden rollers.wav`: Hand Cart
+- `chicken.wav`, `roosters.mp3`, `billy-goats.wav`: livestock
+- `duck.wav`, `wild-turkey.wav`: wildlife calls
+- `jump.wav`: jumping
+- `zippers.wav`: the Tent or the pack
+- the spare chimes
+
+**To source**
+
+*Fire*
+- Flint and Steel strike
+- Bow Drill friction (loop)
+- A log going onto the fire
+- The stove door clanking
+- Putting the fire out (hiss)
+
+*Tools*
+- Impact Driver whirr
+- Circular Saw (loop)
+- Work Light click
+- Dismantling (creak or clatter)
+- Placing a structure (thud)
+
+*Industry*
+- Anvil strikes and forge bellows
+- Bloomery roar
+- Kiln and Charcoal Pit fire (loop)
+- Pottery wheel
+- Sawmill water wheel and blade
+- Scraping a hide
+
+*Water*
+- Pitcher pump squeak
+- Faucet running
+- Watering can or hose spray
+- Filling a bucket
+
+*Garden*
+- Hoe in soil
+- Planting a seed
+- Picking or harvesting
+- Greenhouse vent motor
+- Gate creak
+
+*Power and heat*
+- Generator: start, then running (loop)
+- Inverter or charger hum
+- Well pump running
+- Radiator tick
+- Propane heater ignite and hiss
+- Fan
+- Light switch
+
+*Home*
+- Cabin door creak
+- Footsteps on a wood floor
+- Indoor ambience
+
+*Trading Post and phone*
+- Phone tap and notification
+- Purchase (register)
+- Delivery truck
+- Drill rig
+- Work crews
+
+*Player*
+- Snow footsteps
+- Wading
+- Swing whoosh

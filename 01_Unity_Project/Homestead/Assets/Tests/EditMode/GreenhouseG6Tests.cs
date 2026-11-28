@@ -62,7 +62,7 @@ public class GreenhouseG6Tests
         string wood = SourceText("Scripts/Managers/WoodManager.cs");
         Assert.That(wood, Does.Contain("HandPump, FuelPump, VentOpener, DeliveryPad, PoleBarnSiteSmall"), "appended");
         Assert.That(wood, Does.Contain("IsWalkIn(host) || (fitting == PileKind.VentOpener && IsColdFrame(host))"), "a cold frame takes one too");
-        Assert.That(wood, Does.Contain("kind == PileKind.VentOpener ? 3 : kind == PileKind.ThermostatController ? 4 : 0"), "its own spot");
+        Assert.That(wood, Does.Contain("kind == PileKind.VentOpener ? 3 : kind == PileKind.ThermostatController ? 4 : CabinHeat.IsKind(kind) ? 5 : 0"), "its own spot");
         string beds = SourceText("Scripts/World/GardenBeds.cs");
         Assert.That(beds, Does.Contain("VentOpeners.Hour(wood, airC);\n        // The Thermostat Controllers (E2): after the openers, so a powered controller has the last word on the vents, and before the heat it sets.\n        PoweredUpgrades.Hour(wood, airC);\n        // Greenhouse stoves"), "before the heat decides");
         string openers = SourceText("Scripts/World/VentOpeners.cs");

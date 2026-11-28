@@ -488,3 +488,13 @@ An electrician will put the whole power system in for you. First mark a Power Sh
 A Small system is 4 panels and 2 batteries; a Medium one 8 panels, 4 batteries and a generator; a Large one 12 panels, 8 batteries and a generator. Each comes with the inverter and every part, at Trading Post prices plus the labour. Or, for labour only, leave the power parts you have bought at the site (press R there; an Inverter at least) and the crew installs those for a smaller fee.
 
 Half is paid when you book. The crew comes three days later and works for two. When it is done, the balance is taken with the Buried Cable for the runs, by the foot, and every building that can be wired within 150 m of the shed is wired. Only one Power Shed works at a time, so the electrician will not book a site once a shed stands.
+
+## 42. Keeping the Cabin Warm
+
+Trigger: first hearth piece fitted, a cabin heater built or switched on, or a hearth piece or cabin heater bought.
+
+The Small Cabin's hearth can be upgraded, and so can a Campfire. Each piece comes from the Trading Post, and the iron ones (the Fire Back, Cooking Crane and Fire Grate) can also be forged at a Smithy. Put the fire out, carry the piece and press R at the fire to fit it. R with the Hammer takes the last one out again, whole.
+
+A Wood Stove replaces the cabin's open hearth. It burns half the wood for the same warmth, so a full load lasts the night, and a Pot or Kettle sits on its top with no tripod. You still feed it and light it. On the open hearth, a Fire Back throws more warmth into the room, a Damper & Fire Screen slows the burn at night so the fire lasts till morning, and a Cooking Crane hangs a pot over the fire. The crane fits a Campfire too, and a Campfire also takes the Stone Fire Ring & Grate (the grate and 6 Stone), which burns a little longer.
+
+For warmth with no fire to tend, build a Cabin Propane Heater or a Cabin Electric Heater in the cabin's heater spot on the left wall. E switches it on and R sets the warmth (16, 19 or 22 C). It holds the cabin there, awake or asleep, as far as it can lift it above the weather. The propane one burns 20 lb tanks (R loads them); the electric one needs the cabin wired to the Power Shed.

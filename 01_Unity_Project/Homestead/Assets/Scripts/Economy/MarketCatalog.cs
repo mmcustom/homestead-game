@@ -295,6 +295,14 @@ public static class MarketCatalog
         Row(CordlessRules.WorkLightId, MarketGroup.Stocked, CordlessRules.WorkLightCents, MarketKind.Stocked),
         Row(CordlessRules.PackId, MarketGroup.Stocked, CordlessRules.PackCents, MarketKind.Stocked),
         Row(CordlessRules.ChargerId, MarketGroup.Stocked, CordlessRules.ChargerCents, MarketKind.Stocked),
+        // Cabin heat H1 (2026-11-28); the iron pieces are forged at a Smithy too.
+        Row(HearthRules.StoveId, MarketGroup.Stocked, HearthRules.StoveCents, MarketKind.Stocked),
+        Row(HearthRules.FireBackId, MarketGroup.Stocked, HearthRules.FireBackCents, MarketKind.Stocked),
+        Row(HearthRules.CraneId, MarketGroup.Stocked, HearthRules.CraneCents, MarketKind.Stocked),
+        Row(HearthRules.ScreenId, MarketGroup.Stocked, HearthRules.ScreenCents, MarketKind.Stocked),
+        Row(HearthRules.GrateId, MarketGroup.Stocked, HearthRules.GrateCents, MarketKind.Stocked),
+        Row(HearthRules.PropaneHeaterId, MarketGroup.Stocked, HearthRules.PropaneHeaterCents, MarketKind.Stocked),
+        Row(HearthRules.ElectricHeaterId, MarketGroup.Stocked, HearthRules.ElectricHeaterCents, MarketKind.Stocked),
         // Everything you need or can build (Mike, 2026-11-27; SupplyRules): the materials the store did not deal in, now bought and sold, and Iron Bars sold only.
         Homemade(SupplyRules.SticksId, MarketGroup.WoodStone, SupplyRules.SticksCents),
         Homemade(SupplyRules.BranchesId, MarketGroup.WoodStone, SupplyRules.BranchesCents),

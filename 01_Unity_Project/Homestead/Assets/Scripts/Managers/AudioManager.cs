@@ -139,6 +139,12 @@ public class AudioManager : MonoBehaviour
     [Tooltip("sfx_digging: one push of the Primitive Shovel (digging.wav), sliced like the chops.")]
     [SerializeField] Sound digging = new Sound();
     [SerializeField] List<float> diggingTimes = new List<float>();
+    [Tooltip("sfx_saw: one stroke of the Wood Saw, felling or at the Saw Pit (hand_saw-cutting-wood.wav, Mike 2026-11-28), sliced like the chops.")]
+    [SerializeField] Sound saw = new Sound();
+    [SerializeField] List<float> sawTimes = new List<float>();
+    [Tooltip("sfx_chainsaw: one cut of the cordless Chainsaw (chainsaw.flac, Mike 2026-11-28), sliced from the loud cutting runs.")]
+    [SerializeField] Sound chainsaw = new Sound();
+    [SerializeField] List<float> chainsawTimes = new List<float>();
     [Tooltip("sfx_pour_water: pouring water from the Bucket into the cooking pot or a water barrel (water-pouring-a.wav).")]
     [SerializeField] Sound pour = new Sound();
     [Tooltip("sfx_tree_fall: a felled tree creaking over and crashing down (tree-fall.wav).")]
@@ -547,6 +553,10 @@ public class AudioManager : MonoBehaviour
     // One blow of the Stone Pick Axe, and one push of the Shovel, the same way.
     public void PlayPickaxe(Vector3 at) => PlaySlice(pickaxe, pickaxeTimes, at);
     public void PlayDig(Vector3 at) => PlaySlice(digging, diggingTimes, at);
+
+    // The Wood Saw's stroke and the Chainsaw's cut (2026-11-28); the axe's chop until their recordings are assigned.
+    public void PlaySaw(Vector3 at) => PlaySlice(saw != null && saw.clip != null ? saw : chop, saw != null && saw.clip != null ? sawTimes : chopTimes, at);
+    public void PlayChainsaw(Vector3 at) => PlaySlice(chainsaw != null && chainsaw.clip != null ? chainsaw : chop, chainsaw != null && chainsaw.clip != null ? chainsawTimes : chopTimes, at);
 
     // Plays one slice of a recording of repeated blows — starting at one of the given times, never the same one twice
     // running — for the Sound's Max Duration.

@@ -29,7 +29,13 @@ public class Tripod : MonoBehaviour, IInteractable, ISecondaryInteractable
         bool first = state == null;
         state = fireState;
         if (first)
-            BuildFrame();
+        {
+            DrawnAsTripod = state.tripod;
+            if (DrawnAsTripod)
+                BuildFrame();
+            else
+                BuildHearthHanger(); // the crane or the stove's top (slice H1)
+        }
         Refresh();
     }
 
@@ -57,6 +63,41 @@ public class Tripod : MonoBehaviour, IInteractable, ISecondaryInteractable
     // Wave 3 art (Mike 2026-11-16). The frame: Resources/Art/structure_tripod replaces the drawn poles, lashing and chain (the poles keep their colliders, so aiming
     // is unchanged). The vessel: the hung pot, clay pot or kettle uses its own tool art (Resources/Art/tool_<id>, the one carried in the hands), grown to the drawn
     // vessel's width and hung by its top from the chain's end; the primitive keeps its collider. Without a prefab nothing changes.
+    // --- Slice H1: the Cooking Crane, or the Wood Stove's top, holds the pot instead of a tripod ---
+
+    public bool DrawnAsTripod { get; private set; } = true;
+    bool OnStove => state != null && !DrawnAsTripod && HearthRules.Has(state.upgrades, HearthRules.Piece.Stove);
+    const float StoveTop = 0.62f;   // the cooktop's height above the fire's spot (Campfire.SyncPieces draws the stove)
+    const float CranePostX = 0.62f;
+    public const string CraneArtPath = "Art/structure_cooking_crane";
+
+    void BuildHearthHanger()
+    {
+        if (OnStove)
+        {
+            // Nothing to draw (the stove is the fire's), but something to aim at for E: a box over the cooktop.
+            var box = gameObject.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, StoveTop + 0.1f, 0f);
+            box.size = new Vector3(0.6f, 0.2f, 0.5f);
+            return;
+        }
+        // The crane: an iron post at the side and an arm swung over the fire, with the chain where the tripod's would be.
+        GameObject post = Piece(transform, PrimitiveType.Cylinder, new Vector3(CranePostX, PoleHeight / 2f, 0f), Quaternion.identity,
+                                new Vector3(0.05f, PoleHeight / 2f, 0.05f), ChainColor, true);
+        var capsule = post.GetComponent<CapsuleCollider>();
+        if (capsule != null)
+            capsule.radius = 2f;
+        Piece(transform, PrimitiveType.Cylinder, new Vector3(CranePostX / 2f, PoleHeight - 0.02f, 0f), Quaternion.Euler(0f, 0f, 90f),
+              new Vector3(0.035f, CranePostX / 2f + 0.03f, 0.035f), ChainColor, true);
+        Piece(transform, PrimitiveType.Cylinder, new Vector3(0f, PoleHeight - 0.32f, 0f), Quaternion.identity, new Vector3(0.012f, 0.3f, 0.012f), ChainColor, false);
+        GameObject prefab = Resources.Load<GameObject>(CraneArtPath);
+        if (prefab == null)
+            return;
+        foreach (MeshRenderer primitive in GetComponentsInChildren<MeshRenderer>(true))
+            primitive.enabled = false;
+        AddArt(prefab, transform, Vector3.zero);
+    }
+
     public const string FrameArtPath = "Art/structure_tripod";
     public const string VesselArtPrefix = "Art/tool_";
     const float ChainEnd = PoleHeight - 0.62f; // the bottom of the chain, where a vessel's top hangs
@@ -94,7 +135,15 @@ public class Tripod : MonoBehaviour, IInteractable, ISecondaryInteractable
         Bounds after = BoundsOf(shown);
         // Centred under the chain too (the clay pot's grip is at its handle, off to one side): its middle goes straight below the chain's end.
         Vector3 chainEnd = transform.TransformPoint(new Vector3(0f, ChainEnd, 0f));
-        art.transform.position += new Vector3(chainEnd.x - after.center.x, chainEnd.y - after.max.y, chainEnd.z - after.center.z);
+        if (OnStove)
+        {
+            Vector3 top = transform.TransformPoint(new Vector3(0f, StoveTop, 0f)); // sitting on the cooktop, not hanging (slice H1)
+            art.transform.position += new Vector3(top.x - after.center.x, top.y - after.min.y, top.z - after.center.z);
+        }
+        else
+        {
+            art.transform.position += new Vector3(chainEnd.x - after.center.x, chainEnd.y - after.max.y, chainEnd.z - after.center.z);
+        }
         foreach (Transform t in art.GetComponentsInChildren<Transform>(true))
             if (t.name == "Fill")
                 t.gameObject.SetActive(false); // a carried container's water surface; nothing is filled on the tripod
@@ -150,7 +199,7 @@ public class Tripod : MonoBehaviour, IInteractable, ISecondaryInteractable
 
         vesselRoot = new GameObject("Vessel " + hung);
         vesselRoot.transform.SetParent(transform, false);
-        vesselRoot.transform.localPosition = new Vector3(0f, VesselHeight, 0f);
+        vesselRoot.transform.localPosition = new Vector3(0f, OnStove ? StoveTop + 0.12f : VesselHeight, 0f);
         if (hung == TripodRules.KettleId)
             BuildKettle(vesselRoot.transform);
         else
@@ -229,6 +278,8 @@ public class Tripod : MonoBehaviour, IInteractable, ISecondaryInteractable
         {
             if (state == null)
                 return "";
+            if (!DrawnAsTripod)
+                return FireManager.Instance != null ? FireManager.Instance.PieceSecondaryPrompt(state) : ""; // the crane or stove (slice H1)
             switch (TripodRules.CanDismantle(state.lit, WoodManager.HammerEquipped))
             {
                 case TripodRules.DismantleResult.FireLit: return $"Dismantle the Tripod  (put the fire out first; back: {BackText})";
@@ -242,6 +293,11 @@ public class Tripod : MonoBehaviour, IInteractable, ISecondaryInteractable
     {
         if (state == null || FireManager.Instance == null)
             return;
+        if (!DrawnAsTripod)
+        {
+            FireManager.Instance.PieceSecondary(state); // the crane or stove (slice H1)
+            return;
+        }
         string message = FireManager.Instance.DismantleTripod(state);
         if (message.Length > 0)
             ToolStatus.Flash(message, 5f);

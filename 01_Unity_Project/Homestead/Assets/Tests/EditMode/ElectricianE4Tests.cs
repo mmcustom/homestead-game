@@ -50,7 +50,7 @@ public class ElectricianE4Tests
     [Test]
     public void ItIsWiredInLikeTheDriller()
     {
-        Assert.That(Enum.GetNames(Find("PileKind")).Last(), Is.EqualTo("PowerShedSite"));
+        Assert.That(Enum.GetNames(Find("PileKind")), Does.Contain("PowerShedSite"));
         string post = SourceText("Scripts/Managers/TradingPost.cs");
         Assert.That(post, Does.Contain("public bool HireElectrician(WoodPileState site, ElectricRules.Package package, out string message)"));
         Assert.That(post, Does.Contain("if (job.job == CrewJob.JobElectric)"));
@@ -64,7 +64,7 @@ public class ElectricianE4Tests
     [Test]
     public void TheKnowHow()
     {
-        Assert.That(KnowHowRules.Entries.Last().title, Is.EqualTo("Hiring an Electrician"));
+        Assert.That(KnowHowRules.Entries.Any(e => e.title == "Hiring an Electrician"), Is.True);
         Assert.That(KnowHowRules.ForHappening(KnowHowRules.Happening.ElectricianHired), Does.Contain(KnowHowRules.Electrician));
     }
 }

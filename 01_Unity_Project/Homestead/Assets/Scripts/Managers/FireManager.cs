@@ -16,6 +16,7 @@ public class CampfireState
     public bool builtWithSticks; // built from Sticks, not Firewood, so a dismantle refunds half the Sticks; absent (false) in an older save
     public bool tripod;     // a Tripod stands over the fire (TripodRules); absent (false) in a save from before the tripod
     public string vessel;   // what hangs on it: cooking_pot, clay_pot, potash_kettle, or empty/absent for nothing
+    public int upgrades;    // slice H1: the hearth pieces fitted (HearthRules.Piece bits); absent (0) in an older save
 }
 
 // The Bow Drill's tuning, in the Inspector on FireManager. Chances are 0-1.
@@ -182,13 +183,15 @@ public class FireManager : MonoBehaviour, ISaveable
         if (hours <= 0f)
             return;
 
+        // A stove, a night-time damper or a stone ring burns the fuel slower (HearthRules, slice H1).
+        float hourNow = TimeManager.Instance != null ? TimeManager.Instance.HourOfDay : 12f;
         foreach (CampfireState fire in fires)
         {
             if (!fire.lit)
                 continue;
 
             float before = fire.fuelHours;
-            fire.fuelHours = Mathf.Max(0f, before - hours);
+            fire.fuelHours = Mathf.Max(0f, before - hours * HearthRules.BurnFactor(fire.upgrades, hourNow));
             float released = AshRules.Release(fire.ashOwed, before, before - fire.fuelHours);
             fire.ashOwed = Mathf.Max(0f, fire.ashOwed - released);
             fire.ashMade += released;
@@ -200,6 +203,7 @@ public class FireManager : MonoBehaviour, ISaveable
                 Changed(fire);
             }
         }
+        CabinHeat.PassHours(hours); // the cabin heaters burn their propane and draw their power (slice H1)
     }
 
     // --- Building ---
@@ -359,12 +363,13 @@ public class FireManager : MonoBehaviour, ISaveable
         if (fire == null || !fires.Remove(fire))
             return;
         // Whatever fire this was (a hearth with its Cabin or Kitchen, say), a tripod over it and the vessel hung on it come back whole.
-        if (fire.tripod || !string.IsNullOrEmpty(fire.vessel))
+        if (fire.tripod || !string.IsNullOrEmpty(fire.vessel) || fire.upgrades != 0)
         {
             Transform tripodView = views.TryGetValue(fire.id, out Campfire shown) && shown != null ? shown.transform : null;
             var refund = new StructureRefund(fire.position, tripodView);
             ReturnTripod(fire, refund);
-            ToolStatus.Flash(refund.Describe("tripod"), 5f);
+            ReturnPieces(fire, refund); // and the hearth pieces (slice H1)
+            ToolStatus.Flash(refund.Describe(fire.tripod ? "tripod" : "hearth pieces"), 5f);
         }
         if (views.TryGetValue(fire.id, out Campfire view) && view != null)
             Destroy(view.gameObject);
@@ -622,6 +627,7 @@ public class FireManager : MonoBehaviour, ISaveable
             parts.Add("1 " + ItemName(TripodRules.TripodId));
         if (!string.IsNullOrEmpty(r.vessel))
             parts.Add("1 " + ItemName(r.vessel));
+        AddPieceText(fire, parts); // slice H1
         return parts.Count == 0 ? "nothing" : string.Join(", ", parts);
     }
 
@@ -639,6 +645,7 @@ public class FireManager : MonoBehaviour, ISaveable
         refund.Return(WoodManager.SticksId, r.sticks);
         refund.Return(AshRules.ItemId, r.ash);
         ReturnTripod(fire, refund); // the tripod and its vessel come back whole
+        ReturnPieces(fire, refund); // and the crane or the ring and grate (slice H1)
         RemoveFire(fire);
         return refund.Describe("Campfire");
     }
@@ -672,6 +679,11 @@ public class FireManager : MonoBehaviour, ISaveable
     // Whether a Tripod can go on this fire: not the Grill's, not one that has a tripod already.
     public bool CanSetUpTripod(CampfireState fire, out string reason)
     {
+        if (fire != null && HearthRules.Hangs(fire.upgrades))
+        {
+            reason = HearthRules.Has(fire.upgrades, HearthRules.Piece.Stove) ? "The pot goes on the stove's top here - no tripod needed." : "The crane hangs the pot here - no tripod needed.";
+            return false;
+        }
         bool grill = fire != null && WoodManager.Instance != null && WoodManager.Instance.IsGrillFire(fire);
         TripodRules.SetUpResult result = TripodRules.CanSetUp(Carried != null && Carried.Has(TripodRules.TripodId), fire != null && fire.tripod, grill);
         reason = TripodRules.SetUpMessage(result);
@@ -698,7 +710,7 @@ public class FireManager : MonoBehaviour, ISaveable
     public string TripodStep(CampfireState fire)
     {
         InventoryManager inventory = InventoryManager.Instance;
-        if (fire == null || !fire.tripod || inventory == null)
+        if (fire == null || !(fire.tripod || HearthRules.Hangs(fire.upgrades)) || inventory == null) // or the stove's top or the crane (H1)
             return "";
 
         TripodRules.Step step = TripodRules.NextStep(fire.vessel, TripodRules.PotToHang(inventory.Player.Has(TripodRules.PotId), inventory.Player.Has(TripodRules.ClayPotId)), inventory.Player.Has(TripodRules.KettleId));
@@ -750,6 +762,121 @@ public class FireManager : MonoBehaviour, ISaveable
             refund.Return(TripodRules.TripodId, 1);
         fire.tripod = false;
         fire.vessel = "";
+    }
+
+    // --- Hearth pieces (slice H1; HearthRules has the rules) ---
+
+    // What kind of fire this is, for which pieces it takes.
+    public HearthRules.Host HostOf(CampfireState fire)
+    {
+        WoodManager wood = WoodManager.Instance;
+        if (wood == null || fire == null)
+            return HearthRules.Host.Campfire;
+        if (wood.IsGrillFire(fire))
+            return HearthRules.Host.Grill;
+        if (wood.CabinOfHearth(fire) != null)
+            return HearthRules.Host.Hearth;
+        return wood.IsStructureFire(fire) ? HearthRules.Host.Kitchen : HearthRules.Host.Campfire;
+    }
+
+    static int CarriedCount(string itemId) => Carried != null && itemId != null ? Carried.Count(itemId) : 0;
+
+    // R at a fire (or its crane or stove top): fit the piece carried, or with the Hammer take the last one out. "" when neither applies.
+    public string PieceSecondaryPrompt(CampfireState fire)
+    {
+        if (fire == null || !fires.Contains(fire))
+            return "";
+        HearthRules.Host host = HostOf(fire);
+        if (WoodManager.HammerEquipped && host != HearthRules.Host.Campfire)
+        {
+            HearthRules.Piece last = HearthRules.Last(fire.upgrades);
+            if (last != HearthRules.Piece.None)
+                return fire.lit ? $"Take out the {HearthRules.NameOf(last)}  (put the fire out first)" : $"Take out the {HearthRules.NameOf(last)}  (it comes back whole)";
+        }
+        if (WoodManager.HammerEquipped)
+            return "";
+        HearthRules.Piece offered = HearthRules.Offered(fire.upgrades, host, CarriedCount);
+        if (offered == HearthRules.Piece.None)
+            return "";
+        HearthRules.Fit fit = HearthRules.CanFit(offered, fire.upgrades, host, fire.lit, fire.tripod, CarriedCount(HearthRules.StoneId));
+        return fit == HearthRules.Fit.Ok ? $"Fit the {HearthRules.NameOf(offered)}" : HearthRules.FitMessage(fit, offered);
+    }
+
+    // Does what PieceSecondaryPrompt offered. False when it offered nothing (the caller does its own R then).
+    public bool PieceSecondary(CampfireState fire)
+    {
+        if (PieceSecondaryPrompt(fire).Length == 0 || InventoryManager.Instance == null)
+            return false;
+        HearthRules.Host host = HostOf(fire);
+        if (WoodManager.HammerEquipped)
+        {
+            HearthRules.Piece last = HearthRules.Last(fire.upgrades);
+            if (fire.lit)
+            {
+                ToolStatus.Flash($"Put the fire out to take out the {HearthRules.NameOf(last)}", 3f);
+                return true;
+            }
+            Transform view = views.TryGetValue(fire.id, out Campfire v) && v != null ? v.transform : null;
+            var refund = new StructureRefund(fire.position, view);
+            ReturnPiece(fire, last, refund);
+            Changed(fire);
+            ToolStatus.Flash(refund.Describe(HearthRules.NameOf(last)), 4f);
+            return true;
+        }
+        HearthRules.Piece offered = HearthRules.Offered(fire.upgrades, host, CarriedCount);
+        HearthRules.Fit fit = HearthRules.CanFit(offered, fire.upgrades, host, fire.lit, fire.tripod, CarriedCount(HearthRules.StoneId));
+        if (fit == HearthRules.Fit.Ok)
+        {
+            if (AudioManager.Instance != null)
+                AudioManager.Instance.SilenceNextRemoval();
+            if (InventoryManager.Instance.RemoveFromPlayer(HearthRules.ItemOf(offered), 1) != 1)
+                return true;
+            if (offered == HearthRules.Piece.Ring)
+                InventoryManager.Instance.RemoveFromPlayer(HearthRules.StoneId, HearthRules.RingStone);
+            fire.upgrades |= (int)offered;
+            Changed(fire);
+            if (JournalManager.Instance != null)
+                JournalManager.Instance.NoteHappening(KnowHowRules.Happening.HearthUpgraded);
+        }
+        ToolStatus.Flash(HearthRules.FitMessage(fit, offered), 3f);
+        return true;
+    }
+
+    // Gives one piece back (the ring also gives back its Stone) and takes it off the fire.
+    static void ReturnPiece(CampfireState fire, HearthRules.Piece piece, StructureRefund refund)
+    {
+        if (piece == HearthRules.Piece.None || !HearthRules.Has(fire.upgrades, piece))
+            return;
+        refund.Return(HearthRules.ItemOf(piece), 1);
+        // A pot on the stove's top or the crane's hook comes off with it, when no tripod holds it.
+        if ((piece == HearthRules.Piece.Stove || piece == HearthRules.Piece.Crane) && !fire.tripod && !string.IsNullOrEmpty(fire.vessel))
+        {
+            refund.Return(fire.vessel, 1);
+            fire.vessel = "";
+        }
+        if (piece == HearthRules.Piece.Ring)
+            refund.Return(HearthRules.StoneId, HearthRules.RingStone);
+        fire.upgrades &= ~(int)piece;
+    }
+
+    // Every piece back, whole: a fire dismantled or taken away with its cabin or kitchen.
+    static void ReturnPieces(CampfireState fire, StructureRefund refund)
+    {
+        foreach (HearthRules.Piece piece in HearthRules.Pieces)
+            ReturnPiece(fire, piece, refund);
+    }
+
+    // "Fire Grate, 6 Stone" for a dismantle prompt: the pieces that come back.
+    static void AddPieceText(CampfireState fire, List<string> parts)
+    {
+        foreach (HearthRules.Piece piece in HearthRules.Pieces)
+        {
+            if (!HearthRules.Has(fire.upgrades, piece))
+                continue;
+            parts.Add("1 " + ItemName(HearthRules.ItemOf(piece)));
+            if (piece == HearthRules.Piece.Ring)
+                parts.Add(HearthRules.RingStone + " Stone");
+        }
     }
 
     // --- Ash (Early_Income_Design.md section 1) ---
