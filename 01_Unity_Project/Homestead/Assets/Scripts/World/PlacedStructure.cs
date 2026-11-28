@@ -33,6 +33,8 @@ public static class StructureVisuals
             case PileKind.ThermostatController:
             case PileKind.SinkFaucet: PoweredUpgrades.Build(parent, state, pieces, out boxCenter, out boxSize); return; // powered upgrades (E2)
             case PileKind.BatteryCharger: CordlessTools.Build(parent, state, pieces, out boxCenter, out boxSize); return; // the cordless tools' charger (E3)
+            case PileKind.CabinPropaneHeater:
+            case PileKind.CabinElectricHeater: CabinHeat.Build(parent, state, pieces, out boxCenter, out boxSize); return; // the cabin heaters (H1)
             case PileKind.PowerShedSite: ElectricianSite.Build(parent, state, pieces, out boxCenter, out boxSize); return; // the electrician's site (E4)
             case PileKind.PowerShed:
             case PileKind.SolarRack:
@@ -1516,6 +1518,8 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
                 case PileKind.ThermostatController:
                 case PileKind.SinkFaucet: return PoweredUpgrades.Prompt(state); // powered upgrades (E2)
                 case PileKind.BatteryCharger: return CordlessTools.Prompt(state); // take the charged packs (E3)
+                case PileKind.CabinPropaneHeater:
+                case PileKind.CabinElectricHeater: return CabinHeat.Prompt(state); // on or off (H1)
                 case PileKind.PowerShedSite: return ElectricianSite.Prompt(state); // book the electrician (E4)
                 case PileKind.DrilledWellSite: return DrilledSitePrompt();
                 case PileKind.PowerShed:
@@ -3639,6 +3643,9 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
                     return PoweredUpgrades.Header(state);
                 case PileKind.BatteryCharger:
                     return CordlessTools.Header(state);
+                case PileKind.CabinPropaneHeater:
+                case PileKind.CabinElectricHeater:
+                    return CabinHeat.Header(state);
                 case PileKind.PowerShedSite:
                     return ElectricianSite.Header(state);
                 case PileKind.HoseBib:
@@ -3684,6 +3691,8 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
                 return PoweredUpgrades.SecondaryPrompt(state);
             if (state.kind == PileKind.BatteryCharger)
                 return CordlessTools.SecondaryPrompt(state);
+            if (CabinHeat.IsKind(state.kind))
+                return CabinHeat.SecondaryPrompt(state);
             if (state.kind == PileKind.PowerShedSite)
                 return ElectricianSite.SecondaryPrompt(state);
             if (state.kind == PileKind.DrilledWell)
@@ -3763,6 +3772,8 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
             case PileKind.ThermostatController:
             case PileKind.SinkFaucet: PoweredUpgrades.Interact(state); break; // the panel, or the tap (E2)
             case PileKind.BatteryCharger: CordlessTools.Interact(state); break; // take the charged packs (E3)
+            case PileKind.CabinPropaneHeater:
+            case PileKind.CabinElectricHeater: CabinHeat.Interact(state); break; // on or off (H1)
             case PileKind.PowerShedSite: ElectricianSite.Interact(state); break; // what it is for (E4)
             case PileKind.DrilledWellSite: ToolStatus.Flash(DrilledSitePrompt(), 3.5f); break;
             case PileKind.PowerShed:
@@ -4004,6 +4015,13 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
                 Dismantle(); // it comes back whole, with the packs on it (E3)
             else
                 CordlessTools.Secondary(state); // R puts the empty packs carried on charge
+        }
+        else if (CabinHeat.IsKind(state.kind))
+        {
+            if (WoodManager.HammerEquipped)
+                Dismantle(); // it comes back whole, with its tanks (H1)
+            else
+                CabinHeat.Secondary(state); // R loads a Propane Tank, or sets the warmth
         }
         else if (WateringFittings.IsWaterKind(state.kind))
         {
@@ -4360,10 +4378,10 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
             foreach (WoodStack fuel in state.contents)
                 refund.Return(fuel.itemId, fuel.count);
         // The power system's bought pieces (the inverter, the generator) come back whole, not halved like lumber (E1).
-        if (state.kind == PileKind.BatteryCharger || state.kind == PileKind.PowerShedSite)
+        if (state.kind == PileKind.BatteryCharger || state.kind == PileKind.PowerShedSite || CabinHeat.IsKind(state.kind)) // and a cabin heater's tanks (H1)
             foreach (WoodStack pack in state.contents)
                 refund.Return(pack.itemId, pack.count); // the packs on the charger (E3)
-        if (PowerStructures.IsPowerKind(state.kind) || PoweredUpgrades.IsKind(state.kind) || state.kind == PileKind.ElectricHeater || state.kind == PileKind.BatteryCharger) // and slices E2 and E3
+        if (PowerStructures.IsPowerKind(state.kind) || PoweredUpgrades.IsKind(state.kind) || state.kind == PileKind.ElectricHeater || state.kind == PileKind.BatteryCharger || CabinHeat.IsKind(state.kind)) // and slices E2, E3 and H1
             foreach (WoodStack cost in WoodManager.Instance.CostOf(state))
                 if (cost.itemId != WateringRules.LumberId)
                     refund.Return(cost.itemId, cost.count - cost.count / 2);

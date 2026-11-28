@@ -804,6 +804,53 @@ MonoBehaviour:
   - 48.67
   - 50.48
   - 54.05
+  saw:
+    clip: {fileID: 8300000, guid: 424d8d6ff99bf6a43b24cccfc6d5a9b2, type: 3}
+    volume: 0.2
+    startTime: 0
+    loopEnd: 0
+    maxDuration: 0.85
+    fadeOut: 0.08
+    pitch: 1
+  sawTimes:
+  - 0.63
+  - 1.04
+  - 1.5
+  - 1.94
+  - 2.43
+  - 2.87
+  - 3.34
+  - 3.78
+  - 4.2
+  - 4.65
+  - 5.15
+  - 5.59
+  - 6.06
+  - 6.46
+  - 6.98
+  - 7.42
+  - 7.87
+  - 8.32
+  - 8.77
+  - 9.21
+  - 9.69
+  - 10.19
+  chainsaw:
+    clip: {fileID: 8300000, guid: 8cf57c28e29a86d4c8ddc9a9d631d99e, type: 3}
+    volume: 0.14
+    startTime: 0
+    loopEnd: 0
+    maxDuration: 1.1
+    fadeOut: 0.15
+    pitch: 1
+  chainsawTimes:
+  - 6.77
+  - 10.95
+  - 14.81
+  - 21.24
+  - 24.7
+  - 29.54
+  - 38.66
   pour:
     clip: {fileID: 8300000, guid: 32b997daafc67134b8928858ac0347f7, type: 3}
     volume: 0.1

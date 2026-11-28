@@ -26,11 +26,17 @@ public class SmithyScreen : MonoBehaviour
                      StockSize = 32, CloseSize = 28, HintSize = 28;
     // Row heights and the gap between rows (UI pixels), and the stock button's height.
     // Seven rows (the Greenhouse Hoop, G2, 2026-11-26) in the 1010 px panel: 7 x 76 + 6 x 6 = 568 px of list from y 204 to 772 (as the six 88 px rows were), the stock reason (72) and the 88 px button below it end at 946, four px above the hint line at 950.
+    // Ten rows (the Fire Back, Cooking Crane and Fire Grate, H1, 2026-11-28) go in two columns of five, each half the list's width: the list then ends higher, at 614.
     public const float RowHeight = 76f, RowGap = 6f, StockButtonHeight = 88f;
 
     const float PanelWidth = SmithyRules.PanelWidthPx, PanelHeight = SmithyRules.PanelHeightPx;
     const float ListX = 32f, ListY = 204f, ListWidth = 700f;
     const float DetailX = 772f, DetailWidth = 696f;
+    // More than seven goods: two columns (H1).
+    public static readonly int PerColumn = SmithyRules.Recipes.Length > 7 ? (SmithyRules.Recipes.Length + 1) / 2 : SmithyRules.Recipes.Length;
+    static bool TwoColumns => PerColumn < SmithyRules.Recipes.Length;
+    static float RowWidth => TwoColumns ? (ListWidth - RowGap) / 2f : ListWidth;
+    static float RowX(int i) => ListX + (i / PerColumn) * (RowWidth + RowGap);
 
     static SmithyScreen instance;
     static int lastChoice;
@@ -121,18 +127,18 @@ public class SmithyScreen : MonoBehaviour
         {
             int index = i;
             Button row = UiKit.Button(panel, "Row " + i, "", ListNameSize, () => Choose(index));
-            Place((RectTransform)row.transform, ListX, ListY + i * (RowHeight + RowGap), ListWidth, RowHeight);
+            Place((RectTransform)row.transform, RowX(i), ListY + (i % PerColumn) * (RowHeight + RowGap), RowWidth, RowHeight);
             rowNames[i] = row.GetComponentInChildren<Text>(); // the button's own label becomes the name; the hours and price go in a second label under it
             rowNames[i].fontStyle = FontStyle.Bold;
             rowNames[i].alignment = TextAnchor.MiddleLeft;
-            Place(rowNames[i].rectTransform, 18f, 3f, ListWidth - 36f, 42f);
+            Place(rowNames[i].rectTransform, 18f, 3f, RowWidth - 36f, 42f);
             rowDetails[i] = UiKit.Text(row.transform, "Detail", "", ListDetailSize, UiKit.Ink, TextAnchor.MiddleLeft);
-            Place(rowDetails[i].rectTransform, 18f, 45f, ListWidth - 36f, 40f);
+            Place(rowDetails[i].rectTransform, 18f, 45f, RowWidth - 36f, 40f);
             rows[i] = row;
         }
 
         // Under the list: why the stock button is off (or what it just did), then the button.
-        float listEnd = ListY + rows.Length * RowHeight + (rows.Length - 1) * RowGap;
+        float listEnd = ListY + PerColumn * RowHeight + (PerColumn - 1) * RowGap;
         stockReasonLabel = UiKit.Text(panel, "Stock Reason", "", BodySize, UiKit.Ink, TextAnchor.UpperLeft);
         Place(stockReasonLabel.rectTransform, ListX, listEnd + 8f, ListWidth, 72f);
         stockButton = UiKit.Button(panel, "Stock", SmithyRules.StockButtonText, StockSize, StockClicked);

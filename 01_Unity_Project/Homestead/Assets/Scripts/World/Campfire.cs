@@ -94,15 +94,17 @@ public class Campfire : MonoBehaviour, IInteractable, ISecondaryInteractable
             return;
 
         SyncTripod();
+        SyncPieces();
 
         bool lit = state.lit;
+        bool open = !HearthRules.Has(state.upgrades, HearthRules.Piece.Stove); // a stove keeps its fire inside (slice H1)
         if (logs != null)
-            logs.SetActive(state.fuelHours > 0f);
+            logs.SetActive(state.fuelHours > 0f && open);
         if (ash != null)
-            ash.SetActive(state.fuelHours <= 0f || lit);
+            ash.SetActive((state.fuelHours <= 0f || lit) && open);
 
-        SetPlaying(flames, lit);
-        SetPlaying(embers, lit);
+        SetPlaying(flames, lit && open);
+        SetPlaying(embers, lit && open);
 
         if (lit)
         {
@@ -134,7 +136,14 @@ public class Campfire : MonoBehaviour, IInteractable, ISecondaryInteractable
     // A tripod over the fire (CampfireState.tripod) is a child object with its own prompts; it follows the fire if the fire moves.
     void SyncTripod()
     {
-        if (state.tripod)
+        // A Tripod, or the stove's top or the Cooking Crane (slice H1): the same hanger, drawn for what holds the pot. Rebuilt when that changes.
+        bool hanger = state.tripod || HearthRules.Hangs(state.upgrades);
+        if (tripodView != null && hanger && tripodView.DrawnAsTripod != state.tripod)
+        {
+            Destroy(tripodView.gameObject);
+            tripodView = null;
+        }
+        if (hanger)
         {
             if (tripodView == null)
             {
@@ -153,6 +162,93 @@ public class Campfire : MonoBehaviour, IInteractable, ISecondaryInteractable
             Destroy(tripodView.gameObject);
             tripodView = null;
         }
+    }
+
+    // --- Hearth pieces (slice H1; HearthRules) ---
+    // The stove, fire back, screen and stone ring are drawn here as children, redrawn only when the fitted set changes (the crane is drawn by the hanger, Tripod).
+    // Each is primitives unless Resources/Art/structure_<item id> exists (structure_cabin_stove, structure_fire_back, structure_fire_screen, structure_fire_grate).
+    static readonly Color IronColor = new Color(0.12f, 0.12f, 0.13f);
+    static readonly Color RingStoneColor = new Color(0.5f, 0.48f, 0.45f);
+    GameObject piecesRoot;
+    int drawnPieces = -1;
+
+    void SyncPieces()
+    {
+        int flags = state.upgrades;
+        bool stove = HearthRules.Has(flags, HearthRules.Piece.Stove);
+        // The stove stands where the open fire was: the ring of stones and the logs are inside it, out of sight.
+        Transform art = transform.Find("Art"), stones = transform.Find("Stones");
+        if (art != null)
+            art.gameObject.SetActive(!stove);
+        else if (stones != null)
+            stones.gameObject.SetActive(!stove);
+        if (flags == drawnPieces)
+            return;
+        drawnPieces = flags;
+        if (piecesRoot != null)
+            Destroy(piecesRoot);
+        piecesRoot = null;
+        if ((flags & ~(int)HearthRules.Piece.Crane) == 0)
+            return;
+        piecesRoot = new GameObject("Hearth Pieces");
+        piecesRoot.transform.SetParent(transform, false);
+        Transform root = piecesRoot.transform;
+        if (stove && !PieceArt(root, HearthRules.StoveId))
+        {
+            PiecePart(root, new Vector3(0f, 0.34f, 0f), new Vector3(0.6f, 0.5f, 0.48f), IronColor);                    // the firebox
+            PiecePart(root, new Vector3(0f, 0.6f, 0f), new Vector3(0.66f, 0.03f, 0.54f), IronColor * 0.8f);            // the cooktop
+            PiecePart(root, new Vector3(0f, 0.34f, 0.245f), new Vector3(0.34f, 0.26f, 0.02f), IronColor * 0.6f);      // the door
+            for (int i = 0; i < 4; i++)
+                PiecePart(root, new Vector3(i % 2 == 0 ? -0.25f : 0.25f, 0.045f, i < 2 ? -0.19f : 0.19f), new Vector3(0.05f, 0.09f, 0.05f), IronColor);
+            PiecePart(root, new Vector3(0f, 1.15f, -0.14f), new Vector3(0.15f, 1.1f, 0.15f), IronColor * 0.7f);       // the stovepipe
+        }
+        if (HearthRules.Has(flags, HearthRules.Piece.FireBack) && !PieceArt(root, HearthRules.FireBackId))
+            PiecePart(root, new Vector3(0f, 0.38f, -0.44f), new Vector3(0.78f, 0.72f, 0.04f), IronColor * 1.3f);
+        if (HearthRules.Has(flags, HearthRules.Piece.Screen) && !PieceArt(root, HearthRules.ScreenId))
+        {
+            for (int i = 0; i < 9; i++)
+                PiecePart(root, new Vector3(-0.44f + 0.11f * i, 0.32f, 0.58f), new Vector3(0.012f, 0.6f, 0.012f), IronColor);
+            PiecePart(root, new Vector3(0f, 0.62f, 0.58f), new Vector3(0.92f, 0.03f, 0.03f), IronColor);
+            PiecePart(root, new Vector3(0f, 0.03f, 0.58f), new Vector3(0.92f, 0.03f, 0.06f), IronColor);
+        }
+        if (HearthRules.Has(flags, HearthRules.Piece.Ring) && !PieceArt(root, HearthRules.GrateId))
+        {
+            for (int i = 0; i < 12; i++)
+            {
+                float a = i * 30f * Mathf.Deg2Rad;
+                PiecePart(root, new Vector3(Mathf.Cos(a) * 0.68f, 0.08f, Mathf.Sin(a) * 0.68f), new Vector3(0.24f, 0.16f, 0.2f), RingStoneColor * (0.9f + 0.1f * (i % 3)));
+            }
+            for (int i = 0; i < 6; i++)
+                PiecePart(root, new Vector3(-0.3f + 0.12f * i, 0.56f, 0.12f), new Vector3(0.015f, 0.015f, 0.44f), IronColor);  // the grate's bars, over the front half
+            PiecePart(root, new Vector3(0f, 0.56f, 0.34f), new Vector3(0.64f, 0.02f, 0.02f), IronColor);
+            PiecePart(root, new Vector3(0f, 0.56f, -0.1f), new Vector3(0.64f, 0.02f, 0.02f), IronColor);
+            for (int i = 0; i < 2; i++)
+                PiecePart(root, new Vector3(i == 0 ? -0.32f : 0.32f, 0.28f, 0.34f), new Vector3(0.02f, 0.56f, 0.02f), IronColor);
+        }
+    }
+
+    bool PieceArt(Transform root, string itemId)
+    {
+        GameObject prefab = Resources.Load<GameObject>("Art/structure_" + itemId);
+        if (prefab == null)
+            return false;
+        GameObject art = Instantiate(prefab, root, false);
+        art.name = itemId;
+        foreach (Collider c in art.GetComponentsInChildren<Collider>(true))
+            Destroy(c);
+        return true;
+    }
+
+    static void PiecePart(Transform root, Vector3 position, Vector3 scale, Color color)
+    {
+        GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        Destroy(part.GetComponent<Collider>());
+        part.transform.SetParent(root, false);
+        part.transform.localPosition = position;
+        part.transform.localScale = scale;
+        var block = new MaterialPropertyBlock();
+        block.SetColor("_BaseColor", color);
+        part.GetComponent<MeshRenderer>().SetPropertyBlock(block);
     }
 
     static void SetPlaying(ParticleSystem system, bool on)
@@ -235,6 +331,8 @@ public class Campfire : MonoBehaviour, IInteractable, ISecondaryInteractable
             // A plain Campfire that is out can be dismantled with the Hammer in hand; say so to anyone who is not holding one.
             if (prompt.Length > 0 && state != null && !state.lit && fires != null && fires.IsPlain(state) && !WoodManager.HammerEquipped)
                 prompt += "  · Equip a Hammer to dismantle";
+            if (prompt.Length > 0 && state != null && HearthRules.Has(state.upgrades, HearthRules.Piece.Stove))
+                return HearthRules.NameOf(HearthRules.Piece.Stove) + ":  " + prompt; // slice H1
             return prompt.Length > 0 && state != null && WoodManager.Instance != null && WoodManager.Instance.IsGrillFire(state) ? WoodManager.PileName(PileKind.Grill) + ":  " + prompt : prompt;
         }
     }
@@ -335,6 +433,9 @@ public class Campfire : MonoBehaviour, IInteractable, ISecondaryInteractable
                 return "";
             if (state.lit)
                 return "Put Out Fire  (keeps the fuel left)";
+            string piece = fires.PieceSecondaryPrompt(state); // fit a hearth piece carried, or take one out with the Hammer (slice H1)
+            if (piece.Length > 0)
+                return piece;
             if (fires.CanDismantle(state, out _))
                 return $"Dismantle the Campfire  (back: {fires.RefundText(state)})"; // Hammer in hand and the fire out, like the hearths
             if (state.fuelHours > 0f && fires.CanAddFuel(state))
@@ -348,6 +449,9 @@ public class Campfire : MonoBehaviour, IInteractable, ISecondaryInteractable
         FireManager fires = FireManager.Instance;
         if (state == null || fires == null)
             return;
+
+        if (!state.lit && fires.PieceSecondary(state))
+            return; // a hearth piece fitted or taken out (slice H1)
 
         if (!state.lit && fires.CanDismantle(state, out _))
         {

@@ -503,6 +503,9 @@ public class SurvivalManager : MonoBehaviour, ISaveable
     void Step(float hours, MovementState activity)
     {
         float tempC = WeatherManager.Instance != null ? WeatherManager.Instance.TemperatureC : 15f;
+        // Inside a Small Cabin with its heater running, the air is the heater's held warmth (CabinHeat, slice H1).
+        if (player != null)
+            tempC = CabinHeat.AirC(player.transform.position, tempC);
 
         // Body heat first: the heat the body makes (activity, shivering) sets how fast Hunger burns.
         StepBody(hours, tempC, activity);
@@ -813,7 +816,7 @@ public class SurvivalManager : MonoBehaviour, ISaveable
             return 0f;
         float distance = Vector2.Distance(new Vector2(fire.position.x, fire.position.z), new Vector2(position.x, position.z));
         float heat = 1f - Mathf.InverseLerp(fireInnerRadius, fireOuterRadius, distance);
-        return heat * Mathf.Clamp01(0.4f + fire.fuelHours); // a fire down to its embers warms less
+        return heat * Mathf.Clamp01(0.4f + fire.fuelHours) * HearthRules.HeatFactor(fire.upgrades); // a fire down to its embers warms less; a Fire Back more (slice H1)
     }
 
     static float HealthLoss(Tier tier, float severe, float empty) =>

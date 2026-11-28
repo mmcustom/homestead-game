@@ -87,13 +87,13 @@ public class SmithyTests
     [Test]
     public void TheRecipeTableHasMikesThreeGoodsThenTheTwoIronToolsAndNoSkillet()
     {
-        Assert.That(SmithyRules.Recipes.Length, Is.EqualTo(7), "and the Bark Spud (tanning slice T4), and the Greenhouse Hoop (G2)");
-        Assert.That(SmithyRules.Recipes.Select(r => r.itemId), Is.EqualTo(new[] { "door_hinges", "hook_set", "nails_box", "iron_shovel", "iron_pick_axe", "bark_spud", "greenhouse_hoop" }));
-        Assert.That(SmithyRules.Recipes.Select(r => r.name), Is.EqualTo(new[] { "Door Hinges", "Hook Set", "Box of Nails (20)", "Iron Shovel", "Iron Pick Axe", "Draw Knife", "Greenhouse Hoop" }));
-        Assert.That(SmithyRules.Recipes.Select(r => r.hours), Is.EqualTo(new[] { 3, 2, 2, 3, 3, 2, 2 }));
+        Assert.That(SmithyRules.Recipes.Length, Is.EqualTo(10), "and the Fire Back, Cooking Crane and Fire Grate (H1), and the Bark Spud (tanning slice T4), and the Greenhouse Hoop (G2)");
+        Assert.That(SmithyRules.Recipes.Select(r => r.itemId), Is.EqualTo(new[] { "door_hinges", "hook_set", "nails_box", "iron_shovel", "iron_pick_axe", "bark_spud", "greenhouse_hoop", "fire_back", "cooking_crane", "fire_grate" }));
+        Assert.That(SmithyRules.Recipes.Select(r => r.name), Is.EqualTo(new[] { "Door Hinges", "Hook Set", "Box of Nails (20)", "Iron Shovel", "Iron Pick Axe", "Draw Knife", "Greenhouse Hoop", "Fire Back", "Cooking Crane", "Fire Grate" }));
+        Assert.That(SmithyRules.Recipes.Select(r => r.hours), Is.EqualTo(new[] { 3, 2, 2, 3, 3, 2, 2, 4, 3, 2 }));
         Assert.That(SmithyRules.Recipes.Take(3).Select(r => r.baseCents), Is.EqualTo(new[] { 2600L, 1800L, 1600L }), "the goods' prices are unchanged");
-        Assert.That(SmithyRules.Recipes.Skip(3).Select(r => r.baseCents), Is.EqualTo(new[] { 0L, 0L, 0L, 0L }), "the tools and the Greenhouse Hoop have no price");
-        Assert.That(SmithyRules.Recipes.Select(r => r.weightKg), Is.EqualTo(new[] { 0.8f, 0.5f, 0.6f, 1.8f, 2f, 0.6f, 4f }));
+        Assert.That(SmithyRules.Recipes.Skip(3).Select(r => r.baseCents), Is.EqualTo(new[] { 0L, 0L, 0L, 0L, 0L, 0L, 0L }), "the tools, the Greenhouse Hoop and the H1 iron pieces have no price");
+        Assert.That(SmithyRules.Recipes.Select(r => r.weightKg), Is.EqualTo(new[] { 0.8f, 0.5f, 0.6f, 1.8f, 2f, 0.6f, 4f, 18f, 6f, 4f }));
         Assert.That(SmithyRules.Recipes.Take(3).All(r => r.bars == 1 && r.charcoal == 1 && r.sticks == 0 && r.cordage == 0), Is.True, "the goods: 1 Iron Bar and 1 Charcoal each, as before");
         Assert.That(SmithyRules.Recipes.All(r => r.metalId == MetalRules.IronId), Is.True);
         Assert.That(SmithyRules.Recipes.Any(r => r.itemId.Contains("skillet")), Is.False, "the Iron Skillet is still left out");
@@ -256,12 +256,12 @@ public class SmithyTests
     public void TheTwoSmithyKindsAreFortyThreeAndFortyFourAndNothingElseWasAdded()
     {
         Type kind = Find("PileKind");
-        Assert.That(Enum.GetValues(kind).Length, Is.EqualTo(105));
+        Assert.That(Enum.GetValues(kind).Length, Is.EqualTo(107));
         Assert.That((int)Enum.Parse(kind, "Bloomery"), Is.EqualTo(42), "nothing moved");
         Assert.That((int)Enum.Parse(kind, "SmithySite"), Is.EqualTo(43));
         Assert.That((int)Enum.Parse(kind, "Smithy"), Is.EqualTo(44));
         string[] names = Enum.GetNames(kind);
-        Assert.That(names[44], Is.EqualTo("Smithy")); Assert.That(names[45], Is.EqualTo("CompostBin")); Assert.That(names[46], Is.EqualTo("DryingRack")); Assert.That(names[48], Is.EqualTo("Smokehouse")); Assert.That(names[50], Is.EqualTo("RootCellar")); Assert.That(names[52], Is.EqualTo("SawPit")); Assert.That(names[53], Is.EqualTo("SaltBarrel")); Assert.That(names[54], Is.EqualTo("HideFrame")); Assert.That(names[55], Is.EqualTo("TanningVat")); Assert.That(names[57], Is.EqualTo("Sawmill"), "the Sawmill's two kinds (56, 57) came after the Tanning Vat"); Assert.That(names[58], Is.EqualTo("GardenBed"), "the Garden Bed (58) came after the Sawmill"); Assert.That(names[59], Is.EqualTo("TanningVatSite"), "the Tanning Vat Site (59, 2026-11-25) came after the Garden Bed"); Assert.That(names[60], Is.EqualTo("RaisedBedSite"), "the Raised Bed Site (60, GB2) came after the Tanning Vat Site"); Assert.That(names.Last(), Is.EqualTo("PowerShedSite"), "the Power Shed Site (104, E4) came last; the Battery Charger (103, E3) came last; the Thermostat Controller, Electric Heater and Sink & Faucet (100 to 102, E2) came last; the Power Shed, Solar Rack and Generator (97 to 99, E1) came last; the Drilled Well Site and Drilled Well (95, 96, P2) came last; the six Pole Barn kinds (89 to 94, B1) came last; the Delivery Pad (88, D1) came last; the Vent Opener (87, G6) came last; the four watering kinds (83 to 86, G5) came last, after the three greenhouse heat kinds (80 to 82, G4), the Glass Greenhouse kinds and the Seedling Bench (73 to 79, G3), the Hoop Houses (67 to 72, G2), the Cold Frames (64 to 66, G1) and the garden fences (61 to 63, GB4a)");
+        Assert.That(names[44], Is.EqualTo("Smithy")); Assert.That(names[45], Is.EqualTo("CompostBin")); Assert.That(names[46], Is.EqualTo("DryingRack")); Assert.That(names[48], Is.EqualTo("Smokehouse")); Assert.That(names[50], Is.EqualTo("RootCellar")); Assert.That(names[52], Is.EqualTo("SawPit")); Assert.That(names[53], Is.EqualTo("SaltBarrel")); Assert.That(names[54], Is.EqualTo("HideFrame")); Assert.That(names[55], Is.EqualTo("TanningVat")); Assert.That(names[57], Is.EqualTo("Sawmill"), "the Sawmill's two kinds (56, 57) came after the Tanning Vat"); Assert.That(names[58], Is.EqualTo("GardenBed"), "the Garden Bed (58) came after the Sawmill"); Assert.That(names[59], Is.EqualTo("TanningVatSite"), "the Tanning Vat Site (59, 2026-11-25) came after the Garden Bed"); Assert.That(names[60], Is.EqualTo("RaisedBedSite"), "the Raised Bed Site (60, GB2) came after the Tanning Vat Site"); Assert.That(names.Last(), Is.EqualTo("CabinElectricHeater"), "the two cabin heaters (105, 106, H1) came last; the Power Shed Site (104, E4) came last; the Battery Charger (103, E3) came last; the Thermostat Controller, Electric Heater and Sink & Faucet (100 to 102, E2) came last; the Power Shed, Solar Rack and Generator (97 to 99, E1) came last; the Drilled Well Site and Drilled Well (95, 96, P2) came last; the six Pole Barn kinds (89 to 94, B1) came last; the Delivery Pad (88, D1) came last; the Vent Opener (87, G6) came last; the four watering kinds (83 to 86, G5) came last, after the three greenhouse heat kinds (80 to 82, G4), the Glass Greenhouse kinds and the Seedling Bench (73 to 79, G3), the Hoop Houses (67 to 72, G2), the Cold Frames (64 to 66, G1) and the garden fences (61 to 63, GB4a)");
         Assert.That(names.Any(n => n.Contains("Forge") || n.Contains("Anvil") || n.Contains("Skillet")), Is.False, "one combined Smithy: no separate Forge or Anvil kinds");
     }
 
@@ -434,9 +434,9 @@ public class SmithyTests
             Assert.That(table.BuyBaseCents(id), Is.EqualTo(0L), "not sold in the store");
             Assert.That(table.SellBaseCents(id), Is.EqualTo(cents));
         }
-        Assert.That(table.Rows.Count, Is.EqualTo(182), "the Vent Opener (G6, 2026-11-27); the Garden Hose, Drip Kit, Hand Pump, Fuel Pump and Gasoline (G5, 2026-11-27); the Greenhouse Stove, Propane Heater and Propane Tank (G4, 2026-11-26); the Glass Pane (G3, 2026-11-26); the Greenhouse Hoop and Plastic (G2, 2026-11-26); the Window Sash (G1, 2026-11-26); Wire Mesh (GB4a, 2026-11-25); 89 and the three, then the hand tools and the maple gear (2026-11-14), then Fertilizer, the five dried foods and the three salt rows (2026-11-22)");
+        Assert.That(table.Rows.Count, Is.EqualTo(189), "the Vent Opener (G6, 2026-11-27); the Garden Hose, Drip Kit, Hand Pump, Fuel Pump and Gasoline (G5, 2026-11-27); the Greenhouse Stove, Propane Heater and Propane Tank (G4, 2026-11-26); the Glass Pane (G3, 2026-11-26); the Greenhouse Hoop and Plastic (G2, 2026-11-26); the Window Sash (G1, 2026-11-26); Wire Mesh (GB4a, 2026-11-25); 89 and the three, then the hand tools and the maple gear (2026-11-14), then Fertilizer, the five dried foods and the three salt rows (2026-11-22)");
         Assert.That(table.Rows.Count(r => r.group == MarketGroup.Crafted), Is.EqualTo(30), "the Wooden Wheel and the Tripod (2026-11-27); 22 and the three, less the three hand tools now stocked");
-        Assert.That(table.Stock.Count, Is.EqualTo(111), "the four cordless tools, the Battery Pack and the Charger (E3, 2026-11-28); the six powered-upgrade parts (E2, 2026-11-28); the five power parts (E1, 2026-11-28); the store's supplies, the chain goods, the Wheel, the Tripod, the clothing and the Leather Pack (25, 2026-11-27); the Vent Opener (G6, 2026-11-27); the Garden Hose, Drip Kit, Hand Pump, Fuel Pump and Gasoline (G5, 2026-11-27); the Greenhouse Stove, Propane Heater and Propane Tank (G4, 2026-11-26); the Glass Pane and the Box of Nails on the shelf (G3, 2026-11-26); the Greenhouse Hoop and Plastic (G2, 2026-11-26); the Window Sash (G1, 2026-11-26); Wire Mesh (GB4a, 2026-11-25); the Row Cover (GB2, 2026-11-25); the Crock Pot (2026-11-25); the Hoe, Watering Can, seven seeds, Tomato Plants and Potatoes (GB1, 2026-11-25); the Bark Spud (2026-11-23); Salt (2026-11-22); the rest of the hand tools and the maple gear joined the shelf 2026-11-14; the five hand tools joined the shelf 2026-11-14");
+        Assert.That(table.Stock.Count, Is.EqualTo(118), "the seven cabin heat pieces (H1, 2026-11-28); the four cordless tools, the Battery Pack and the Charger (E3, 2026-11-28); the six powered-upgrade parts (E2, 2026-11-28); the five power parts (E1, 2026-11-28); the store's supplies, the chain goods, the Wheel, the Tripod, the clothing and the Leather Pack (25, 2026-11-27); the Vent Opener (G6, 2026-11-27); the Garden Hose, Drip Kit, Hand Pump, Fuel Pump and Gasoline (G5, 2026-11-27); the Greenhouse Stove, Propane Heater and Propane Tank (G4, 2026-11-26); the Glass Pane and the Box of Nails on the shelf (G3, 2026-11-26); the Greenhouse Hoop and Plastic (G2, 2026-11-26); the Window Sash (G1, 2026-11-26); Wire Mesh (GB4a, 2026-11-25); the Row Cover (GB2, 2026-11-25); the Crock Pot (2026-11-25); the Hoe, Watering Can, seven seeds, Tomato Plants and Potatoes (GB1, 2026-11-25); the Bark Spud (2026-11-23); Salt (2026-11-22); the rest of the hand tools and the maple gear joined the shelf 2026-11-14; the five hand tools joined the shelf 2026-11-14");
         Assert.That(table.SellBaseCents("iron_bar"), Is.EqualTo(0L), "the Iron Bar is sold since 2026-11-27, but still never bought");
         // The Box of Nails went on the shelf for the Glass Greenhouse (G3, 2026-11-26), at the homemade 2.5x, and is still bought back at Mike's price.
         Assert.That(table.TryGetRow("nails_box", out MarketRow nails), Is.True);
@@ -461,7 +461,7 @@ public class SmithyTests
         Assert.That(asset, Does.Contain("  - itemId: nails_box\n    group: 5\n    pool: nails_box\n    baseCents: 4000\n    kind: 0\n    seasonalBuy: 0\n    sellCents: 1600\n"), "on the shelf since G3");
         int rows = asset.Split(new[] { "\n  - itemId: " }, StringSplitOptions.None).Length - 1;
         Assert.That(rows, Is.EqualTo(MarketCatalog.Rows.Length), "the asset and the catalog agree");
-        Assert.That(rows, Is.EqualTo(182));
+        Assert.That(rows, Is.EqualTo(189));
         Assert.That(asset, Does.Contain("itemId: iron_bar"), "on the shelf since 2026-11-27, never bought back");
     }
 
@@ -780,7 +780,7 @@ public class SmithyTests
             Assert.That((int)size.GetValue(stocks[0]), Is.EqualTo(32), "the stock button");
             Assert.That((int)style.GetValue(stocks[0]), Is.EqualTo((int)FontStyle.Bold));
             Assert.That(labels.Where(l => l.name == "Label" && l.transform.parent.name.StartsWith("Row")).Select(l => (int)size.GetValue(l)), Is.All.EqualTo(32), "the list names");
-            Assert.That(labels.Count(l => l.name == "Label" && l.transform.parent.name.StartsWith("Row")), Is.EqualTo(7), "three goods, three tools and the Greenhouse Hoop");
+            Assert.That(labels.Count(l => l.name == "Label" && l.transform.parent.name.StartsWith("Row")), Is.EqualTo(10), "three goods, three tools, the Greenhouse Hoop and the Fire Back, Cooking Crane and Fire Grate (H1)");
             Assert.That(labels.Where(l => l.name == "Detail").Select(l => (int)size.GetValue(l)), Is.All.EqualTo(28), "the hours and price");
             Component[] starts = labels.Where(l => l.transform.parent != null && l.transform.parent.name == "Start").ToArray();
             Assert.That(starts.Length, Is.EqualTo(1));
@@ -910,7 +910,7 @@ public class SmithyTests
     [Test]
     public void TheSmithyEntryUnlocksOnAPlacedSiteOrAnIronBarAndTheBloomeryAndBarHelpPointToIt()
     {
-        Assert.That(KnowHowRules.Entries.Length, Is.EqualTo(41)); // 11 chains + the Melee entry (Hands M0e-3) + Spoilage + Drying + Salting
+        Assert.That(KnowHowRules.Entries.Length, Is.EqualTo(42)); // 11 chains + the Melee entry (Hands M0e-3) + Spoilage + Drying + Salting
         Assert.That(KnowHowRules.TryGet(KnowHowRules.Smithy, out KnowHowRules.Entry entry), Is.True);
         Assert.That(entry.title, Is.EqualTo("The Smithy: Forging Iron Goods"));
         Assert.That(KnowHowRules.ForItem("iron_bar"), Is.EqualTo(new[] { "smelting", "smithy" }));
@@ -1042,7 +1042,7 @@ public class SmithyTests
         Assert.That(WorkshopRules.Recipes.Select(r => r.hours), Is.EqualTo(new[] { 3, 2, 4, 5 }));
         Assert.That(WorkshopRules.SiteLogs, Is.EqualTo(5));
         Assert.That(WorkshopRules.LogsCap, Is.EqualTo(6));
-        Assert.That(MarketCatalog.Table.Stock.Count, Is.EqualTo(111), "the four cordless tools, the Battery Pack and the Charger (E3, 2026-11-28); the six powered-upgrade parts (E2, 2026-11-28); the five power parts (E1, 2026-11-28); the store's supplies, the chain goods, the Wheel, the Tripod, the clothing and the Leather Pack (25, 2026-11-27); the Vent Opener (G6, 2026-11-27); the Garden Hose, Drip Kit, Hand Pump, Fuel Pump and Gasoline (G5, 2026-11-27); the Greenhouse Stove, Propane Heater and Propane Tank (G4, 2026-11-26); the Glass Pane and the Box of Nails on the shelf (G3, 2026-11-26); the Greenhouse Hoop and Plastic (G2, 2026-11-26); the Window Sash (G1, 2026-11-26); Wire Mesh (GB4a, 2026-11-25); the Row Cover (GB2, 2026-11-25); the Crock Pot (2026-11-25); the Hoe, Watering Can, seven seeds, Tomato Plants and Potatoes (GB1, 2026-11-25); and Salt (2026-11-22), and the Bark Spud (2026-11-23)");
+        Assert.That(MarketCatalog.Table.Stock.Count, Is.EqualTo(118), "the seven cabin heat pieces (H1, 2026-11-28); the four cordless tools, the Battery Pack and the Charger (E3, 2026-11-28); the six powered-upgrade parts (E2, 2026-11-28); the five power parts (E1, 2026-11-28); the store's supplies, the chain goods, the Wheel, the Tripod, the clothing and the Leather Pack (25, 2026-11-27); the Vent Opener (G6, 2026-11-27); the Garden Hose, Drip Kit, Hand Pump, Fuel Pump and Gasoline (G5, 2026-11-27); the Greenhouse Stove, Propane Heater and Propane Tank (G4, 2026-11-26); the Glass Pane and the Box of Nails on the shelf (G3, 2026-11-26); the Greenhouse Hoop and Plastic (G2, 2026-11-26); the Window Sash (G1, 2026-11-26); Wire Mesh (GB4a, 2026-11-25); the Row Cover (GB2, 2026-11-25); the Crock Pot (2026-11-25); the Hoe, Watering Can, seven seeds, Tomato Plants and Potatoes (GB1, 2026-11-25); and Salt (2026-11-22), and the Bark Spud (2026-11-23)");
         Assert.That(MarketCatalog.Table.BuyBaseCents("iron_ore"), Is.EqualTo(400L));
         Assert.That(MarketCatalog.Table.SellBaseCents("charcoal"), Is.EqualTo(100L));
         Assert.That(MarketCatalog.Table.SellBaseCents("rough_stool"), Is.EqualTo(1400L));

@@ -25,8 +25,10 @@ public class CraftingScreen : GameScreen
     enum Mode { Craft, Build }
 
     static readonly string[] CraftCategories =
-        { "Tools", "Weapons and Ammo", "Fire and Light", "Traps and Fishing", "Containers and Storage", "Materials" };
-    static readonly string[] BuildCategories = { "Shelter", "Storage and Piles", "Other" };
+        { "Tools", "Hunting and Fishing", "Fire, Light and Cooking", "Gear and Sugaring", "Materials and Parts" };
+    static readonly string[] BuildCategories =
+        { "Home and Shelter", "Storage", "Water and Sanitation", "Kitchen and Food", "Workshops and Industry", "Garden and Greenhouse", "Power",
+          "Machinery and Vehicles", "Farming and Livestock" }; // Farming waits for its slice: a group with nothing in it stays hidden
 
     // Two lines per row (2026-11-19): the name and its HAVE / SHORT / NEED marker on top, the cost below (it wraps to a second line), so long
     // names no longer run into the cost; the picture (item or structure) down the left.
@@ -57,8 +59,8 @@ public class CraftingScreen : GameScreen
 
     ScreenBanner banner = new ScreenBanner();
     Button[] modeButtons = new Button[2];
-    Button[] categoryButtons = new Button[6];
-    Text[] categoryLabels = new Text[6];
+    Button[] categoryButtons = new Button[9]; // three rows of three: the Build tab has seven groups
+    Text[] categoryLabels = new Text[9];
     RectTransform list;
     Text nameLabel, helpLabel, infoLabel, reqHeading, reqLabel, reasonLabel;
     QuantityStepper quantityStepper; // the amount to craft, for every Craft recipe
@@ -111,7 +113,7 @@ public class CraftingScreen : GameScreen
         right.offsetMin = Vector2.zero;
         right.offsetMax = new Vector2(0f, -60f);
 
-        // Category tabs: three to a row, two rows (the Build tab only uses the first few).
+        // Category tabs: three to a row, up to three rows (the Build tab's seven take three, the Craft tab's five two); the list starts under the last row.
         for (int i = 0; i < categoryButtons.Length; i++)
         {
             int index = i;
@@ -281,9 +283,15 @@ public class CraftingScreen : GameScreen
         int m = (int)mode;
         categoryIndex[m] = Mathf.Clamp(categoryIndex[m], 0, categories.Length - 1);
 
+        // The list starts under the last row of tabs in use.
+        int groupsShown = 0;
+        for (int k = 0; k < categories.Length; k++)
+            if (allEntries.Exists(e => e.category == categories[k]))
+                groupsShown = k + 1;
+        ((RectTransform)list.parent).Fill(0f, 0f, 0f, ((groupsShown + 2) / 3) * 50f + 8f);
         for (int i = 0; i < categoryButtons.Length; i++)
         {
-            bool used = i < categories.Length;
+            bool used = i < categories.Length && allEntries.Exists(e => e.category == categories[i]); // an empty group (Farming, Machinery for now) is hidden
             categoryButtons[i].gameObject.SetActive(used);
             if (!used)
                 continue;
@@ -586,6 +594,7 @@ public class CraftingScreen : GameScreen
 
     // --- Craft entries ---
 
+    // The Craft tab's five groups (Mike, 2026-11-28, with the Build tab's regrouping).
     static string CraftCategory(string outputId)
     {
         switch (outputId)
@@ -594,20 +603,21 @@ public class CraftingScreen : GameScreen
             case "shovel":
             case "primitive_axe":
             case "knife":
-            case "spile":
             case "hammer": return CraftCategories[0];
             case "primitive_bow":
-            case "arrows": return CraftCategories[1];
-            case "bow_drill":
-            case "torch":
-            case "tripod":
-            case "lantern": return CraftCategories[2];
+            case "arrows":
             case "rabbit_snare":
             case "box_trap":
-            case "fish_trap": return CraftCategories[3];
+            case "fish_trap": return CraftCategories[1];
+            case "bow_drill":
+            case "torch":
+            case "lantern":
+            case "tripod":
+            case "kindling_bundle": return CraftCategories[2];
             case "pouch":
-            case "sap_bucket": return CraftCategories[4];
-            default: return CraftCategories[5]; // cordage, and anything added later
+            case "spile":
+            case "sap_bucket": return CraftCategories[3];
+            default: return CraftCategories[4]; // cordage, the Wooden Wheel, and anything added later
         }
     }
 
@@ -733,23 +743,54 @@ public class CraftingScreen : GameScreen
 
     // --- Build entries ---
 
+    // The Build tab's seven groups (Mike, 2026-11-28: the three old ones had grown to 71 entries, 47 of them under Other). Anything not named is Storage:
+    // the piles, bins, sheds, the Tool Rack, the Delivery Pad and the Pole Barns.
     static string BuildCategory(PileKind kind)
     {
         switch (kind)
         {
+            // Home and Shelter: the shelters, the Small Cabin and its heaters (H1).
             case PileKind.TarpShelter:
             case PileKind.Tent:
             case PileKind.LeanTo:
             case PileKind.CabinSite:
-            case PileKind.Cabin: return BuildCategories[0];
+            case PileKind.Cabin:
+            case PileKind.CabinPropaneHeater:
+            case PileKind.CabinElectricHeater: return BuildCategories[0];
+            // Water and Sanitation: water to drink and wash with, and the Outhouse.
+            case PileKind.WaterBarrelSite:
+            case PileKind.RainBarrelSite:
+            case PileKind.WellSite:
+            case PileKind.Well:
+            case PileKind.OuthouseSite:
+            case PileKind.DrilledWellSite:
+            case PileKind.SinkFaucet: return BuildCategories[2];
+            // Kitchen and Food: cooking and keeping food (the Campfire and Tripod are added below).
+            case PileKind.KitchenSite:
+            case PileKind.Countertop:
+            case PileKind.Shelving:
+            case PileKind.Grill:
+            case PileKind.SlopSink:
+            case PileKind.SaltBarrel:
+            case PileKind.DryingRack:
+            case PileKind.SmokehouseSite:
+            case PileKind.RootCellarSite: return BuildCategories[3];
+            // Workshops and Industry: making things: wood, clay, iron, potash and hides.
+            case PileKind.WorkshopSite:
+            case PileKind.PotterSite:
+            case PileKind.KilnSite:
             case PileKind.CharcoalPitSite:
             case PileKind.BloomerySite:
             case PileKind.SmithySite:
-            case PileKind.SmokehouseSite:
             case PileKind.SawPitSite:
             case PileKind.SawmillSite:
+            case PileKind.LeachHopperSite:
+            case PileKind.HideFrame:
+            case PileKind.TanningVatSite: return BuildCategories[4];
+            // Garden and Greenhouse: beds, fences, frames, greenhouses and their fittings.
             case PileKind.GardenBed:
             case PileKind.RaisedBedSite:
+            case PileKind.CompostBin:
             case PileKind.WattleFence:
             case PileKind.DeerFence:
             case PileKind.FenceGate:
@@ -765,30 +806,21 @@ public class CraftingScreen : GameScreen
             case PileKind.GreenhouseStove:
             case PileKind.PropaneHeater:
             case PileKind.WaterBarrels:
+            case PileKind.ElectricHeater:
+            case PileKind.ThermostatController:
             case PileKind.HoseBib:
             case PileKind.HoseReel:
             case PileKind.HandPump:
             case PileKind.FuelPump:
-            case PileKind.VentOpener:
-            case PileKind.DeliveryPad:
-            case PileKind.PoleBarnSiteSmall:
-            case PileKind.PoleBarnSiteMedium:
-            case PileKind.PoleBarnSiteLarge:
-            case PileKind.DrilledWellSite:
+            case PileKind.VentOpener: return BuildCategories[5];
+            // Power: the power system (E1 to E4).
+            case PileKind.PowerShedSite:
             case PileKind.PowerShed:
             case PileKind.SolarRack:
             case PileKind.Generator:
-            case PileKind.ThermostatController:
-            case PileKind.ElectricHeater:
-            case PileKind.SinkFaucet:
-            case PileKind.BatteryCharger:
-            case PileKind.PowerShedSite:
-            case PileKind.HideFrame:
-            case PileKind.TanningVat:
-            case PileKind.TanningVatSite:
-            case PileKind.WorkshopSite:
-            case PileKind.PotterSite:
-            case PileKind.KilnSite: return BuildCategories[2];
+            case PileKind.BatteryCharger: return BuildCategories[6];
+            // Machinery and Vehicles: the Hand Cart (Mike, 2026-11-28: like a modern wheelbarrow), and the wagons and machines to come.
+            case PileKind.HandCartSite: return BuildCategories[7];
             default: return BuildCategories[1];
         }
     }
@@ -812,7 +844,7 @@ public class CraftingScreen : GameScreen
             {
                 key = "campfire",
                 name = "Campfire",
-                category = BuildCategories[2],
+                category = BuildCategories[3], // Kitchen and Food
                 help = Capitalize(CampfireHelp),
                 info = "You choose the spot: a ghost shows where it will go.",
                 cost = $"{fires.FirewoodToBuild} Firewood / {fires.CampfireSticksCost} Sticks",
@@ -831,7 +863,7 @@ public class CraftingScreen : GameScreen
             {
                 key = "tripod",
                 name = "Tripod",
-                category = BuildCategories[2],
+                category = BuildCategories[3],
                 help = Capitalize(TripodHelp),
                 info = "Aim at a fire within 3 m: a ghost snaps to it. No Hammer needed.",
                 cost = "1 Tripod",
@@ -1059,6 +1091,8 @@ public class CraftingScreen : GameScreen
             case PileKind.SinkFaucet: return PoweredRules.Help("SinkFaucet");
             case PileKind.BatteryCharger: return CordlessRules.Help();
             case PileKind.PowerShedSite: return ElectricRules.SiteHelp();
+            case PileKind.CabinPropaneHeater: return HearthRules.Help(true);
+            case PileKind.CabinElectricHeater: return HearthRules.Help(false);
             case PileKind.DeliveryPad: return DeliveryRules.Help();
             case PileKind.PoleBarnSiteSmall:
             case PileKind.PoleBarnSiteMedium:

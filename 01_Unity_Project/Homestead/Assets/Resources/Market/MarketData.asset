@@ -1224,6 +1224,55 @@ MonoBehaviour:
     kind: 0
     seasonalBuy: 0
     sellCents: 0
+  - itemId: cabin_stove
+    group: 7
+    pool: cabin_stove
+    baseCents: 78000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: fire_back
+    group: 7
+    pool: fire_back
+    baseCents: 12000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: cooking_crane
+    group: 7
+    pool: cooking_crane
+    baseCents: 8500
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: fire_screen
+    group: 7
+    pool: fire_screen
+    baseCents: 7000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: fire_grate
+    group: 7
+    pool: fire_grate
+    baseCents: 4500
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: cabin_propane_heater
+    group: 7
+    pool: cabin_propane_heater
+    baseCents: 14000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: cabin_electric_heater
+    group: 7
+    pool: cabin_electric_heater
+    baseCents: 8000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
   - itemId: sticks
     group: 0
     pool: sticks

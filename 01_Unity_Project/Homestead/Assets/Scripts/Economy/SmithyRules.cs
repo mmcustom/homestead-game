@@ -84,6 +84,10 @@ public static class SmithyRules
         new Recipe { itemId = TanningVatRules.DrawKnifeId, name = TanningVatRules.DrawKnifeName, metalId = MetalRules.IronId, bars = 1, charcoal = 1, sticks = 1, cordage = 0, hours = 2, baseCents = 0, weightKg = TanningVatRules.BarkSpudKg },
         // Greenhouses G2 (Mike, 2026-11-26: hoops bought, or forged at the Smithy): a Hoop House's hoop, for the player's own use (the Trading Post stocks them too).
         new Recipe { itemId = HoopHouseRules.HoopId, name = "Greenhouse Hoop", metalId = MetalRules.IronId, bars = HoopHouseRules.ForgeBars, charcoal = HoopHouseRules.ForgeCharcoal, hours = HoopHouseRules.ForgeHours, baseCents = 0, weightKg = HoopHouseRules.HoopKg },
+        // Cabin heat H1 (Mike, 2026-11-28: the iron pieces bought, or made at the Smithy): for the player's own use; the Trading Post stocks them too.
+        new Recipe { itemId = HearthRules.FireBackId, name = "Fire Back", metalId = MetalRules.IronId, bars = HearthRules.FireBackBars, charcoal = HearthRules.FireBackCharcoal, hours = HearthRules.FireBackHours, baseCents = 0, weightKg = HearthRules.FireBackKg },
+        new Recipe { itemId = HearthRules.CraneId, name = "Cooking Crane", metalId = MetalRules.IronId, bars = HearthRules.CraneBars, charcoal = HearthRules.CraneCharcoal, hours = HearthRules.CraneHours, baseCents = 0, weightKg = HearthRules.CraneKg },
+        new Recipe { itemId = HearthRules.GrateId, name = "Fire Grate", metalId = MetalRules.IronId, bars = HearthRules.GrateBars, charcoal = HearthRules.GrateCharcoal, hours = HearthRules.GrateHours, baseCents = 0, weightKg = HearthRules.GrateKg },
     };
 
     public static bool TryFind(string itemId, out Recipe recipe)
