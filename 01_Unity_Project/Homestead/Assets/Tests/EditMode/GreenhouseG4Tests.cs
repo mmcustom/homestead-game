@@ -127,7 +127,7 @@ public class GreenhouseG4Tests
         Assert.That(beds, Does.Contain("return GreenhouseHeat.Apply(frame, inside, sun);"));
         Assert.That(beds, Does.Contain("air += GreenhouseHeatRules.HotbedC;"));
         string heat = SourceText("Scripts/World/GreenhouseHeat.cs");
-        Assert.That(heat, Does.Contain("if (GreenhouseHeatRules.StoveBurns(true, wood_, inside))"), "one Firewood an hour only while needed");
+        Assert.That(heat, Does.Contain("if (GreenhouseHeatRules.StoveBurns(true, wood_, inside, PoweredUpgrades.HeatTarget(house, GreenhouseHeatRules.StoveTargetC)))"), "one Firewood an hour only while needed");
         string placed = SourceText("Scripts/World/PlacedStructure.cs");
         Assert.That(placed, Does.Contain("ToolStatus.Flash(GreenhouseHeatRules.HeatersFirst, 3f);"), "a greenhouse with heat in it is not taken down");
     }

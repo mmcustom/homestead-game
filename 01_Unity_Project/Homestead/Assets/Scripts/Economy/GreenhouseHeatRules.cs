@@ -13,7 +13,7 @@ using System;
 // Sizes are passed as 0 small, 1 medium, 2 large; glass says which kind of house.
 public static class GreenhouseHeatRules
 {
-    public enum Heat { Stove, Propane, Barrels }
+    public enum Heat { Stove, Propane, Barrels, Electric }   // Electric: slice E2's Electric Heater, in the heater spot (PoweredRules)
 
     // --- Where they go (local metres in the house; -Z is the door end) ---
 
@@ -82,7 +82,9 @@ public static class GreenhouseHeatRules
 
     public static float StoveGainC(int size) => size == 0 ? 18f : size == 1 ? 14f : 10f;
 
-    public static bool StoveBurns(bool lit, int firewood, float insideC) => lit && firewood > 0 && insideC < StoveTargetC;
+    public static bool StoveBurns(bool lit, int firewood, float insideC) => StoveBurns(lit, firewood, insideC, StoveTargetC);
+    // With a Thermostat Controller running (E2), its heat setting is the target.
+    public static bool StoveBurns(bool lit, int firewood, float insideC, float targetC) => lit && firewood > 0 && insideC < targetC;
 
     // --- The Propane Heater ---
 
@@ -93,8 +95,11 @@ public static class GreenhouseHeatRules
     public static float TankHours(int size) => size == 0 ? 30f : size == 1 ? 20f : 12f;
 
     // The warmth it adds this hour, and the share of an hour's full output that took (what it burns).
-    public static float PropaneGainC(float insideC, int size) => Math.Max(0f, Math.Min(PropaneHoldC - insideC, PropaneMaxGainC(size)));
-    public static float PropaneBurn(float insideC, int size) => PropaneGainC(insideC, size) / PropaneMaxGainC(size);
+    public static float PropaneGainC(float insideC, int size) => PropaneGainC(insideC, size, PropaneHoldC);
+    public static float PropaneBurn(float insideC, int size) => PropaneBurn(insideC, size, PropaneHoldC);
+    // With a Thermostat Controller running (E2), it holds the controller's heat setting instead.
+    public static float PropaneGainC(float insideC, int size, float holdC) => Math.Max(0f, Math.Min(holdC - insideC, PropaneMaxGainC(size)));
+    public static float PropaneBurn(float insideC, int size, float holdC) => PropaneGainC(insideC, size, holdC) / PropaneMaxGainC(size);
 
     // --- Water Barrels ---
 
@@ -155,6 +160,8 @@ public static class GreenhouseHeatRules
             case Heat.Propane:
                 return $"a propane heater for the heater spot inside a Glass Greenhouse or a Medium or Large Hoop House: 1 Propane Heater (Trading Post), built with the Hammer. " +
                        $"R loads Propane Tanks (up to {TankCap}, Trading Post) and E turns it on: it keeps the greenhouse at {PropaneHoldC:0} C or above, burning only what that takes.";
+            case Heat.Electric:
+                return PoweredRules.Help("ElectricHeater");
             default:
                 return $"two barrels of water for the barrel spot inside a Hoop House or a Medium or Large Glass Greenhouse: {BarrelLogs} Logs, built with the Hammer. " +
                        "They soak up the sun's heat by day, so the greenhouse runs a little cooler, and give it back at night, a little warmer, with no fuel.";

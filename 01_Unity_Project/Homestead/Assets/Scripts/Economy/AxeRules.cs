@@ -21,11 +21,11 @@ public static class AxeRules
     public const float DefaultSawFactor = 0.65f;
 
     // Whether this tool fells trees and splits wood at a pile when equipped.
-    public static bool IsFellingTool(string toolId) => toolId == AxeId || toolId == PrimitiveAxeId || toolId == SawId;
+    public static bool IsFellingTool(string toolId) => toolId == AxeId || toolId == PrimitiveAxeId || toolId == SawId || toolId == CordlessRules.ChainsawId;
 
     // The blows multiplier of an equipped tool: 1 for the Axe (and for anything that is not a felling tool).
     public static float FactorFor(string toolId, float primitiveFactor, float sawFactor) =>
-        toolId == PrimitiveAxeId ? primitiveFactor : toolId == SawId ? sawFactor : 1f;
+        toolId == PrimitiveAxeId ? primitiveFactor : toolId == SawId ? sawFactor : toolId == CordlessRules.ChainsawId ? CordlessRules.ChainsawFellFactor : 1f;   // the Chainsaw (E3)
 
     // The factor of the fastest felling tool carried, or 0 when none is (nothing to split with).
     public static float FastestCarried(bool axe, bool primitiveAxe, bool saw, float primitiveFactor, float sawFactor)

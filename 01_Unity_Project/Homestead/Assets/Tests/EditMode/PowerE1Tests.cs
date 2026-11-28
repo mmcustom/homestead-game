@@ -113,7 +113,7 @@ public class PowerE1Tests
     {
         var kind = Find("PileKind");
         string[] names = Enum.GetNames(kind);
-        Assert.That(names.Skip(97).ToArray(), Is.EqualTo(new[] { "PowerShed", "SolarRack", "Generator" }));
+        Assert.That(names.Skip(97).Take(3).ToArray(), Is.EqualTo(new[] { "PowerShed", "SolarRack", "Generator" }));
         string wood = SourceText("Scripts/Managers/WoodManager.cs");
         Assert.That(wood, Does.Contain("PileKind.DrilledWellSite, PileKind.PowerShed, PileKind.SolarRack, PileKind.Generator,"), "on the Build tab");
         string ps = SourceText("Scripts/World/PowerStructures.cs");
@@ -135,7 +135,7 @@ public class PowerE1Tests
     [Test]
     public void ThePowerKnowHowAndThePhoneApp()
     {
-        Assert.That(KnowHowRules.Entries.Last().title, Is.EqualTo("Power: Solar, Batteries and the Generator"));
+        Assert.That(KnowHowRules.Entries.Any(e => e.title == "Power: Solar, Batteries and the Generator"), Is.True);
         Assert.That(PhoneRules.Apps.Select(a => a.label), Does.Contain("Power"));
         Assert.That(File.Exists(Path.Combine(Application.dataPath, "Resources/Phone/app_power.png")), Is.True);
     }

@@ -45,6 +45,9 @@ public static class KnowHowRules
     public const string Watering = "watering";
     public const string Venting = "venting";
     public const string Power = "power"; // slice E1 (2026-11-28): Claude's draft text, for Mike to change as he likes
+    public const string Electrician = "electrician"; // slice E4 (2026-11-28): Claude's draft text, for Mike to change as he likes
+    public const string Cordless = "cordless_tools"; // slice E3 (2026-11-28): Claude's draft text, for Mike to change as he likes
+    public const string Powered = "powered_upgrades"; // slice E2 (2026-11-28): Claude's draft text, for Mike to change as he likes
     public const string DrilledWell = "drilled_well"; // slice P2 (2026-11-27): Claude's draft text, for Mike to change as he likes
     public const string Phone = "phone"; // slice P1 (2026-11-27): Claude's draft text, for Mike to change as he likes
     public const string Barn = "pole_barn"; // slice B1a (2026-11-27): Claude's draft text, for Mike to change as he likes
@@ -103,6 +106,9 @@ public static class KnowHowRules
         new Entry(Phone, "Your Phone", "Everyone starts with a smartphone. Press P to raise it in your hands; P or Esc puts it away. While it is up you stand still and the mouse is free, so click the apps.\n\nWith no service it still shows the time and the date. Open Bills & Plan to start the plan: unlimited talk, text and data for $25 a month, paid when you start it and then on the 15th of every month. If a bill comes when you are short of cash, the service is suspended until you pay it from Bills & Plan; nothing else is lost. You can cancel at any time and the service runs to the next bill day.\n\nWith service: Weather shows the conditions now and tonight's low, Market shows what the Trading Post pays and charges today, and Contractors hires crews, such as the Pole Barn crew. The phone bill shows in the Ledger as Bills."),
         new Entry(DrilledWell, "The Drilled Well", "A drilled well goes down to the deep water a shovel can't reach. Mark out a Drilled Well Site from the Build tab (under Other); it is free, and it keeps a well's distances from the outhouse and the water, but it has no depth limit.\n\nThen hire the driller by phone (P, Contractors). The quote is by the depth where you staked it: about $3,800 on low ground near water up to about $8,500 on high ground. Half is paid when you book; the rig comes 3 days later and drills for 2, and the rest is paid when it is done.\n\nThe finished well has a cast-iron hand pump: press E to fill your Bucket or Canteen, or to drink. Its water is excellent and safe, and flood water and the outhouse can't foul it. It holds up to 1,000 L and refills about 40 L an hour, even in a drought, so only heavy use runs it low. A garden Hand Pump beside it can draw from it too."),
         new Entry(Power, "Power: Solar, Batteries and the Generator", "Power comes in pieces you buy at the Trading Post and add up. Build a Power Shed (Build tab, Other; 12 Lumber and an Inverter, with the Hammer) and press R there to install Battery Modules (5 kWh each, up to 8). Build Solar Panel Racks on open ground (6 Lumber each) and press R to mount Solar Panels (400 W each, four to a rack). Trees within about 12 m shade a rack and cut what it makes.\n\nEvery hour the panels make power by the sun's height and the sky: most at midday in summer, little on a grey winter day, nothing at night. The batteries store it, and they are never run below 10%. A Generator (set it down from the Build tab) runs on Gasoline: load cans with R. It starts by itself when the batteries fall below 20% and stops at 80%, burning about half a gallon an hour.\n\nTo wire a building, carry Buried Cable (sold by the foot), press R at the Power Shed and then E on the building; the run takes a foot of cable for every foot of distance. Wired cabins, barns, greenhouses and workshops get electric lights that come on at dusk. E at the Power Shed (or the Power app on your phone) shows the charge, what the sun is making, what is being used and the generator's fuel."),
+        new Entry(Powered, "Powered Upgrades: Thermostat, Heater and Running Water", "Powered upgrades are the first things to run on your power. Each comes from the Trading Post and goes in with the Hammer.\n\nA Thermostat Controller goes on the back wall inside a greenhouse. Wire that greenhouse from the Power Shed and it runs the house for you: it opens the vents (or a Hoop House's sides) when it gets warm and shuts them as it cools, and every stove or heater in the house holds its heat setting. Press E at it to set the heat-below and vent-above temperatures, or to switch it off. R with a Circulation Fan fits a fan that runs when it is hot and cools a little more. An Electric Heater goes in the heater spot: no fuel, 1,500 W while it heats.\n\nA Well Pump turns a Drilled Well into running water. Press R at the well to fit it, then wire the well from the Power Shed. Carry PEX Pipe (sold by the foot), press R at the well and E on a Hose Bib, a Hose Reel, an Outdoor Sink or the Kitchen's Slop Sink to plumb it. They then draw from the well with no pumping, and the pump uses about 1,000 W while the water runs. An Outdoor Sink (from a Sink & Faucet) stands on open ground; E at it, or at a plumbed Slop Sink, fills your Bucket or Canteen with excellent water.\n\nWhen the power is out, the gear is yours again: the pitcher pump on the well still works by hand, and the vents and heaters go back to how you set them."),
+        new Entry(Cordless, "Cordless Tools and Battery Packs", "Cordless tools are faster versions of the hand tools, all on one 18 V Battery Pack: any pack fits any tool. Each tool and the packs are sold separately at the Trading Post.\n\nThe Chainsaw fells a tree in about a quarter of the Axe's blows and bucks a wood pile in half. The Impact Driver builds anything the Hammer builds, in half the blows. The Circular Saw, held on a wood pile with two Logs in it, cuts them into three Lumber in six cuts (the Saw Pit takes twenty strokes). The Work Light is a bright light with no fuel: click to switch it on. A cordless tool takes half the effort of swinging a hand tool.\n\nA Battery Pack holds 90 Wh: about twenty Chainsaw blows, ninety with the Impact Driver, thirty Circular Saw cuts or six hours of light. When it runs flat it comes back to your pack empty, and the next charged pack you carry goes in by itself. Build a Battery Charger (Build tab, Other) beside a Cabin, Workshop, barn or another building you can wire. Press R to put empty packs on it. With that building wired to the Power Shed it charges one an hour, and E takes the charged ones."),
+        new Entry(Electrician, "Hiring an Electrician", "An electrician will put the whole power system in for you. First mark a Power Shed Site (Build tab, Other; free) where the shed should stand, with about 12 m clear in front of it for the panel racks. Then open the Contractors app on your phone (P).\n\nA Small system is 4 panels and 2 batteries; a Medium one 8 panels, 4 batteries and a generator; a Large one 12 panels, 8 batteries and a generator. Each comes with the inverter and every part, at Trading Post prices plus the labour. Or, for labour only, leave the power parts you have bought at the site (press R there; an Inverter at least) and the crew installs those for a smaller fee.\n\nHalf is paid when you book. The crew comes three days later and works for two. When it is done, the balance is taken with the Buried Cable for the runs, by the foot, and every building that can be wired within 150 m of the shed is wired. Only one Power Shed works at a time, so the electrician will not book a site once a shed stands."),
     };
 
     public static bool TryGet(string id, out Entry entry)
@@ -122,7 +128,7 @@ public static class KnowHowRules
     // --- Triggers ---
 
     // Things that happen in the world, besides an item entering the pack.
-    public enum Happening { PotHung, HopperSitePlaced, PitSitePlaced, BloomerySitePlaced, SmithySitePlaced, Punched, SmokehouseSitePlaced, RootCellarSitePlaced, SawPitSitePlaced, HideFramePlaced, TanningVatPlaced, SawmillSitePlaced, GardenBedPlaced, RaisedBedPlaced, FencePlaced, ColdFramePlaced, HoopSitePlaced, GlassSitePlaced, HeatPlaced, WateringPlaced, VentOpenerPlaced, DeliveryPadPlaced, BarnPlaced, DrilledWellPlaced, PowerShedPlaced }
+    public enum Happening { PotHung, HopperSitePlaced, PitSitePlaced, BloomerySitePlaced, SmithySitePlaced, Punched, SmokehouseSitePlaced, RootCellarSitePlaced, SawPitSitePlaced, HideFramePlaced, TanningVatPlaced, SawmillSitePlaced, GardenBedPlaced, RaisedBedPlaced, FencePlaced, ColdFramePlaced, HoopSitePlaced, GlassSitePlaced, HeatPlaced, WateringPlaced, VentOpenerPlaced, DeliveryPadPlaced, BarnPlaced, DrilledWellPlaced, PowerShedPlaced, PoweredPlaced, CordlessPlaced, ElectricianHired }
 
     // Entries a first-held item unlocks (none for most items). Ash opens both "Ash" and "From Ash to Potash".
     public static string[] ForItem(string itemId)
@@ -224,6 +230,9 @@ public static class KnowHowRules
             case Happening.BarnPlaced: return new[] { Barn };
             case Happening.DrilledWellPlaced: return new[] { DrilledWell };
             case Happening.PowerShedPlaced: return new[] { Power };
+            case Happening.PoweredPlaced: return new[] { Powered };
+            case Happening.CordlessPlaced: return new[] { Cordless };
+            case Happening.ElectricianHired: return new[] { Electrician };
             default: return Array.Empty<string>();
         }
     }
@@ -345,6 +354,21 @@ public static class KnowHowRules
             case PowerRules.InverterId: return "The heart of a Power Shed: building one takes it and 12 Lumber.";
             case PowerRules.GeneratorId: return "Set it down from the Build tab; load Gasoline with R. Starts itself.";
             case PowerRules.CableId: return "1 ft each. R at the Power Shed, then E on a building, wires it.";
+            // Powered upgrades (slice E2).
+            case PoweredRules.ControllerId: return "Back wall of a greenhouse. Wired, it works the vents and heat. E sets it.";
+            case PoweredRules.HeaterId: return "1,500 W for a greenhouse's heater spot. Needs the house wired.";
+            case PoweredRules.FanId: return "R at a Thermostat Controller fits it. Runs when hot, cools a little.";
+            case PoweredRules.PumpId: return "R at a Drilled Well fits it. Wire the well, then lay pipe from it.";
+            case PoweredRules.PipeId: return "1 ft each. R at a pumped well, then E on a bib, reel or sink.";
+            // Cordless tools (slice E3).
+            case CordlessRules.ChainsawId: return "Fells in a quarter of the Axe's blows. Runs on a Battery Pack.";
+            case CordlessRules.DriverId: return "Builds like the Hammer, in half the blows. Runs on a Battery Pack.";
+            case CordlessRules.CircularSawId: return "At a wood pile: 2 Logs into 3 Lumber in 6 cuts. Battery Pack.";
+            case CordlessRules.WorkLightId: return "A bright light with no fuel: click to switch on. Battery Pack.";
+            case CordlessRules.PackId: return "90 Wh. Fits every cordless tool; the next one goes in by itself.";
+            case CordlessRules.EmptyPackId: return "Flat. R at a Battery Charger beside a wired building recharges it.";
+            case CordlessRules.ChargerId: return "Build beside a wireable building. Charges one pack an hour.";
+            case PoweredRules.SinkId: return "Builds an Outdoor Sink on open ground. Pipe it from a pumped well.";
             // The garden and the greenhouses (2026-11-27).
             case GardenRules.HoeId: return "E plants a dug bed (R picks the seed); R saves a growing square for seed.";
             case GardenRules.WateringCanId: return "Fill it at water, then press E at a garden bed to water it.";

@@ -175,9 +175,14 @@ public class AxeTool : MonoBehaviour
             UpdateDigging(ToolRules.IsPickAxe(equipped));
             return;
         }
-        if (equipped == WoodManager.HammerId)
+        if (equipped == WoodManager.HammerId || equipped == CordlessRules.DriverId) // the Impact Driver builds like the Hammer (E3)
         {
             UpdateHammering();
+            return;
+        }
+        if (equipped == CordlessRules.CircularSawId) // the Circular Saw cuts Lumber at a wood pile (E3)
+        {
+            UpdateCircularSaw();
             return;
         }
         if (equipped == TanningVatRules.DrawKnifeId)
@@ -359,7 +364,7 @@ public class AxeTool : MonoBehaviour
         if (!Swing(point))
             return;
 
-        bool finished = rules.BuildBlow(state, Efficiency);
+        bool finished = rules.BuildBlow(state, Efficiency * (Equipped == CordlessRules.DriverId ? CordlessRules.DriverBuildFactor : 1f));
         if (!finished)
             return; // the prompts read the saved progress directly
         ToolEvents.JobFinished();
@@ -644,6 +649,51 @@ public class AxeTool : MonoBehaviour
         ToolStatus.Flash("Dug the stump out — its roots make a Firewood");
     }
 
+    // The Circular Saw (E3) at a wood pile: CordlessRules.LogsPerCut Logs become LumberPerCut Lumber in CutBlows cuts, left in the pile.
+    void UpdateCircularSaw()
+    {
+        WoodPile pile = null;
+        Vector3 point = Vector3.zero;
+        if (player.AimRaycast(reach, out RaycastHit hit))
+        {
+            point = hit.point;
+            pile = hit.collider.GetComponentInParent<WoodPile>();
+            if (pile != null && pile.State.IsRock)
+                pile = null;
+        }
+        if (pile == null)
+        {
+            ToolStatus.ReportIdle($"Circular Saw - hold click on a wood pile to cut {CordlessRules.LogsPerCut} Logs into {CordlessRules.LumberPerCut} Lumber  ({CordlessTools.PackLine()})");
+            return;
+        }
+        if (pile != pileTarget)
+        {
+            pileTarget = pile;
+            treeIndex = -1;
+            blows = 0f;
+        }
+        WoodPileState state = pile.State;
+        if (state.Count(WoodManager.LogsId) < CordlessRules.LogsPerCut)
+        {
+            ToolStatus.Report($"Circular Saw - this pile needs {CordlessRules.LogsPerCut} Logs to cut Lumber");
+            return;
+        }
+        ToolStatus.Report(blows > 0f ? "Cutting Lumber" : $"Wood pile - hold click to cut {CordlessRules.LogsPerCut} Logs into {CordlessRules.LumberPerCut} Lumber  ({CordlessTools.PackLine()})",
+                          blows > 0f ? blows / CordlessRules.CutBlows : -1f);
+        ToolEvents.WorkingOn(WorkKind.Saw);
+        if (!Swing(point))
+            return;
+        blows += Efficiency;
+        if (blows < CordlessRules.CutBlows)
+            return;
+        ToolEvents.JobFinished();
+        blows = 0f;
+        state.Take(WoodManager.LogsId, CordlessRules.LogsPerCut);
+        state.Add(SawPitRules.LumberId, CordlessRules.LumberPerCut);
+        WoodManager.Instance.NotifyChanged(state);
+        ToolStatus.Flash($"Cut {CordlessRules.LogsPerCut} Logs into {CordlessRules.LumberPerCut} Lumber - press E to take it");
+    }
+
     float BlowsToFell(WoodManager wood, int tree)
     {
         int prototype = wood.Prototype(tree);
@@ -684,7 +734,7 @@ public class AxeTool : MonoBehaviour
             return;
         }
 
-        int needed = AxeRules.SplitBlows(logs ? blowsPerLog : blowsPerBranches, AxeFactor);
+        int needed = AxeRules.SplitBlows(logs ? blowsPerLog : blowsPerBranches, Equipped == CordlessRules.ChainsawId ? CordlessRules.ChainsawSplitFactor : AxeFactor);
         string what = logs ? "a Log" : $"{branchesPerFirewood} Branches";
         ToolStatus.Report(blows > 0f ? $"Splitting {what} into Firewood" : $"Wood pile — hold click to split {what} into Firewood",
                           blows > 0f ? blows / needed : -1f);
@@ -728,7 +778,16 @@ public class AxeTool : MonoBehaviour
     {
         if (!attack.IsPressed() || Time.time < nextSwing)
             return false;
-        if (!player.TrySpendStamina(staminaPerSwing))
+        // A cordless tool (E3) runs off its Battery Pack: no charge, no blow; and it takes half the effort.
+        string tool = Equipped;
+        bool cordless = CordlessRules.IsCordless(tool);
+        if (cordless && !CordlessTools.CanDraw(CordlessRules.WhPerBlow(tool)))
+        {
+            nextSwing = Time.time + 0.5f;
+            ToolStatus.Flash(CordlessRules.Flat, 2f);
+            return false;
+        }
+        if (!player.TrySpendStamina(CordlessRules.SwingStamina(tool, staminaPerSwing)))
         {
             nextSwing = Time.time + 0.5f;
             ToolStatus.Flash("Too tired to swing — catch your breath", 1.5f);
@@ -737,6 +796,8 @@ public class AxeTool : MonoBehaviour
         }
 
         nextSwing = Time.time + swingSeconds;
+        if (cordless)
+            CordlessTools.Draw(CordlessRules.WhPerBlow(tool));
         ToolEvents.RaiseSwung(Equipped); // a blow landed: the hands swing (Hands M0b)
         lastBlowTime = Time.time;
         if (sound != null)

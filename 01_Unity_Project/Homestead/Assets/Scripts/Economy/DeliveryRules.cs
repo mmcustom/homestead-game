@@ -87,5 +87,5 @@ public class CrewJob
     public int job;         // what the crew builds (slice P2; appended, so an older save's crews are 0): JobBarn or JobDrill
     public long cents;      // the whole job's price, when it depends on the site (the Drilled Well's quote); 0 for a barn (BarnRules has it)
 
-    public const int JobBarn = 0, JobDrill = 1;
+    public const int JobBarn = 0, JobDrill = 1, JobElectric = 2;   // JobElectric: the electrician (slice E4); size is the ElectricRules.Package
 }

@@ -61,7 +61,7 @@ public class GreenhouseG5Tests
     {
         string wood = SourceText("Scripts/Managers/WoodManager.cs");
         Assert.That(wood, Does.Contain("WaterBarrels, HoseBib, HoseReel, HandPump, FuelPump, VentOpener, DeliveryPad, PoleBarnSiteSmall"), "appended");
-        Assert.That(wood, Does.Contain("public static bool IsHouseFitting(PileKind kind) => IsHeatKind(kind) || kind == PileKind.HoseBib || kind == PileKind.VentOpener;"), "the bib snaps into a greenhouse like the stove");
+        Assert.That(wood, Does.Contain("public static bool IsHouseFitting(PileKind kind) => IsHeatKind(kind) || kind == PileKind.HoseBib || kind == PileKind.VentOpener || kind == PileKind.ThermostatController;"), "the bib snaps into a greenhouse like the stove");
         Assert.That(wood, Does.Contain("if (WateringFittings.IsPump(kind) && !WateringFittings.PumpSiteOk(kind, spot.point))"), "pumps on the bank");
         string fittings = SourceText("Scripts/World/WateringFittings.cs");
         Assert.That(fittings, Does.Contain("(bed.cropFlags & GardenRules.FlagInFrame) == 0"), "a reel waters the beds not under cover");

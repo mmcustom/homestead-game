@@ -134,7 +134,7 @@ public class PhoneP1Tests
     [Test]
     public void ThePhoneIsWiredIn()
     {
-        Assert.That(SourceText("Scripts/Player/PlayerController.cs"), Does.Contain("&& !PhoneView.IsOpen;"), "no walking, looking or tools with the phone up");
+        Assert.That(SourceText("Scripts/Player/PlayerController.cs"), Does.Contain("&& !PhoneView.IsOpen && !ThermostatPanel.IsOpen;"), "no walking, looking or tools with the phone up");
         Assert.That(SourceText("Scripts/Player/PlayerController.cs"), Does.Contain("!PhoneView.TookEscape"), "Esc puts the phone away without pausing");
         Assert.That(SourceText("Scripts/Player/PlayerHands.cs"), Does.Contain("phoning = PhoneView.IsOpen;"));
         Assert.That(SourceText("Scripts/UI/TradingPostScreen.cs"), Does.Not.Contain("HireBarnCrew"), "all hiring is by phone");

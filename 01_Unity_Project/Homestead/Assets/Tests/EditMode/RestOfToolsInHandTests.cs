@@ -97,7 +97,7 @@ public class RestOfToolsInHandTests
     public void TheTableNowHasAnyToolTheHandsCanHold()
     {
         var specs = ((System.Collections.IEnumerable)Art.GetProperty("AllToolSpecs").GetValue(null)).Cast<object>().Select(s => (string)s.GetType().GetField("itemId").GetValue(s)).ToList();
-        Assert.That(specs.Count, Is.EqualTo(33));
+        Assert.That(specs.Count, Is.EqualTo(37));
         foreach (string id in Rest)
             CollectionAssert.Contains(specs, id);
         // every Tool item asset that can be equipped has a row

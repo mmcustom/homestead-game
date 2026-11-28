@@ -281,6 +281,20 @@ public static class MarketCatalog
         Row(PowerRules.InverterId, MarketGroup.Stocked, PowerRules.InverterCents, MarketKind.Stocked),
         Row(PowerRules.GeneratorId, MarketGroup.Stocked, PowerRules.GeneratorCents, MarketKind.Stocked),
         Row(PowerRules.CableId, MarketGroup.Stocked, PowerRules.CableCentsPerFoot, MarketKind.Stocked),
+        // Powered upgrades E2 (2026-11-28).
+        Row(PoweredRules.ControllerId, MarketGroup.Stocked, PoweredRules.ControllerCents, MarketKind.Stocked),
+        Row(PoweredRules.HeaterId, MarketGroup.Stocked, PoweredRules.HeaterCents, MarketKind.Stocked),
+        Row(PoweredRules.FanId, MarketGroup.Stocked, PoweredRules.FanCents, MarketKind.Stocked),
+        Row(PoweredRules.PumpId, MarketGroup.Stocked, PoweredRules.PumpCents, MarketKind.Stocked),
+        Row(PoweredRules.PipeId, MarketGroup.Stocked, PoweredRules.PipeCentsPerFoot, MarketKind.Stocked),
+        Row(PoweredRules.SinkId, MarketGroup.Stocked, PoweredRules.SinkCents, MarketKind.Stocked),
+        // Cordless tools E3 (2026-11-28); an empty pack is not bought back.
+        Row(CordlessRules.ChainsawId, MarketGroup.Stocked, CordlessRules.ChainsawCents, MarketKind.Stocked),
+        Row(CordlessRules.DriverId, MarketGroup.Stocked, CordlessRules.DriverCents, MarketKind.Stocked),
+        Row(CordlessRules.CircularSawId, MarketGroup.Stocked, CordlessRules.CircularSawCents, MarketKind.Stocked),
+        Row(CordlessRules.WorkLightId, MarketGroup.Stocked, CordlessRules.WorkLightCents, MarketKind.Stocked),
+        Row(CordlessRules.PackId, MarketGroup.Stocked, CordlessRules.PackCents, MarketKind.Stocked),
+        Row(CordlessRules.ChargerId, MarketGroup.Stocked, CordlessRules.ChargerCents, MarketKind.Stocked),
         // Everything you need or can build (Mike, 2026-11-27; SupplyRules): the materials the store did not deal in, now bought and sold, and Iron Bars sold only.
         Homemade(SupplyRules.SticksId, MarketGroup.WoodStone, SupplyRules.SticksCents),
         Homemade(SupplyRules.BranchesId, MarketGroup.WoodStone, SupplyRules.BranchesCents),

@@ -1415,3 +1415,17 @@ Sources: one shared file, Art/Blender_Work/structure_wave3/structure_wave3.blend
 - item_solar_panel, item_battery_module (blue-grey case), item_power_inverter (grey box with a display), item_buried_cable (a black coil): small item models for the icons.
 - Icons: the build icons for the Power Shed, Solar Rack and Generator, and the five item icons.
 - Status: in Unity, awaiting Mike's in-game check.
+## Slice E2 art: the powered upgrades (2026-11-28, awaiting Mike's in-game check)
+
+- structure_thermostatcontroller (powered.py): a grey controller box, 22 x 30 x 8 cm, with a dark screen, a green readout and three buttons, and a sensor lead hanging below. Its back is on the wall and it faces Unity +Z. A child named Fan, 0.75 m above, is a 40 cm wall fan in a square frame with a few guard bars. The fan is saved hidden, so the build icon shows only the box; PoweredUpgrades shows it when one is fitted. 256 tris.
+- structure_electricheater / item_electric_heater: a 40 x 25 x 52 cm floor heater with a grille on the front. A child named State_Burning is an orange element behind the grille. 144 tris.
+- structure_sinkfaucet / item_sink_faucet: a white utility sink on four legs, with a backsplash, a chrome faucet at the back and a supply pipe down to the ground. 208 tris.
+- item_well_pump: a blue 20-gallon pressure tank with its pump control box and pressure switch. It is also stood beside a Drilled Well that has a pump. 292 tris.
+- item_thermostat_controller, item_circulation_fan, item_pex_pipe (a red and a blue coil): the item icons.
+- Status: in Unity, awaiting Mike's in-game check.
+## Slice E3 art: cordless tools (2026-11-28, awaiting Mike's in-game check)
+
+- item_chainsaw, item_impact_driver, item_circular_saw, item_work_light (cordless.py): the tools lying down, for the icons. They are red and black (Mike's colours), with no brand. In hand they are still ToolViewPrimitives' primitive shapes. Proper tool_* hand models with grip anchors are still to do (ToolViewPrimitives.LayoutFor has the grips and tips).
+- item_battery_pack / item_battery_pack_empty: the 18 V pack, with a green gauge strip when charged and a dark one when empty.
+- item_battery_charger, and structure_batterycharger: a small wooden bench with the four-bay charger and its cord. Children Pack_1 .. Pack_4 show as many packs as are on it. 296 tris.
+- Status: in Unity, awaiting Mike's in-game check.

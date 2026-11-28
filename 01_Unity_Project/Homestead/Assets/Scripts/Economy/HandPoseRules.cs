@@ -186,6 +186,7 @@ public static class HeldTools
     public static readonly string[] TwoHandedIds =
     {
         "axe", "primitive_axe", // the Wood Saw is one-handed (Mike, 2026-11-15)
+        "chainsaw", "circular_saw", // the cordless saws take both hands (E3)
         "shovel", "iron_shovel", "stone_pick_axe", "iron_pick_axe",
         "fishing_rod", "cane_pole",
         "primitive_bow", "recurve_bow", "bolt_action_rifle",

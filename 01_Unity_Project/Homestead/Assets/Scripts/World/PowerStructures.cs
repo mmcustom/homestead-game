@@ -224,7 +224,7 @@ public static class PowerStructures
                 panels += p.Count(PowerRules.PanelId);
             }
         rows.Add(("Solar", $"{panels} panel{(panels == 1 ? "" : "s")} on {racks} rack{(racks == 1 ? "" : "s")} ({panels * PowerRules.PanelWatts} W) - making {power.SolarWhNow():0} W now"));
-        rows.Add(("Using", $"{power.LoadWattsNow():0} W now"));
+        rows.Add(("Using", $"{power.LoadWattsNow():0} W now (lights); {s.lastLoadWh:0} Wh last hour with the pump and heaters"));
         WoodPileState gen = null;
         foreach (WoodPileState p in wood.Piles)
             if (p.kind == PileKind.Generator)
@@ -236,6 +236,15 @@ public static class PowerStructures
                 if (p.id == w.targetId)
                     wired.Add(WoodManager.PileName(p.kind));
         rows.Add(("Wired", wired.Count == 0 ? "nothing yet - R at the shed lays cable" : string.Join(", ", wired)));
+        if (s.pipes != null && s.pipes.Count > 0)
+        {
+            var piped = new List<string>();
+            foreach (WireRun p in s.pipes)
+                foreach (WoodPileState q in wood.Piles)
+                    if (q.id == p.targetId)
+                        piped.Add(WoodManager.PileName(q.kind));
+            rows.Add(("Running water", string.Join(", ", piped)));
+        }
         return rows;
     }
 }

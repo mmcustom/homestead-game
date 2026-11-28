@@ -58,7 +58,7 @@ public class DrillP2Tests
         Assert.That(buildable, Does.Contain("DrilledWellSite"));
         Assert.That(buildable, Does.Not.Contain("DrilledWell"));
         string wood = SourceText("Scripts/Managers/WoodManager.cs");
-        Assert.That(wood, Does.Contain("PoleBarnLarge, DrilledWellSite, DrilledWell, PowerShed, SolarRack, Generator }"), "appended");
+        Assert.That(wood, Does.Contain("PoleBarnLarge, DrilledWellSite, DrilledWell, PowerShed, SolarRack, Generator, ThermostatController, ElectricHeater, SinkFaucet, BatteryCharger, PowerShedSite }"), "appended");
         Assert.That(wood, Does.Contain("if (kind == PileKind.DrilledWellSite && WellsAndOuthouses.Instance != null && WellsAndOuthouses.Instance.WellWaterAt(spot.point, out WellWaterResult deep))"), "its depth is kept for the quote, however deep");
         Assert.That(SourceText("Scripts/Managers/WellsAndOuthouses.cs"), Does.Contain("bool well = kind == PileKind.WellSite || kind == PileKind.Well || kind == PileKind.DrilledWellSite || kind == PileKind.DrilledWell;"), "a well's setbacks");
         string post = SourceText("Scripts/Managers/TradingPost.cs");
