@@ -821,6 +821,10 @@ public class CraftingScreen : GameScreen
             case PileKind.BatteryCharger: return BuildCategories[6];
             // Machinery and Vehicles: the Hand Cart (Mike, 2026-11-28: like a modern wheelbarrow), and the wagons and machines to come.
             case PileKind.HandCartSite: return BuildCategories[7];
+            // Farming and Livestock: the Chicken Coop (L1a), and the goat shed, rabbit hutch and fields to come.
+            case PileKind.ChickenCoopSite:
+            case PileKind.ChickenCoopKitSite:
+            case PileKind.ChickenCoop: return BuildCategories[8];
             default: return BuildCategories[1];
         }
     }
@@ -1091,6 +1095,9 @@ public class CraftingScreen : GameScreen
             case PileKind.SinkFaucet: return PoweredRules.Help("SinkFaucet");
             case PileKind.BatteryCharger: return CordlessRules.Help();
             case PileKind.PowerShedSite: return ElectricRules.SiteHelp();
+            case PileKind.ChickenCoopSite: return ChickenRules.SiteHelp(false);   // slice L1a
+            case PileKind.ChickenCoopKitSite: return ChickenRules.SiteHelp(true);
+            case PileKind.ChickenCoop: return ChickenRules.CoopHelp;
             case PileKind.CabinPropaneHeater: return HearthRules.Help(true);
             case PileKind.CabinElectricHeater: return HearthRules.Help(false);
             case PileKind.DeliveryPad: return DeliveryRules.Help();

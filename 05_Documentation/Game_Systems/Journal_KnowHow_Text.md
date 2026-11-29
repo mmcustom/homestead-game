@@ -498,3 +498,25 @@ The Small Cabin's hearth can be upgraded, and so can a Campfire. Each piece come
 A Wood Stove replaces the cabin's open hearth. It burns half the wood for the same warmth, so a full load lasts the night, and a Pot or Kettle sits on its top with no tripod. You still feed it and light it. On the open hearth, a Fire Back throws more warmth into the room, a Damper & Fire Screen slows the burn at night so the fire lasts till morning, and a Cooking Crane hangs a pot over the fire. The crane fits a Campfire too, and a Campfire also takes the Stone Fire Ring & Grate (the grate and 6 Stone), which burns a little longer.
 
 For warmth with no fire to tend, build a Cabin Propane Heater or a Cabin Electric Heater in the cabin's heater spot on the left wall. E switches it on and R sets the warmth (16, 19 or 22 C). It holds the cabin there, awake or asleep, as far as it can lift it above the weather. The propane one burns 20 lb tanks (R loads them); the electric one needs the cabin wired to the Power Shed.
+
+## 43. Keeping Chickens
+
+Trigger: a Chicken Coop Site marked out, the coop opened, birds ordered, or Chicken Feed, a Coop Kit box or eggs first held.
+
+Chickens live in a Chicken Coop: a henhouse with nest boxes and roosts, and a fenced run in front. Build it from the Build tab (Farming and Livestock), from materials (10 Lumber, 4 Logs, 2 Wire Mesh and a Box of Nails) or from 2 Chicken Coop Kit boxes bought at the Trading Post, which go up much faster. It holds 12 birds.
+
+Order birds on the phone (Contractors) or from the coop screen (E at the coop): a starter flock of 6 hens and a rooster for $200, or a hen or rooster on its own. They are delivered to the coop the next morning. By day they wander the run; at night they roost inside.
+
+Every bird eats and drinks every hour, even while you are away or asleep. Carry a bag of Chicken Feed (Trading Post) or water and press R at the coop to fill the feeder and waterer. A bag lasts a starter flock about four weeks; the waterer about ten days.
+
+Hens lay most in spring and summer and least in winter. Collect the eggs from the coop screen, then cook them at a fire or sell them. With no feed or water the hens stop laying within a day; after three days they sicken, and a sick bird left unfed will die. Fed again, they mend. Sell a bird you no longer want from the coop screen.
+
+## 44. Broody Hens and Chicks
+
+Trigger: a hen goes broody in your coop, or chicks hatch.
+
+In spring and summer a hen may go broody: she gathers up to 10 eggs from the nest and sits on them, laying nothing herself. It only happens with a grown rooster in the coop, at least 6 eggs left in the nest, room in the coop for chicks, and no other hen already sitting. A sitting hen stays in the henhouse; the coop screen shows how many days she has sat.
+
+After 21 days most of her eggs hatch, about half pullets and half cockerels. Chicks count toward the coop's 12 birds, so a full coop has no broody hens, and the coop keeps room for the chicks to come. If you'd rather have the eggs, choose her on the coop screen and take her eggs back; that breaks her and the eggs go to the nest.
+
+Chicks need no feed of their own for their first six weeks: their mother keeps them. They grow fast: in about two months they are laying pullets and grown cockerels. Collect eggs often if you don't want chicks, and keep a rooster if you do.

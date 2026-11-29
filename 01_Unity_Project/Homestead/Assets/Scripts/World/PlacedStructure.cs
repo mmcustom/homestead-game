@@ -36,6 +36,9 @@ public static class StructureVisuals
             case PileKind.CabinPropaneHeater:
             case PileKind.CabinElectricHeater: CabinHeat.Build(parent, state, pieces, out boxCenter, out boxSize); return; // the cabin heaters (H1)
             case PileKind.PowerShedSite: ElectricianSite.Build(parent, state, pieces, out boxCenter, out boxSize); return; // the electrician's site (E4)
+            case PileKind.ChickenCoopSite:
+            case PileKind.ChickenCoopKitSite: ChickenCoop.BuildSite(parent, state, pieces, out boxCenter, out boxSize); return; // the coop's sites (L1a)
+            case PileKind.ChickenCoop: ChickenCoop.Build(parent, state, pieces, out boxCenter, out boxSize); return;            // the coop, its run and its birds
             case PileKind.PowerShed:
             case PileKind.SolarRack:
             case PileKind.Generator: PowerStructures.Build(parent, state, pieces, out boxCenter, out boxSize); return; // the power system (E1)
@@ -1521,6 +1524,7 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
                 case PileKind.CabinPropaneHeater:
                 case PileKind.CabinElectricHeater: return CabinHeat.Prompt(state); // on or off (H1)
                 case PileKind.PowerShedSite: return ElectricianSite.Prompt(state); // book the electrician (E4)
+                case PileKind.ChickenCoop: return ChickenCoop.Prompt(state); // the coop screen (L1a)
                 case PileKind.DrilledWellSite: return DrilledSitePrompt();
                 case PileKind.PowerShed:
                 case PileKind.SolarRack:
@@ -3648,6 +3652,8 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
                     return CabinHeat.Header(state);
                 case PileKind.PowerShedSite:
                     return ElectricianSite.Header(state);
+                case PileKind.ChickenCoop:
+                    return ChickenCoop.Header(state);
                 case PileKind.HoseBib:
                 case PileKind.HoseReel:
                 case PileKind.HandPump:
@@ -3695,6 +3701,8 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
                 return CabinHeat.SecondaryPrompt(state);
             if (state.kind == PileKind.PowerShedSite)
                 return ElectricianSite.SecondaryPrompt(state);
+            if (ChickenCoop.IsKind(state.kind))
+                return ChickenCoop.SecondaryPrompt(state); // fill the feeder or waterer (L1a)
             if (state.kind == PileKind.DrilledWell)
                 return PoweredUpgrades.WellSecondaryPrompt(state); // fit the pump, or lay pipe (E2)
             if (state.kind == PileKind.VentOpener)
@@ -3775,6 +3783,7 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
             case PileKind.CabinPropaneHeater:
             case PileKind.CabinElectricHeater: CabinHeat.Interact(state); break; // on or off (H1)
             case PileKind.PowerShedSite: ElectricianSite.Interact(state); break; // what it is for (E4)
+            case PileKind.ChickenCoop: ChickenCoop.Interact(this); break; // the coop screen (L1a)
             case PileKind.DrilledWellSite: ToolStatus.Flash(DrilledSitePrompt(), 3.5f); break;
             case PileKind.PowerShed:
             case PileKind.SolarRack:
@@ -4022,6 +4031,15 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
                 Dismantle(); // it comes back whole, with its tanks (H1)
             else
                 CabinHeat.Secondary(state); // R loads a Propane Tank, or sets the warmth
+        }
+        else if (ChickenCoop.IsKind(state.kind))
+        {
+            if (WoodManager.HammerEquipped && ChickenCoop.HasBirds(state))
+                ToolStatus.Flash(ChickenRules.BirdsFirst, 3f);
+            else if (WoodManager.HammerEquipped)
+                Dismantle(); // half its materials back (L1a)
+            else
+                ToolStatus.Flash(ChickenCoop.Secondary(state), 3f); // R fills the feeder, or the waterer
         }
         else if (WateringFittings.IsWaterKind(state.kind))
         {

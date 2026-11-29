@@ -1,0 +1,274 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// Slice L1a (Mike, 2026-11-28; Farming_and_Livestock.md; ChickenRules has the numbers and the words): the Chicken Coop standing in the world.
+//   A Chicken Coop Site (from materials) or a Chicken Coop (Kit) Site is a staged site; pounded with the Hammer it becomes a Chicken Coop, a PlacedStructure that
+//   hands its look, prompts, E and R to this class. E opens the coop screen (CoopScreen); R pours a carried bag of Chicken Feed into the feeder, or carried water
+//   (worst first) into the waterer.
+//   Saved on its pile: soilMoisture = the feed in the feeder (kg); jobHours = the water in the waterer (L); jobCount = the eggs in the nest; chillDays = the part of
+//   an egg on its way; cropDamage = the hours the coop has gone without feed or water. The birds themselves are LivestockManager's.
+//   The house stands at the back (local -Z) and the fenced run in front (+Z); the birds (CoopFlock) wander the run by day and are shut in at night.
+// THE SWAP POINT: Resources/Art/structure_chickencoop; the hens Resources/Art/livestock_hen_0, _1 and _2 (from the Animal pack deluxe).
+public static class ChickenCoop
+{
+    static InventoryManager Inventory => InventoryManager.Instance;
+    static int Carried(string id) => Inventory != null ? Inventory.Player.Count(id) : 0;
+
+    public static bool IsKind(PileKind kind) => kind == PileKind.ChickenCoop;
+    public static bool IsSite(PileKind kind) => kind == PileKind.ChickenCoopSite || kind == PileKind.ChickenCoopKitSite;
+    public static bool IsAny(PileKind kind) => IsKind(kind) || IsSite(kind);
+
+    // --- The coop's own numbers ---
+
+    public static float FeedKg(WoodPileState coop) => Mathf.Max(0f, coop.soilMoisture);
+    public static float WaterL(WoodPileState coop) => Mathf.Max(0f, coop.jobHours);
+    public static int Eggs(WoodPileState coop) => Mathf.Max(0, coop.jobCount);
+
+    public static void Use(WoodPileState coop, float feedKg, float waterL)
+    {
+        coop.soilMoisture = Mathf.Max(0f, coop.soilMoisture - feedKg);
+        coop.jobHours = Mathf.Max(0f, coop.jobHours - waterL);
+    }
+
+    public static void AddEggs(WoodPileState coop, float eggs)
+    {
+        coop.chillDays += eggs;
+        int whole = Mathf.FloorToInt(coop.chillDays);
+        if (whole <= 0)
+            return;
+        coop.chillDays -= whole;
+        coop.jobCount = Mathf.Min(ChickenRules.NestCap, coop.jobCount + whole);
+    }
+
+    static int Birds(WoodPileState coop) => LivestockManager.Instance != null ? LivestockManager.Instance.CountIn(coop.id) : 0;
+
+    static int Hens(WoodPileState coop)
+    {
+        if (LivestockManager.Instance == null)
+            return 0;
+        int n = 0;
+        foreach (BirdState bird in LivestockManager.Instance.BirdsIn(coop.id))
+            if (!bird.rooster && ChickenRules.IsGrown(bird.ageDays))
+                n++;
+        return n;
+    }
+
+    static int Sitting(WoodPileState coop) => LivestockManager.Instance != null && LivestockManager.Instance.SittingHen(coop.id) != null ? 1 : 0;
+
+    public static bool HasBirds(WoodPileState coop) => coop != null && Birds(coop) > 0;
+
+    static int WaterCarried()
+    {
+        int n = 0;
+        foreach (string id in PotashRules.WaterWorstFirst)
+            n += Carried(id);
+        return n;
+    }
+
+    // --- Prompts and keys (PlacedStructure hands them here) ---
+
+    public static string Header(WoodPileState s) =>
+        ChickenRules.Header(Birds(s), Hens(s), FeedKg(s), Mathf.FloorToInt(WaterL(s)), Eggs(s), s.cropDamage, Sitting(s));
+
+    public static string Prompt(WoodPileState s) => ChickenRules.Prompt;
+
+    public static string SecondaryPrompt(WoodPileState s)
+    {
+        if (WoodManager.HammerEquipped)
+            return HasBirds(s) ? ChickenRules.BirdsFirst : "Dismantle the coop  (half its materials back)";
+        return ChickenRules.SecondaryPrompt(Carried(ChickenRules.FeedId), FeedKg(s), WaterCarried(), Mathf.FloorToInt(WaterL(s)));
+    }
+
+    // E: the coop screen.
+    public static void Interact(PlacedStructure coop)
+    {
+        if (coop == null || coop.State == null)
+            return;
+        if (JournalManager.Instance != null)
+            JournalManager.Instance.NoteHappening(KnowHowRules.Happening.ChickensKept);
+        CoopScreen.Open(coop);
+    }
+
+    // R: a bag of feed into the feeder, else water into the waterer. Returns what it did (null if nothing).
+    public static string Secondary(WoodPileState s)
+    {
+        if (s == null || Inventory == null || WoodManager.Instance == null)
+            return null;
+        if (Carried(ChickenRules.FeedId) > 0 && FeedKg(s) + ChickenRules.FeedBagKg <= ChickenRules.FeederCapKg + 0.01f)
+        {
+            if (AudioManager.Instance != null)
+                AudioManager.Instance.SilenceNextRemoval();
+            Inventory.RemoveFromPlayer(ChickenRules.FeedId, 1);
+            s.soilMoisture = FeedKg(s) + ChickenRules.FeedBagKg;
+            if (AudioManager.Instance != null)
+                AudioManager.Instance.Play(SoundCue.Pour);
+            WoodManager.Instance.NotifyChanged(s);
+            return $"Filled the feeder  ({FeedKg(s):0.0} kg)";
+        }
+        int room = ChickenRules.WatererCapL - Mathf.CeilToInt(WaterL(s) - 0.001f);
+        if (WaterCarried() > 0 && room > 0)
+        {
+            int poured = 0;
+            foreach (string id in PotashRules.WaterWorstFirst)
+            {
+                if (room <= 0)
+                    break;
+                int n = Mathf.Min(room, Carried(id));
+                if (n <= 0)
+                    continue;
+                int removed = Inventory.RemoveFromPlayer(id, n);
+                room -= removed;
+                poured += removed;
+            }
+            s.jobHours = Mathf.Min(ChickenRules.WatererCapL, WaterL(s) + poured);
+            if (AudioManager.Instance != null)
+                AudioManager.Instance.Play(SoundCue.Pour);
+            WoodManager.Instance.NotifyChanged(s);
+            return $"Poured {poured} L into the waterer  ({Mathf.FloorToInt(WaterL(s))}/{ChickenRules.WatererCapL} L)";
+        }
+        return ChickenRules.SecondaryPrompt(Carried(ChickenRules.FeedId), FeedKg(s), WaterCarried(), Mathf.FloorToInt(WaterL(s)));
+    }
+
+    // The coop screen's Collect Eggs: every egg in the nest into the pack (what doesn't fit stays).
+    public static int CollectEggs(WoodPileState s)
+    {
+        if (s == null || Inventory == null || Eggs(s) <= 0)
+            return 0;
+        int added = Inventory.AddToPlayer(ChickenRules.EggsId, Eggs(s));
+        s.jobCount = Eggs(s) - added;
+        if (WoodManager.Instance != null)
+            WoodManager.Instance.NotifyChanged(s);
+        return added;
+    }
+
+    // The birds changed (arrived, sold or lost): the view redraws its flock.
+    public static void FlockChanged(WoodPileState coop)
+    {
+        if (WoodManager.Instance != null)
+            WoodManager.Instance.NotifyChanged(coop);
+    }
+
+    // --- The look ---
+
+    static readonly Color Plank = new Color(0.55f, 0.4f, 0.26f), Roof = new Color(0.3f, 0.26f, 0.22f), Post = new Color(0.42f, 0.3f, 0.2f),
+                          Mesh = new Color(0.55f, 0.57f, 0.58f), Ground = new Color(0.36f, 0.3f, 0.22f), Box = new Color(0.7f, 0.58f, 0.38f);
+
+    const float HouseZ = -(ChickenRules.RunDepth) / 2f;                       // the house's centre: the back 1.2 m of the 3.6 m footprint
+    const float RunZ = ChickenRules.HouseDepth / 2f;                           // the run's centre
+
+    // The run in the coop's own frame, for the birds: its centre and half-sizes, a little inside the fence.
+    public static Vector3 RunCentre => new Vector3(0f, 0f, RunZ);
+    public static Vector2 RunHalf => new Vector2(ChickenRules.RunWidth / 2f - 0.25f, ChickenRules.RunDepth / 2f - 0.25f);
+    public static Vector3 DoorLocal => new Vector3(0.45f, 0f, HouseZ + ChickenRules.HouseDepth / 2f + 0.25f);
+
+    public static void Build(Transform parent, WoodPileState state, List<GameObject> pieces, out Vector3 boxCenter, out Vector3 boxSize)
+    {
+        float depth = ChickenRules.HouseDepth + ChickenRules.RunDepth;
+        boxCenter = new Vector3(0f, 0.7f, 0f);
+        boxSize = new Vector3(ChickenRules.RunWidth, 1.4f, depth);
+        GameObject prefab = Resources.Load<GameObject>("Art/structure_chickencoop");
+        if (prefab != null)
+        {
+            GameObject art = Object.Instantiate(prefab, parent, false);
+            art.name = prefab.name;
+            foreach (Collider c in art.GetComponentsInChildren<Collider>())
+                Object.DestroyImmediate(c);
+            pieces?.Add(art);
+        }
+        else
+        {
+            float hz = -depth / 2f + ChickenRules.HouseDepth / 2f;
+            float w = ChickenRules.HouseWidth, d = ChickenRules.HouseDepth;
+            for (int x = -1; x <= 1; x += 2)
+                for (int z = -1; z <= 1; z += 2)
+                    Piece(parent, pieces, new Vector3(x * (w / 2f - 0.06f), 0.2f, hz + z * (d / 2f - 0.06f)), new Vector3(0.08f, 0.4f, 0.08f), Post);   // the legs
+            Piece(parent, pieces, new Vector3(0f, 0.92f, hz), new Vector3(w, 1.0f, d), Plank);                                                     // the house
+            Piece(parent, pieces, new Vector3(0f, 1.5f, hz - 0.3f), new Vector3(w + 0.2f, 0.06f, d / 2f + 0.25f), Roof).transform.localRotation = Quaternion.Euler(-22f, 0f, 0f);
+            Piece(parent, pieces, new Vector3(0f, 1.5f, hz + 0.3f), new Vector3(w + 0.2f, 0.06f, d / 2f + 0.25f), Roof).transform.localRotation = Quaternion.Euler(22f, 0f, 0f);
+            Piece(parent, pieces, new Vector3(w / 2f + 0.2f, 0.65f, hz), new Vector3(0.4f, 0.45f, 0.9f), Box);                                     // the nest boxes
+            Piece(parent, pieces, new Vector3(0.45f, 0.62f, hz + d / 2f + 0.005f), new Vector3(0.36f, 0.42f, 0.02f), Roof);                        // the pop door
+            Piece(parent, pieces, new Vector3(0.45f, 0.2f, hz + d / 2f + 0.32f), new Vector3(0.3f, 0.03f, 0.7f), Plank).transform.localRotation = Quaternion.Euler(30f, 0f, 0f); // the ramp
+            // The run: corner posts, top and bottom rails, and the mesh as thin wires.
+            float rz0 = -depth / 2f + ChickenRules.HouseDepth, rz1 = depth / 2f, rw = ChickenRules.RunWidth / 2f;
+            foreach (Vector2 corner in new[] { new Vector2(-rw, rz0), new Vector2(rw, rz0), new Vector2(-rw, rz1), new Vector2(rw, rz1) })
+                Piece(parent, pieces, new Vector3(corner.x, 0.6f, corner.y), new Vector3(0.08f, 1.2f, 0.08f), Post);
+            foreach (float y in new[] { 0.04f, 1.18f })
+            {
+                Piece(parent, pieces, new Vector3(0f, y, rz1), new Vector3(rw * 2f, 0.05f, 0.05f), Post);
+                Piece(parent, pieces, new Vector3(-rw, y, (rz0 + rz1) / 2f), new Vector3(0.05f, 0.05f, rz1 - rz0), Post);
+                Piece(parent, pieces, new Vector3(rw, y, (rz0 + rz1) / 2f), new Vector3(0.05f, 0.05f, rz1 - rz0), Post);
+            }
+            for (int i = 1; i < 12; i++)
+            {
+                float t = i / 12f;
+                Piece(parent, pieces, new Vector3(-rw + t * rw * 2f, 0.6f, rz1), new Vector3(0.012f, 1.14f, 0.012f), Mesh);
+                Piece(parent, pieces, new Vector3(-rw, 0.6f, rz0 + t * (rz1 - rz0)), new Vector3(0.012f, 1.14f, 0.012f), Mesh);
+                Piece(parent, pieces, new Vector3(rw, 0.6f, rz0 + t * (rz1 - rz0)), new Vector3(0.012f, 1.14f, 0.012f), Mesh);
+            }
+            for (int i = 1; i < 6; i++)
+            {
+                float y = i * 0.2f;
+                Piece(parent, pieces, new Vector3(0f, y, rz1), new Vector3(rw * 2f, 0.012f, 0.012f), Mesh);
+                Piece(parent, pieces, new Vector3(-rw, y, (rz0 + rz1) / 2f), new Vector3(0.012f, 0.012f, rz1 - rz0), Mesh);
+                Piece(parent, pieces, new Vector3(rw, y, (rz0 + rz1) / 2f), new Vector3(0.012f, 0.012f, rz1 - rz0), Mesh);
+            }
+            Piece(parent, pieces, new Vector3(0f, 0.005f, (rz0 + rz1) / 2f), new Vector3(rw * 2f, 0.01f, rz1 - rz0), Ground);                       // the scratched-bare run floor
+        }
+        // The feeder and waterer in the run, filled or not.
+        Piece(parent, pieces, new Vector3(-0.75f, 0.2f, RunZ - 0.7f), new Vector3(0.28f, 0.4f, 0.28f), new Color(0.6f, 0.62f, 0.6f));
+        if (FeedKg(state) > 0.5f)
+            Piece(parent, pieces, new Vector3(-0.75f, 0.03f, RunZ - 0.7f), new Vector3(0.42f, 0.04f, 0.42f), new Color(0.78f, 0.66f, 0.36f));
+        Piece(parent, pieces, new Vector3(-0.3f, 0.18f, RunZ - 0.7f), new Vector3(0.26f, 0.36f, 0.26f), new Color(0.82f, 0.82f, 0.8f));
+        if (WaterL(state) > 0.5f)
+            Piece(parent, pieces, new Vector3(-0.3f, 0.025f, RunZ - 0.7f), new Vector3(0.38f, 0.03f, 0.38f), new Color(0.25f, 0.4f, 0.55f));
+
+        // The birds.
+        var flock = new GameObject("Flock");
+        flock.transform.SetParent(parent, false);
+        flock.AddComponent<CoopFlock>().Bind(state.id);
+        pieces?.Add(flock);
+    }
+
+    // A site: the four corner stakes and a string line, the materials delivered stacked beside it.
+    public static void BuildSite(Transform parent, WoodPileState state, List<GameObject> pieces, out Vector3 boxCenter, out Vector3 boxSize)
+    {
+        float depth = ChickenRules.HouseDepth + ChickenRules.RunDepth, rw = ChickenRules.RunWidth / 2f;
+        boxCenter = new Vector3(0f, 0.3f, 0f);
+        boxSize = new Vector3(ChickenRules.RunWidth, 0.6f, depth);
+        foreach (Vector2 corner in new[] { new Vector2(-rw, -depth / 2f), new Vector2(rw, -depth / 2f), new Vector2(-rw, depth / 2f), new Vector2(rw, depth / 2f) })
+            Piece(parent, pieces, new Vector3(corner.x, 0.25f, corner.y), new Vector3(0.05f, 0.5f, 0.05f), Post);
+        Piece(parent, pieces, new Vector3(0f, 0.4f, -depth / 2f), new Vector3(rw * 2f, 0.008f, 0.008f), Color.white);
+        Piece(parent, pieces, new Vector3(0f, 0.4f, depth / 2f), new Vector3(rw * 2f, 0.008f, 0.008f), Color.white);
+        Piece(parent, pieces, new Vector3(-rw, 0.4f, 0f), new Vector3(0.008f, 0.008f, depth), Color.white);
+        Piece(parent, pieces, new Vector3(rw, 0.4f, 0f), new Vector3(0.008f, 0.008f, depth), Color.white);
+        float progress = Mathf.Clamp01(state.buildProgress);
+        if (progress > 0f)
+            Piece(parent, pieces, new Vector3(0f, 0.92f * progress / 2f + 0.01f, -depth / 2f + ChickenRules.HouseDepth / 2f),
+                  new Vector3(ChickenRules.HouseWidth, 0.92f * progress, ChickenRules.HouseDepth), Plank);
+        int lumber = state.Count(ChickenRules.LumberId), logs = state.Count(ChickenRules.LogsId), mesh = state.Count(ChickenRules.MeshId), kits = state.Count(ChickenRules.KitId);
+        for (int i = 0; i < lumber; i++)
+            Piece(parent, pieces, new Vector3(rw - 0.4f, 0.04f + 0.06f * (i / 2), -0.3f + 0.14f * (i % 2)), new Vector3(0.12f, 0.05f, 1.8f), Plank);
+        for (int i = 0; i < logs; i++)
+            Piece(parent, pieces, new Vector3(-rw + 0.4f, 0.1f + 0.18f * (i / 2), -0.3f + 0.22f * (i % 2)), new Vector3(0.2f, 0.2f, 1.8f), Post);
+        for (int i = 0; i < mesh; i++)
+            Piece(parent, pieces, new Vector3(0f, 0.25f, 0.9f + 0.3f * i), new Vector3(0.3f, 0.5f, 0.3f), Mesh);
+        if (state.Count(ChickenRules.NailsId) > 0)
+            Piece(parent, pieces, new Vector3(0.5f, 0.06f, 0.4f), new Vector3(0.15f, 0.12f, 0.1f), new Color(0.5f, 0.2f, 0.15f));
+        for (int i = 0; i < kits; i++)
+            Piece(parent, pieces, new Vector3(0f, 0.15f + 0.3f * i, 0f), new Vector3(1.2f, 0.3f, 0.6f), Box);
+    }
+
+    static GameObject Piece(Transform parent, List<GameObject> pieces, Vector3 position, Vector3 scale, Color color)
+    {
+        GameObject piece = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        Object.DestroyImmediate(piece.GetComponent<Collider>());
+        piece.transform.SetParent(parent, false);
+        piece.transform.localPosition = position;
+        piece.transform.localScale = scale;
+        var block = new MaterialPropertyBlock();
+        block.SetColor("_BaseColor", color);
+        piece.GetComponent<MeshRenderer>().SetPropertyBlock(block);
+        pieces?.Add(piece);
+        return piece;
+    }
+}

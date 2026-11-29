@@ -208,6 +208,8 @@ public class WellsAndOuthouses : MonoBehaviour
             case PileKind.PoleBarnSiteSmall:
             case PileKind.PoleBarnSiteMedium:
             case PileKind.PoleBarnSiteLarge:
+            case PileKind.ChickenCoopSite:      // the Chicken Coop (L1a), from materials or from the kit
+            case PileKind.ChickenCoopKitSite:
                 return true;
             default:
                 return false;
@@ -249,6 +251,8 @@ public class WellsAndOuthouses : MonoBehaviour
             case PileKind.PoleBarnSiteSmall: return PileKind.PoleBarnSmall;   // the Pole Barn (B1a)
             case PileKind.PoleBarnSiteMedium: return PileKind.PoleBarnMedium;
             case PileKind.PoleBarnSiteLarge: return PileKind.PoleBarnLarge;
+            case PileKind.ChickenCoopSite:
+            case PileKind.ChickenCoopKitSite: return PileKind.ChickenCoop;   // L1a
             default: return PileKind.Well;
         }
     }
@@ -298,6 +302,8 @@ public class WellsAndOuthouses : MonoBehaviour
             case PileKind.PoleBarnSiteSmall:
             case PileKind.PoleBarnSiteMedium:
             case PileKind.PoleBarnSiteLarge: return WoodManager.BarnKit(WoodManager.BarnSizeOf(site));
+            case PileKind.ChickenCoopSite: return ChickenCoopCost();
+            case PileKind.ChickenCoopKitSite: return ChickenCoopKitCost();
             default: return WellCost();
         }
     }
@@ -347,6 +353,10 @@ public class WellsAndOuthouses : MonoBehaviour
             return new[] { new[] { TanningVatRules.LogsId, TanningVatRules.ClayId } }; // both, in any order, once the pit is dug
         if (site == PileKind.RaisedBedSite)
             return new[] { new[] { SawPitRules.LumberId } };
+        if (site == PileKind.ChickenCoopSite)
+            return new[] { new[] { ChickenRules.LumberId, ChickenRules.LogsId, ChickenRules.MeshId, ChickenRules.NailsId } }; // all four, in any order (L1a)
+        if (site == PileKind.ChickenCoopKitSite)
+            return new[] { new[] { ChickenRules.KitId } };
         if (WoodManager.IsBarnSite(site))
             return new[] { new[] { BarnRules.PostId }, new[] { BarnRules.TrussId }, new[] { BarnRules.SheetId } }; // the posts, then the trusses, then the sheets
         if (WoodManager.IsHoopSite(site))
@@ -535,6 +545,8 @@ public class WellsAndOuthouses : MonoBehaviour
             case PileKind.KitchenSite: return kitchenHearthBuildBlows;
             case PileKind.KitchenRoofSite: return kitchenRoofBuildBlows;
             case PileKind.CabinSite: return cabinBuildBlows;
+            case PileKind.ChickenCoopSite: return ChickenRules.BuildBlows;
+            case PileKind.ChickenCoopKitSite: return ChickenRules.KitBlows;   // the kit's panels screw together
             default: return wellBuildBlows;
         }
     }
@@ -591,6 +603,8 @@ public class WellsAndOuthouses : MonoBehaviour
             return SawmillRules.BuiltMessage;
         if (site == PileKind.TanningVatSite)
             return TanningVatRules.BuiltMessage;
+        if (site == PileKind.ChickenCoopSite || site == PileKind.ChickenCoopKitSite)
+            return ChickenRules.BuiltMessage;
         if (WoodManager.IsGlassSite(site))
             return $"{name} built - its {GlassHouseRules.Squares(WoodManager.GlassSizeOf(site))} beds are dug and ready, and its seedling benches take a tray of seed (E). E at the door opens the vents on sunny days.";
         if (WoodManager.IsHoopSite(site))
@@ -631,6 +645,15 @@ public class WellsAndOuthouses : MonoBehaviour
             site.contaminatedHours = 0f;
         }
         site.builtDay = Today;
+        // A Chicken Coop (L1a) starts with an empty feeder, waterer and nest (ChickenCoop keeps them on these fields).
+        if (site.kind == PileKind.ChickenCoop)
+        {
+            site.soilMoisture = 0f;
+            site.jobHours = 0f;
+            site.jobCount = 0;
+            site.chillDays = 0f;
+            site.cropDamage = 0f;
+        }
         // A Raised Bed's frame becomes a Garden Bed with the Raised flag, empty until the Shovel fills it (its dig) (GB2).
         if (was == PileKind.RaisedBedSite)
         {
@@ -755,6 +778,17 @@ public class WellsAndOuthouses : MonoBehaviour
     };
 
     // A Smokehouse (Food_Spoilage_and_Preservation.md 5): 10 Stone, 4 Clay, 12 Logs and 6 Lumber, about 190 kg, a staged site. SmokeRules has the numbers.
+    // A Chicken Coop (L1a): 10 Lumber, 4 Logs, 2 Wire Mesh and a Box of Nails, about 110 kg; or the kit, 2 boxes. ChickenRules has the numbers.
+    public static WoodStack[] ChickenCoopCost() => new[]
+    {
+        new WoodStack { itemId = ChickenRules.LumberId, count = ChickenRules.SiteLumber },
+        new WoodStack { itemId = ChickenRules.LogsId, count = ChickenRules.SiteLogs },
+        new WoodStack { itemId = ChickenRules.MeshId, count = ChickenRules.SiteMesh },
+        new WoodStack { itemId = ChickenRules.NailsId, count = ChickenRules.SiteNails },
+    };
+
+    public static WoodStack[] ChickenCoopKitCost() => new[] { new WoodStack { itemId = ChickenRules.KitId, count = ChickenRules.KitBoxes } };
+
     public static WoodStack[] SmokehouseCost() => new[]
     {
         new WoodStack { itemId = SmokeRules.StoneId, count = SmokeRules.SiteStone },
@@ -1031,6 +1065,9 @@ public class WellsAndOuthouses : MonoBehaviour
             case PileKind.SmithySite: return SmithyRules.ReachMetres;   // the shed's half-diagonal (3 m by 2.4 m), as the Workshop's
             case PileKind.Smokehouse:
             case PileKind.SmokehouseSite: return SmokeRules.RadiusMetres;
+            case PileKind.ChickenCoop:
+            case PileKind.ChickenCoopSite:
+            case PileKind.ChickenCoopKitSite: return 1.9f;   // the house and run's half-diagonal (2.4 m by 3.6 m)
             case PileKind.RootCellar:
             case PileKind.RootCellarSite: return RootCellarRules.ReachMetres;
             case PileKind.SawPit:

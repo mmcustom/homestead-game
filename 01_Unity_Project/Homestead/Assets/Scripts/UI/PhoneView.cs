@@ -626,6 +626,47 @@ public class PhoneView : MonoBehaviour
                 }
         }
         Fixed(Label(content, $"The crew comes {ElectricRules.LeadDays} days after booking and works {ElectricRules.WorkDays}; the balance and the cable (by the foot) are paid when it is done, and every building in reach is wired.", 15, new Color(1f, 1f, 1f, 0.7f), TextAnchor.UpperLeft, false).gameObject, 66f);
+
+        // Chickens (slice L1a): birds for each finished coop, delivered the next morning.
+        Section("Chickens");
+        LivestockManager stock = LivestockManager.Instance;
+        var coops = new List<WoodPileState>();
+        if (wood != null)
+            foreach (WoodPileState pile in wood.Piles)
+                if (pile.kind == PileKind.ChickenCoop)
+                    coops.Add(pile);
+        if (coops.Count == 0 || stock == null)
+            Fixed(Label(content, ChickenRules.NoCoop, 17, new Color(1f, 1f, 1f, 0.85f), TextAnchor.MiddleLeft, false).gameObject, 66f);
+        else
+            foreach (WoodPileState coop in coops)
+            {
+                int birds = stock.CountIn(coop.id), coming = stock.OnTheWay(coop.id);
+                Row(ChickenRules.CoopName, $"{birds} of {ChickenRules.Capacity} birds" + (coming > 0 ? $", {coming} on the way" : ""));
+                WoodPileState target = coop;
+                if (ChickenRules.Fits(birds, coming, ChickenRules.StarterHens + ChickenRules.StarterRoosters))
+                    Action($"Starter flock: 6 hens, 1 rooster  ({Money.Format(ChickenRules.StarterFlockCents)})", new Color(0.75f, 0.55f, 0.2f), () =>
+                    {
+                        stock.Order(target, ChickenRules.StarterHens, ChickenRules.StarterRoosters, ChickenRules.StarterFlockCents, out string message);
+                        Show("contractors");
+                        Toast(message);
+                    });
+                if (ChickenRules.Fits(birds, coming, 1))
+                {
+                    Action($"A hen  ({Money.Format(ChickenRules.HenCents)})", new Color(0.75f, 0.55f, 0.2f), () =>
+                    {
+                        stock.Order(target, 1, 0, ChickenRules.HenCents, out string message);
+                        Show("contractors");
+                        Toast(message);
+                    });
+                    Action($"A rooster  ({Money.Format(ChickenRules.RoosterCents)})", new Color(0.75f, 0.55f, 0.2f), () =>
+                    {
+                        stock.Order(target, 0, 1, ChickenRules.RoosterCents, out string message);
+                        Show("contractors");
+                        Toast(message);
+                    });
+                }
+            }
+        Fixed(Label(content, $"Birds are delivered to the coop the next morning at {ChickenRules.ArriveHour} a.m.", 15, new Color(1f, 1f, 1f, 0.7f), TextAnchor.UpperLeft, false).gameObject, 44f);
     }
 
     static string ElectricWords(CrewJob job)

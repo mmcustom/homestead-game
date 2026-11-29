@@ -303,6 +303,9 @@ public static class MarketCatalog
         Row(HearthRules.GrateId, MarketGroup.Stocked, HearthRules.GrateCents, MarketKind.Stocked),
         Row(HearthRules.PropaneHeaterId, MarketGroup.Stocked, HearthRules.PropaneHeaterCents, MarketKind.Stocked),
         Row(HearthRules.ElectricHeaterId, MarketGroup.Stocked, HearthRules.ElectricHeaterCents, MarketKind.Stocked),
+        // Chickens L1a (2026-11-29): the feed and the coop kit.
+        Row(ChickenRules.FeedId, MarketGroup.Stocked, ChickenRules.FeedCents, MarketKind.Stocked),
+        Row(ChickenRules.KitId, MarketGroup.Stocked, ChickenRules.KitBoxCents, MarketKind.Stocked),
         // Everything you need or can build (Mike, 2026-11-27; SupplyRules): the materials the store did not deal in, now bought and sold, and Iron Bars sold only.
         Homemade(SupplyRules.SticksId, MarketGroup.WoodStone, SupplyRules.SticksCents),
         Homemade(SupplyRules.BranchesId, MarketGroup.WoodStone, SupplyRules.BranchesCents),
