@@ -284,7 +284,7 @@ public static class FenceRules
     public static float EatSeconds(string speciesId) => speciesId == "deer" ? 20f : 15f;
 
     // How close to the bed's middle it stands to eat: a deer reaches in from the edge, a rabbit sits on the bed.
-    public static float EatReach(string speciesId) => speciesId == "deer" ? 1.0f : 0.4f;
+    public static float EatReach(string speciesId) => speciesId == "deer" ? 1.0f : speciesId == "fox" ? 1.6f : 0.4f; // a fox at a chicken coop digs in at the run's side (L1c)
 
     public static float Bite(string speciesId) => speciesId == "deer" ? DeerBite : RabbitBite;
 

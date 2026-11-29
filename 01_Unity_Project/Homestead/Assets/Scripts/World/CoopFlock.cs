@@ -172,7 +172,8 @@ public class CoopFlock : MonoBehaviour
 
     void Update()
     {
-        bool night = Night();
+        WoodPileState coop = LivestockManager.FindCoop(coopId);
+        bool night = Night() || coop != null && ChickenCoop.DoorShut(coop); // the pop door shut keeps them in (L1c)
         if (night != shutIn)
         {
             shutIn = night;

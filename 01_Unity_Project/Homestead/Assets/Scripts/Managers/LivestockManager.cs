@@ -221,6 +221,8 @@ public class LivestockManager : MonoBehaviour, ISaveable
         {
             if (coop.kind != PileKind.ChickenCoop)
                 continue;
+            if (ChickenCoop.HasAutoDoor(coop))
+                ChickenCoop.SetDoor(coop, ChickenRules.AutoShut(hourOfDay)); // the automatic door at dusk and dawn (L1c)
             List<BirdState> birds = BirdsIn(coop.id);
             if (birds.Count == 0)
                 continue;
@@ -252,6 +254,7 @@ public class LivestockManager : MonoBehaviour, ISaveable
             }
             ChickenCoop.AddEggs(coop, eggs);
             Brood(coop, birds, season, hourOfDay);
+            Predators(coop, birds, hourOfDay);
         }
         foreach (BirdState bird in dead)
         {
@@ -310,6 +313,88 @@ public class LivestockManager : MonoBehaviour, ISaveable
         }
     }
 
+    // Foxes and hawks (L1c). Tonight's fox is rolled at 9 p.m. and comes at its hour if the door is open: a real fox when the player is near and awake
+    // (WildlifeManager.SendRaider; Animal's raid calls ChickenCoop.FoxArrived and FoxAte), otherwise it is worked out here. Today's hawk is rolled at
+    // 7 a.m. and strikes at its hour over an open, un-netted run.
+    void Predators(WoodPileState coop, List<BirdState> birds, int hourOfDay)
+    {
+        int foxHour = coop.picksTaken - 1; // the hour tonight's fox comes, 22 to 28 (28 is 4 a.m.), or -1
+        if (hourOfDay == ChickenRules.FoxRollHour)
+        {
+            coop.picksTaken = UnityEngine.Random.value < ChickenRules.FoxChancePerNight
+                ? UnityEngine.Random.Range(ChickenRules.FoxEarliest, ChickenRules.FoxLatest + 1) + 1 : 0;
+        }
+        else if (foxHour >= 0 && hourOfDay == foxHour % 24)
+        {
+            coop.picksTaken = 0;
+            if (!ChickenCoop.DoorShut(coop) && birds.Count > 0)
+            {
+                bool sent = FoxSeen(coop) && WildlifeManager.Instance != null && WildlifeManager.Instance.SendRaider("fox", coop);
+                if (!sent)
+                    TakeBird(coop, true);
+            }
+        }
+
+        if (hourOfDay == ChickenRules.HawkRollHour)
+        {
+            bool rooster = birds.Exists(b => b.rooster && ChickenRules.IsGrown(b.ageDays));
+            float chance = ChickenRules.HawkChance(ChickenCoop.HasNetting(coop), false, rooster);
+            coop.digProgress = UnityEngine.Random.value < chance ? UnityEngine.Random.Range(ChickenRules.HawkEarliest, ChickenRules.HawkLatest + 1) : 0f;
+        }
+        else if (coop.digProgress > 0f && hourOfDay == (int)coop.digProgress)
+        {
+            coop.digProgress = 0f;
+            if (!ChickenCoop.DoorShut(coop) && !ChickenCoop.HasNetting(coop))
+                TakeBird(coop, false);
+        }
+    }
+
+    static bool FoxSeen(WoodPileState coop)
+    {
+        PlayerController player = WildlifeManager.Player != null ? WildlifeManager.Player : FindAnyObjectByType<PlayerController>();
+        if (player == null)
+            return false;
+        bool asleep = SleepManager.Instance != null && SleepManager.Instance.IsSleeping;
+        return FenceRules.Visible(Vector3.Distance(player.transform.position, coop.position), asleep);
+    }
+
+    // A fox or hawk takes a bird (the fox any bird it reaches; the hawk a chick or young bird, else a hen half the time). A sitting hen's eggs go with her.
+    public void TakeBird(WoodPileState coop, bool fox)
+    {
+        List<BirdState> birds = BirdsIn(coop.id);
+        BirdState taken = null;
+        if (fox)
+        {
+            List<BirdState> outside = birds.FindAll(b => b.clutch <= 0);
+            List<BirdState> pick = outside.Count > 0 ? outside : birds;
+            if (pick.Count > 0)
+                taken = pick[UnityEngine.Random.Range(0, pick.Count)];
+        }
+        else
+        {
+            List<BirdState> small = birds.FindAll(b => !ChickenRules.IsGrown(b.ageDays));
+            List<BirdState> hens = birds.FindAll(b => !b.rooster && b.clutch <= 0 && ChickenRules.IsGrown(b.ageDays));
+            if (small.Count > 0)
+                taken = small[UnityEngine.Random.Range(0, small.Count)];
+            else if (hens.Count > 0 && UnityEngine.Random.value < ChickenRules.HenTakenByHawk)
+                taken = hens[UnityEngine.Random.Range(0, hens.Count)];
+        }
+        if (taken == null)
+            return;
+        state.birds.Remove(taken);
+        state.lost++;
+        string name = ChickenRules.BirdName(taken.rooster, taken.ageDays).ToLowerInvariant();
+        string said = fox ? ChickenRules.FoxTook(name) : ChickenRules.HawkTook(name);
+        ToolStatus.Banner(said, 10f, fox ? "fox" : "hawk");
+        if (JournalManager.Instance != null)
+        {
+            JournalManager.Instance.AddNote(fox ? "A fox at the coop" : "A hawk over the run", said);
+            JournalManager.Instance.NoteHappening(KnowHowRules.Happening.FlockGuarded);
+        }
+        RedrawCoop(coop.id);
+        Changed?.Invoke();
+    }
+
     void AddBird(int coopId, bool rooster, bool hatched = false)
     {
         state.birds.Add(new BirdState
@@ -333,7 +418,7 @@ public class LivestockManager : MonoBehaviour, ISaveable
         ToolStatus.Banner("The chickens you ordered had no coop to go to; the store refunded you.", 8f, "chickens");
     }
 
-    static WoodPileState FindCoop(int id)
+    public static WoodPileState FindCoop(int id)
     {
         if (WoodManager.Instance == null)
             return null;

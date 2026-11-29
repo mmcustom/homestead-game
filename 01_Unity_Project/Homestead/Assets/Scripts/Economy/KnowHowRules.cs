@@ -50,7 +50,8 @@ public static class KnowHowRules
     public const string Powered = "powered_upgrades"; // slice E2 (2026-11-28): Claude's draft text, for Mike to change as he likes
     public const string Hearth = "cabin_heat"; // slice H1 (2026-11-28): Claude's draft text, for Mike to change as he likes
     public const string Chickens = "keeping_chickens";
-    public const string Chicks = "broody_hens"; // slice L1b (2026-11-29): Claude's draft text, for Mike to change as he likes // slice L1a (2026-11-29): Claude's draft text, for Mike to change as he likes
+    public const string Chicks = "broody_hens";
+    public const string Predators = "guarding_flock"; // slice L1c (2026-11-29): Claude's draft text, for Mike to change as he likes // slice L1b (2026-11-29): Claude's draft text, for Mike to change as he likes // slice L1a (2026-11-29): Claude's draft text, for Mike to change as he likes
     public const string DrilledWell = "drilled_well"; // slice P2 (2026-11-27): Claude's draft text, for Mike to change as he likes
     public const string Phone = "phone"; // slice P1 (2026-11-27): Claude's draft text, for Mike to change as he likes
     public const string Barn = "pole_barn"; // slice B1a (2026-11-27): Claude's draft text, for Mike to change as he likes
@@ -115,6 +116,7 @@ public static class KnowHowRules
         new Entry(Hearth, "Keeping the Cabin Warm", "The Small Cabin's hearth can be upgraded, and so can a Campfire. Each piece comes from the Trading Post, and the iron ones (the Fire Back, Cooking Crane and Fire Grate) can also be forged at a Smithy. Put the fire out, carry the piece and press R at the fire to fit it. R with the Hammer takes the last one out again, whole.\n\nA Wood Stove replaces the cabin's open hearth. It burns half the wood for the same warmth, so a full load lasts the night, and a Pot or Kettle sits on its top with no tripod. You still feed it and light it. On the open hearth, a Fire Back throws more warmth into the room, a Damper & Fire Screen slows the burn at night so the fire lasts till morning, and a Cooking Crane hangs a pot over the fire. The crane fits a Campfire too, and a Campfire also takes the Stone Fire Ring & Grate (the grate and 6 Stone), which burns a little longer.\n\nFor warmth with no fire to tend, build a Cabin Propane Heater or a Cabin Electric Heater in the cabin's heater spot on the left wall. E switches it on and R sets the warmth (16, 19 or 22 C). It holds the cabin there, awake or asleep, as far as it can lift it above the weather. The propane one burns 20 lb tanks (R loads them); the electric one needs the cabin wired to the Power Shed."),
         new Entry(Chickens, "Keeping Chickens", "Chickens live in a Chicken Coop: a henhouse with nest boxes and roosts, and a fenced run in front. Build it from the Build tab (Farming and Livestock), from materials (10 Lumber, 4 Logs, 2 Wire Mesh and a Box of Nails) or from 2 Chicken Coop Kit boxes bought at the Trading Post, which go up much faster. It holds 12 birds.\n\nOrder birds on the phone (Contractors) or from the coop screen (E at the coop): a starter flock of 6 hens and a rooster for $200, or a hen or rooster on its own. They are delivered to the coop the next morning. By day they wander the run; at night they roost inside.\n\nEvery bird eats and drinks every hour, even while you are away or asleep. Carry a bag of Chicken Feed (Trading Post) or water and press R at the coop to fill the feeder and waterer. A bag lasts a starter flock about four weeks; the waterer about ten days.\n\nHens lay most in spring and summer and least in winter. Collect the eggs from the coop screen, then cook them at a fire or sell them. With no feed or water the hens stop laying within a day; after three days they sicken, and a sick bird left unfed will die. Fed again, they mend. Sell a bird you no longer want from the coop screen."),
         new Entry(Chicks, "Broody Hens and Chicks", "In spring and summer a hen may go broody: she gathers up to 10 eggs from the nest and sits on them, laying nothing herself. It only happens with a grown rooster in the coop, at least 6 eggs left in the nest, room in the coop for chicks, and no other hen already sitting. A sitting hen stays in the henhouse; the coop screen shows how many days she has sat.\n\nAfter 21 days most of her eggs hatch, about half pullets and half cockerels. Chicks count toward the coop's 12 birds, so a full coop has no broody hens, and the coop keeps room for the chicks to come. If you'd rather have the eggs, choose her on the coop screen and take her eggs back; that breaks her and the eggs go to the nest.\n\nChicks need no feed of their own for their first six weeks: their mother keeps them. They grow fast: in about two months they are laying pullets and grown cockerels. Collect eggs often if you don't want chicks, and keep a rooster if you do."),
+        new Entry(Predators, "Guarding the Flock", "Foxes hunt at night. With the coop's pop door left open, a fox will now and then get in and take a bird. Shut the door at dusk: press R at the coop with nothing to pour, or use the door button on the coop screen, and open it again in the morning so the birds can get out to the run. An Automatic Coop Door from the Trading Post, fitted with R, shuts at 8 p.m. and opens at 6 a.m. for you.\n\nIf you are near the coop and awake when a fox comes, you may see it slink up to the run. Walk toward it and it runs off; shoot it and it dresses to a little meat and two Small Furs. If you miss it, a banner and a Journal note tell you what was lost.\n\nHawks hunt by day and take chicks and young birds from an open run, and sometimes a hen. A grown rooster calls the alarm and halves the danger. Run Netting from the Trading Post, fitted with R, roofs the run and keeps hawks out for good."),
     };
 
     public static bool TryGet(string id, out Entry entry)
@@ -134,7 +136,7 @@ public static class KnowHowRules
     // --- Triggers ---
 
     // Things that happen in the world, besides an item entering the pack.
-    public enum Happening { PotHung, HopperSitePlaced, PitSitePlaced, BloomerySitePlaced, SmithySitePlaced, Punched, SmokehouseSitePlaced, RootCellarSitePlaced, SawPitSitePlaced, HideFramePlaced, TanningVatPlaced, SawmillSitePlaced, GardenBedPlaced, RaisedBedPlaced, FencePlaced, ColdFramePlaced, HoopSitePlaced, GlassSitePlaced, HeatPlaced, WateringPlaced, VentOpenerPlaced, DeliveryPadPlaced, BarnPlaced, DrilledWellPlaced, PowerShedPlaced, PoweredPlaced, CordlessPlaced, ElectricianHired, HearthUpgraded, ChickensKept, ChicksHatched }
+    public enum Happening { PotHung, HopperSitePlaced, PitSitePlaced, BloomerySitePlaced, SmithySitePlaced, Punched, SmokehouseSitePlaced, RootCellarSitePlaced, SawPitSitePlaced, HideFramePlaced, TanningVatPlaced, SawmillSitePlaced, GardenBedPlaced, RaisedBedPlaced, FencePlaced, ColdFramePlaced, HoopSitePlaced, GlassSitePlaced, HeatPlaced, WateringPlaced, VentOpenerPlaced, DeliveryPadPlaced, BarnPlaced, DrilledWellPlaced, PowerShedPlaced, PoweredPlaced, CordlessPlaced, ElectricianHired, HearthUpgraded, ChickensKept, ChicksHatched, FlockGuarded }
 
     // Entries a first-held item unlocks (none for most items). Ash opens both "Ash" and "From Ash to Potash".
     public static string[] ForItem(string itemId)
@@ -209,6 +211,8 @@ public static class KnowHowRules
             case ChickenRules.FeedId:
             case ChickenRules.KitId:
             case ChickenRules.EggsId: return new[] { Chickens }; // slice L1a
+            case ChickenRules.AutoDoorId:
+            case ChickenRules.NettingId: return new[] { Predators }; // slice L1c
             default:
                 // The first crop harvested (anything the garden grows, but not the bought seed potatoes) opens seed saving.
                 if (itemId != GardenRules.PotatoesId && Array.IndexOf(GardenRules.ProduceIds, itemId) >= 0)
@@ -252,6 +256,7 @@ public static class KnowHowRules
             case Happening.HearthUpgraded: return new[] { Hearth };
             case Happening.ChickensKept: return new[] { Chickens };
             case Happening.ChicksHatched: return new[] { Chicks };
+            case Happening.FlockGuarded: return new[] { Predators };
             default: return Array.Empty<string>();
         }
     }
@@ -400,6 +405,8 @@ public static class KnowHowRules
             case ChickenRules.KitId: return "Two boxes build a Chicken Coop (Kit) Site, fast with the Hammer.";
             case ChickenRules.EggsId: return "Cook at a fire, or sell. Keeps about 3 weeks, longer in a cellar.";
             case ChickenRules.CookedEggsId: return "Eat them soon: cooked eggs keep about 3 days.";
+            case ChickenRules.AutoDoorId: return "Fit it at a Chicken Coop with R: shuts at dusk, opens at dawn.";
+            case ChickenRules.NettingId: return "Fit it over a Chicken Coop's run with R: keeps hawks out.";
             case PoweredRules.SinkId: return "Builds an Outdoor Sink on open ground. Pipe it from a pumped well.";
             // The garden and the greenhouses (2026-11-27).
             case GardenRules.HoeId: return "E plants a dug bed (R picks the seed); R saves a growing square for seed.";

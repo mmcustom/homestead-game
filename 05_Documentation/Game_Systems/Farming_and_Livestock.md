@@ -188,3 +188,54 @@ What one bird gives:
 - **Imported:** only the chick files from Animal pack deluxe v2, into `Assets/ThirdParty/Animal pack deluxe v2/` (materials converted to HDRP).
 - **New items:** none this slice; nothing new is sold.
 
+# L1c as built (2026-11-29): the coop door, foxes and hawks
+
+## Mike's answers
+- **The door:** shut by hand, plus an Automatic Coop Door to buy.
+- **Predators:** a fox at night and a hawk by day, and a grown rooster helps.
+- **Seeing them:** the fox is sometimes seen and you can scare it off, and you can also hunt it.
+- **How often:** now and then.
+
+## The pop door
+- **R at the coop:** fits a carried Automatic Coop Door or Run Netting first, then fills the feeder or waterer. With nothing to fit or pour, it shuts or opens the pop door.
+- **The coop screen:** has its own Shut/Open the Door button. It now has eight action buttons, 64 px high.
+- **Where it shows:**
+  - The header and the coop screen say "Door open" or "Door shut", plus "(auto)" and "netted run".
+  - A shut door is drawn over the pop door.
+  - With the door shut, the birds stay in the house and aren't drawn, by day too.
+- **Automatic Coop Door** (`coop_auto_door`, $90, 2.5 kg): fitted with R, it shuts the door at 8 p.m. and opens it at 6 a.m. It's drawn as a small motor box with a solar panel above the door.
+- **Run Netting** (`run_netting`, $35, 3 kg): fitted with R, it roofs the run (drawn as a dark grid at the top of the run) and stops hawks.
+- **Saved on the coop's pile:**
+  - `cropFlags` bits: 1 door shut, 2 auto door, 4 netting.
+  - `picksTaken`: tonight's fox hour plus 1.
+  - `digProgress`: today's hawk hour.
+  - All of these reset when the coop is built.
+
+## Foxes
+- **The nightly roll:** at 9 p.m. each coop has a 1 in 4 chance of a fox that night, coming at some hour from 10 p.m. to 4 a.m.
+- **If the door is shut** when it comes, nothing happens.
+- **If the door is open and you're within 90 m and awake** (the garden raiders' rule), a real fox is sent: `WildlifeManager.SendRaider("fox", coop)`.
+  - It appears 35 to 60 m away, out of sight, and walks to the run. When it reaches it, a banner says "A fox is at the chicken coop!"
+  - It stays 15 seconds, then takes a bird if the door is still open. It gives up if you've shut the door.
+  - Come near and it hears you and runs.
+  - Shot (Small game: any hit kills), it dresses to 1 Small Game Meat and 2 Small Furs.
+- **Otherwise** it's worked out on the spot: it takes a bird, preferring one that isn't sitting on eggs.
+- **Every loss:** a banner, a Journal note, and the `lost` count.
+- **The fox itself:**
+  - Its prefab is `Resources/Wildlife/Fox`, made from the Rabbit with species `fox`. `WildlifeManager` adds it at start-up, so no scene changed.
+  - Its art is `Resources/Art/animal_fox`: the Animal pack's wolf at 0.6 scale, tinted orange, lying on its side for the dead pose.
+  - `Animal` now plays an art's Animator states (walk, run, eat, idle) when the art has one.
+
+## Hawks
+- **The daily roll:** at 7 a.m., over an open, un-netted run, a 1 in 7 chance of a hawk that day, coming at some hour from 9 a.m. to 4 p.m. A grown rooster halves the chance.
+- **At its hour:** if the door is still open and there's no netting, it takes a chick or young bird if there's one. Otherwise there's an even chance it takes a hen (or misses).
+
+## Know-how and tips
+- **Entry 45, "Guarding the Flock":** unlocks on fitting or first holding the door or netting, or on losing a bird to a fox or hawk.
+- **Tips** for both new items.
+- **Ledger:** both new items go under building materials.
+
+## Art
+- **item_coop_auto_door and item_run_netting:** small Blender items, with icons.
+- **The fox:** a stand-in made from the wolf model. A real fox model is still needed.
+
