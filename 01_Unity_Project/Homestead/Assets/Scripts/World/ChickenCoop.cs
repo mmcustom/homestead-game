@@ -40,6 +40,51 @@ public static class ChickenCoop
         coop.jobCount = Mathf.Min(ChickenRules.NestCap, coop.jobCount + whole);
     }
 
+    // --- The door and fittings (L1c) ---
+
+    public static bool DoorShut(WoodPileState coop) => ChickenRules.Flag(coop.cropFlags, ChickenRules.DoorShutFlag);
+    public static bool HasAutoDoor(WoodPileState coop) => ChickenRules.Flag(coop.cropFlags, ChickenRules.AutoDoorFlag);
+    public static bool HasNetting(WoodPileState coop) => ChickenRules.Flag(coop.cropFlags, ChickenRules.NettingFlag);
+
+    public static void SetDoor(WoodPileState coop, bool shut, bool redraw = true)
+    {
+        if (DoorShut(coop) == shut)
+            return;
+        coop.cropFlags = ChickenRules.With(coop.cropFlags, ChickenRules.DoorShutFlag, shut);
+        if (redraw && WoodManager.Instance != null)
+            WoodManager.Instance.NotifyChanged(coop);
+    }
+
+    // The coop screen's door button, and R with nothing to pour.
+    public static string ToggleDoor(WoodPileState coop)
+    {
+        if (coop == null)
+            return null;
+        SetDoor(coop, !DoorShut(coop));
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.Play(SoundCue.UiClick);
+        return DoorShut(coop) ? "Shut the pop door: the birds are shut in." : "Opened the pop door: the birds can go out to the run.";
+    }
+
+    // A fox sent to the coop (WildlifeManager.SendRaider) has reached it (Animal's raid): the player is told, in time to chase it off.
+    public static void FoxArrived(WoodPileState coop)
+    {
+        if (!DoorShut(coop))
+            ToolStatus.Banner(ChickenRules.FoxAtCoop, 8f, "fox");
+    }
+
+    // ... and has stayed long enough: with the door still open it takes a bird.
+    public static void FoxAte(WoodPileState coop)
+    {
+        if (DoorShut(coop))
+        {
+            ToolStatus.Banner(ChickenRules.FoxGaveUp, 6f, "fox");
+            return;
+        }
+        if (LivestockManager.Instance != null)
+            LivestockManager.Instance.TakeBird(coop, true);
+    }
+
     static int Birds(WoodPileState coop) => LivestockManager.Instance != null ? LivestockManager.Instance.CountIn(coop.id) : 0;
 
     static int Hens(WoodPileState coop)
@@ -68,7 +113,7 @@ public static class ChickenCoop
     // --- Prompts and keys (PlacedStructure hands them here) ---
 
     public static string Header(WoodPileState s) =>
-        ChickenRules.Header(Birds(s), Hens(s), FeedKg(s), Mathf.FloorToInt(WaterL(s)), Eggs(s), s.cropDamage, Sitting(s));
+        ChickenRules.Header(Birds(s), Hens(s), FeedKg(s), Mathf.FloorToInt(WaterL(s)), Eggs(s), s.cropDamage, Sitting(s), ChickenRules.DoorWords(DoorShut(s), HasAutoDoor(s)));
 
     public static string Prompt(WoodPileState s) => ChickenRules.Prompt;
 
@@ -76,7 +121,8 @@ public static class ChickenCoop
     {
         if (WoodManager.HammerEquipped)
             return HasBirds(s) ? ChickenRules.BirdsFirst : "Dismantle the coop  (half its materials back)";
-        return ChickenRules.SecondaryPrompt(Carried(ChickenRules.FeedId), FeedKg(s), WaterCarried(), Mathf.FloorToInt(WaterL(s)));
+        return ChickenRules.SecondaryPrompt(Carried(ChickenRules.FeedId), FeedKg(s), WaterCarried(), Mathf.FloorToInt(WaterL(s)),
+            Carried(ChickenRules.AutoDoorId) > 0, HasAutoDoor(s), Carried(ChickenRules.NettingId) > 0, HasNetting(s), DoorShut(s));
     }
 
     // E: the coop screen.
@@ -94,6 +140,33 @@ public static class ChickenCoop
     {
         if (s == null || Inventory == null || WoodManager.Instance == null)
             return null;
+        // The fittings first (L1c).
+        if (Carried(ChickenRules.AutoDoorId) > 0 && !HasAutoDoor(s))
+        {
+            Inventory.RemoveFromPlayer(ChickenRules.AutoDoorId, 1);
+            s.cropFlags = ChickenRules.With(s.cropFlags, ChickenRules.AutoDoorFlag, true);
+            if (JournalManager.Instance != null)
+                JournalManager.Instance.NoteHappening(KnowHowRules.Happening.FlockGuarded);
+            WoodManager.Instance.NotifyChanged(s);
+            return ChickenRules.AutoDoorFitted;
+        }
+        if (Carried(ChickenRules.NettingId) > 0 && !HasNetting(s))
+        {
+            Inventory.RemoveFromPlayer(ChickenRules.NettingId, 1);
+            s.cropFlags = ChickenRules.With(s.cropFlags, ChickenRules.NettingFlag, true);
+            if (JournalManager.Instance != null)
+                JournalManager.Instance.NoteHappening(KnowHowRules.Happening.FlockGuarded);
+            WoodManager.Instance.NotifyChanged(s);
+            return ChickenRules.NettingFitted;
+        }
+        return FillFeeder(s) ?? FillWaterer(s) ?? ToggleDoor(s); // nothing to fit or pour: R shuts or opens the pop door (L1c)
+    }
+
+    // A carried bag of feed into the feeder, if a whole bag fits (null when it can't).
+    public static string FillFeeder(WoodPileState s)
+    {
+        if (s == null || Inventory == null || WoodManager.Instance == null)
+            return null;
         if (Carried(ChickenRules.FeedId) > 0 && FeedKg(s) + ChickenRules.FeedBagKg <= ChickenRules.FeederCapKg + 0.01f)
         {
             if (AudioManager.Instance != null)
@@ -105,6 +178,14 @@ public static class ChickenCoop
             WoodManager.Instance.NotifyChanged(s);
             return $"Filled the feeder  ({FeedKg(s):0.0} kg)";
         }
+        return null;
+    }
+
+    // Carried water, worst first, into the waterer (null when it can't).
+    public static string FillWaterer(WoodPileState s)
+    {
+        if (s == null || Inventory == null || WoodManager.Instance == null)
+            return null;
         int room = ChickenRules.WatererCapL - Mathf.CeilToInt(WaterL(s) - 0.001f);
         if (WaterCarried() > 0 && room > 0)
         {
@@ -126,7 +207,7 @@ public static class ChickenCoop
             WoodManager.Instance.NotifyChanged(s);
             return $"Poured {poured} L into the waterer  ({Mathf.FloorToInt(WaterL(s))}/{ChickenRules.WatererCapL} L)";
         }
-        return ChickenRules.SecondaryPrompt(Carried(ChickenRules.FeedId), FeedKg(s), WaterCarried(), Mathf.FloorToInt(WaterL(s)));
+        return null;
     }
 
     // The coop screen's Collect Eggs: every egg in the nest into the pack (what doesn't fit stays).
@@ -221,6 +302,26 @@ public static class ChickenCoop
         Piece(parent, pieces, new Vector3(-0.3f, 0.18f, RunZ - 0.7f), new Vector3(0.26f, 0.36f, 0.26f), new Color(0.82f, 0.82f, 0.8f));
         if (WaterL(state) > 0.5f)
             Piece(parent, pieces, new Vector3(-0.3f, 0.025f, RunZ - 0.7f), new Vector3(0.38f, 0.03f, 0.38f), new Color(0.25f, 0.4f, 0.55f));
+
+        // The pop door shut, the automatic door's motor box, and the netting over the run (L1c).
+        float doorZ = -depth / 2f + ChickenRules.HouseDepth;
+        if (DoorShut(state))
+            Piece(parent, pieces, new Vector3(0.45f, 0.63f, doorZ + 0.015f), new Vector3(0.38f, 0.44f, 0.03f), new Color(0.34f, 0.24f, 0.15f));
+        if (HasAutoDoor(state))
+        {
+            Piece(parent, pieces, new Vector3(0.45f, 1.0f, doorZ + 0.06f), new Vector3(0.18f, 0.12f, 0.08f), new Color(0.2f, 0.22f, 0.24f));
+            Piece(parent, pieces, new Vector3(0.45f, 1.07f, doorZ + 0.07f), new Vector3(0.14f, 0.01f, 0.08f), new Color(0.12f, 0.14f, 0.3f)); // the little solar panel
+        }
+        if (HasNetting(state))
+        {
+            float rz0 = doorZ, rz1 = depth / 2f, rw = ChickenRules.RunWidth / 2f;
+            for (int i = 1; i < 12; i++)
+            {
+                float t = i / 12f;
+                Piece(parent, pieces, new Vector3(-rw + t * rw * 2f, 1.21f, (rz0 + rz1) / 2f), new Vector3(0.006f, 0.006f, rz1 - rz0), new Color(0.15f, 0.15f, 0.15f));
+                Piece(parent, pieces, new Vector3(0f, 1.21f, rz0 + t * (rz1 - rz0)), new Vector3(rw * 2f, 0.006f, 0.006f), new Color(0.15f, 0.15f, 0.15f));
+            }
+        }
 
         // The birds.
         var flock = new GameObject("Flock");

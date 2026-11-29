@@ -63,6 +63,7 @@ public class WildlifeManager : MonoBehaviour
         Instance = this;
         DontDestroyOnLoad(gameObject);
         SceneManager.sceneLoaded += OnSceneLoaded;
+        AddFox();
     }
 
     void OnDestroy()
@@ -78,6 +79,21 @@ public class WildlifeManager : MonoBehaviour
         animals.Clear();
         treeGrid = null;
         Player = null;
+    }
+
+    // The fox (L1c) comes only to raid a chicken coop: it has no Target of its own. Its prefab is Resources/Wildlife/Fox (an Animal, Small game), so no scene
+    // needs changing; shot, it dresses to a little meat and two Small Furs.
+    public const string FoxPrefabPath = "Wildlife/Fox";
+
+    void AddFox()
+    {
+        if (Array.Exists(species, s => s.speciesId == "fox"))
+            return;
+        var fox = new Yield { speciesId = "fox", displayName = "Fox", meatItem = "small_game_meat", meat = 1, extraItem = "small_furs", extraCount = 2 };
+        GameObject prefab = Resources.Load<GameObject>(FoxPrefabPath);
+        fox.prefab = prefab != null ? prefab.GetComponent<Animal>() : null;
+        Array.Resize(ref species, species.Length + 1);
+        species[species.Length - 1] = fox;
     }
 
     public Yield YieldFor(string speciesId) => Array.Find(species, s => s.speciesId == speciesId);

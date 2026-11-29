@@ -198,6 +198,7 @@ public class Animal : MonoBehaviour
                 Sense();
         }
 
+        Animate();
         switch (state)
         {
             case State.Idle:
@@ -288,7 +289,10 @@ public class Animal : MonoBehaviour
             if (Flat(transform.position - bed).magnitude <= FenceRules.EatReach(speciesId))
             {
                 eatUntil = Time.time + FenceRules.EatSeconds(speciesId);
-                GardenBeds.RaiderArrived(raidBed, DisplayName);
+                if (ChickenCoop.IsKind(raidBed.kind))
+                    ChickenCoop.FoxArrived(raidBed); // a fox at the chicken coop (L1c)
+                else
+                    GardenBeds.RaiderArrived(raidBed, DisplayName);
             }
             else if (Time.time >= stateUntil)
             {
@@ -298,7 +302,10 @@ public class Animal : MonoBehaviour
         }
         if (Time.time >= eatUntil)
         {
-            GardenBeds.RaiderAte(raidBed, speciesId, raidCrop, DisplayName);
+            if (ChickenCoop.IsKind(raidBed.kind))
+                ChickenCoop.FoxAte(raidBed); // it takes a bird if the door is still open (L1c)
+            else
+                GardenBeds.RaiderAte(raidBed, speciesId, raidCrop, DisplayName);
             EndRaid();
         }
     }
@@ -342,6 +349,43 @@ public class Animal : MonoBehaviour
         fleeFrom = from;
         state = State.Stunned;
         stateUntil = Time.time + Mathf.Max(0f, seconds);
+    }
+
+    // --- Animation (L1c) ---
+    // Art with an Animator (the fox, from the Animal pack deluxe) plays the state that fits: walk, run, eat at a raid, or idle. Art without one is unchanged.
+    Animator animator;
+    bool animatorLooked;
+    string playing;
+
+    void Animate()
+    {
+        if (!animatorLooked)
+        {
+            animatorLooked = true;
+            animator = artAlive != null ? artAlive.GetComponentInChildren<Animator>() : null;
+        }
+        if (animator == null || !animator.isActiveAndEnabled)
+            return;
+        string want;
+        switch (state)
+        {
+            case State.Walk: want = "walk"; break;
+            case State.Flee: want = "run"; break;
+            case State.Raid: want = eatUntil > 0f ? "eat" : "walk"; break;
+            default: want = "idle"; break;
+        }
+        if (want == playing)
+            return;
+        playing = want;
+        foreach (string name in new[] { want, want + " A" })
+        {
+            int hash = Animator.StringToHash(name);
+            if (animator.HasState(0, hash))
+            {
+                animator.CrossFade(hash, 0.2f);
+                return;
+            }
+        }
     }
 
     // --- Movement ---

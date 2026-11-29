@@ -520,3 +520,13 @@ In spring and summer a hen may go broody: she gathers up to 10 eggs from the nes
 After 21 days most of her eggs hatch, about half pullets and half cockerels. Chicks count toward the coop's 12 birds, so a full coop has no broody hens, and the coop keeps room for the chicks to come. If you'd rather have the eggs, choose her on the coop screen and take her eggs back; that breaks her and the eggs go to the nest.
 
 Chicks need no feed of their own for their first six weeks: their mother keeps them. They grow fast: in about two months they are laying pullets and grown cockerels. Collect eggs often if you don't want chicks, and keep a rooster if you do.
+
+## 45. Guarding the Flock
+
+Trigger: an Automatic Coop Door or Run Netting first held or fitted, or a bird lost to a fox or hawk.
+
+Foxes hunt at night. With the coop's pop door left open, a fox will now and then get in and take a bird. Shut the door at dusk: press R at the coop with nothing to pour, or use the door button on the coop screen, and open it again in the morning so the birds can get out to the run. An Automatic Coop Door from the Trading Post, fitted with R, shuts at 8 p.m. and opens at 6 a.m. for you.
+
+If you are near the coop and awake when a fox comes, you may see it slink up to the run. Walk toward it and it runs off; shoot it and it dresses to a little meat and two Small Furs. If you miss it, a banner and a Journal note tell you what was lost.
+
+Hawks hunt by day and take chicks and young birds from an open run, and sometimes a hen. A grown rooster calls the alarm and halves the danger. Run Netting from the Trading Post, fitted with R, roofs the run and keeps hawks out for good.

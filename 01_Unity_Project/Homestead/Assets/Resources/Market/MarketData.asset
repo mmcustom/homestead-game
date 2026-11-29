@@ -1287,6 +1287,20 @@ MonoBehaviour:
     kind: 0
     seasonalBuy: 0
     sellCents: 0
+  - itemId: coop_auto_door
+    group: 7
+    pool: coop_auto_door
+    baseCents: 9000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: run_netting
+    group: 7
+    pool: run_netting
+    baseCents: 3500
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
   - itemId: sticks
     group: 0
     pool: sticks

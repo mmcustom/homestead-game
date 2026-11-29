@@ -653,6 +653,9 @@ public class WellsAndOuthouses : MonoBehaviour
             site.jobCount = 0;
             site.chillDays = 0f;
             site.cropDamage = 0f;
+            site.cropFlags = 0;     // the door open, no fittings (L1c)
+            site.picksTaken = 0;    // no fox tonight
+            site.digProgress = 0f;  // no hawk today
         }
         // A Raised Bed's frame becomes a Garden Bed with the Raised flag, empty until the Shovel fills it (its dig) (GB2).
         if (was == PileKind.RaisedBedSite)

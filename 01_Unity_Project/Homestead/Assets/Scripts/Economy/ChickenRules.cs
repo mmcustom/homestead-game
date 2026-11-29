@@ -170,6 +170,45 @@ public static class ChickenRules
     public static string Hatch(int chicks) => chicks == 1 ? "A chick has hatched in the coop!" : $"{chicks} chicks have hatched in the coop!";
     public static string BrokeBrood(int eggs) => $"You took her {eggs} eggs back to the nest; she's off the nest.";
 
+    // --- The door, foxes and hawks (slice L1c, Mike 2026-11-29: a manual pop door plus an Automatic Coop Door to buy; a fox at night through an open door,
+    //     a hawk by day over an open run unless Run Netting is fitted, a grown rooster halving the hawk's chances; the fox is sometimes seen at the coop,
+    //     runs when you come near, and can be shot for its fur; "now and then": a fox about 1 night in 4, a hawk about once a week) ---
+    //   Saved on the coop's pile as cropFlags bits: DoorShut, AutoDoor, Netting; picksTaken holds the hour a fox will come tonight, plus 1 (0: none).
+
+    public const string AutoDoorId = "coop_auto_door";
+    public const string NettingId = "run_netting";
+    public const long AutoDoorCents = 9000;     // $90, a battery and solar unit that shuts at dusk and opens at dawn
+    public const long NettingCents = 3500;      // $35, a roll of netting to roof the run
+
+    public const int DoorShutFlag = 1, AutoDoorFlag = 2, NettingFlag = 4;
+    public const int AutoShutHour = 20, AutoOpenHour = 6;
+
+    public const float FoxChancePerNight = 0.25f;
+    public const int FoxRollHour = 21;          // tonight's fox is decided at 9 p.m.: it comes between 10 p.m. and 4 a.m.
+    public const int FoxEarliest = 22, FoxLatest = 28;
+    public const float HawkChancePerDay = 1f / 7f;
+    public const int HawkRollHour = 7;          // today's hawk is decided at 7 a.m.: it comes between 9 a.m. and 4 p.m.
+    public const int HawkEarliest = 9, HawkLatest = 16;
+    public const float HenTakenByHawk = 0.5f;   // with no chick or young bird out, the hawk takes a grown hen half the time and misses otherwise
+
+    public static bool Flag(int flags, int flag) => (flags & flag) != 0;
+    public static int With(int flags, int flag, bool on) => on ? flags | flag : flags & ~flag;
+
+    // Whether the automatic door has the door shut at this hour (pure).
+    public static bool AutoShut(int hourOfDay) => hourOfDay >= AutoShutHour || hourOfDay < AutoOpenHour;
+
+    // The hawk's chance today: none over netting or with the birds shut in; a grown rooster calls the alarm and halves it.
+    public static float HawkChance(bool netting, bool doorShut, bool grownRooster) =>
+        netting || doorShut ? 0f : HawkChancePerDay * (grownRooster ? 0.5f : 1f);
+
+    public static string DoorWords(bool shut, bool auto) => (shut ? "Door shut" : "Door open") + (auto ? " (auto)" : "");
+    public const string FoxAtCoop = "A fox is at the chicken coop! Go and chase it off.";
+    public static string FoxTook(string bird) => $"A fox got into the coop in the night and took a {bird}. Shut the pop door at dusk.";
+    public static string HawkTook(string bird) => $"A hawk took a {bird} from the run. Run Netting keeps hawks out.";
+    public const string FoxGaveUp = "The fox found the coop door shut and gave up.";
+    public const string AutoDoorFitted = "Fitted the Automatic Coop Door: it shuts at 8 p.m. and opens at 6 a.m.";
+    public const string NettingFitted = "Fitted the Run Netting over the run: hawks can't reach the birds now.";
+
     // --- Words ---
 
     public const string CoopName = "Chicken Coop";
@@ -180,12 +219,27 @@ public static class ChickenRules
     public const string BirdsFirst = "Sell the birds first: the coop isn't empty.";
     public const string Thanks = "You thank the bird for its life.";   // the quiet line kept for the processing chain (L1d)
 
-    public static string Header(int birds, int hens, float feedKg, int waterL, int eggs, float neglectHours, int sitting = 0) =>
+    public static string Header(int birds, int hens, float feedKg, int waterL, int eggs, float neglectHours, int sitting = 0, string door = null) =>
         $"{CoopName}: {birds}/{Capacity} birds ({hens} hens)  Feed {feedKg:0.0} kg  Water {waterL}/{WatererCapL} L  Eggs {eggs}" +
+        (door != null ? "  " + door : "") +
         (sitting > 0 ? "  A hen is sitting" : "") +
         (neglectHours >= StopLayingHours ? "  - the birds are hungry or thirsty" : "");
 
     public const string Prompt = "Open the coop  (birds, feed, water, eggs)";
+
+    // R at the coop with L1c's fittings and the door: fit a carried Automatic Coop Door or Run Netting first, then feed and water as before, and with nothing
+    // to pour, shut or open the pop door.
+    public static string SecondaryPrompt(int bagsCarried, float feedKg, int litresCarried, int waterL, bool autoCarried, bool hasAuto, bool nettingCarried, bool hasNetting, bool doorShut)
+    {
+        if (autoCarried && !hasAuto)
+            return "Fit the Automatic Coop Door";
+        if (nettingCarried && !hasNetting)
+            return "Fit the Run Netting over the run";
+        string pour = SecondaryPrompt(bagsCarried, feedKg, litresCarried, waterL);
+        if (bagsCarried > 0 && feedKg + FeedBagKg <= FeederCapKg + 0.01f || litresCarried > 0 && waterL < WatererCapL)
+            return pour;
+        return doorShut ? "Open the pop door" : "Shut the pop door  (keeps foxes out at night)";
+    }
 
     public static string SecondaryPrompt(int bagsCarried, float feedKg, int litresCarried, int waterL)
     {
