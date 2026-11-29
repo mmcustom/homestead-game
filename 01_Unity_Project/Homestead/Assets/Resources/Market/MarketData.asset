@@ -475,6 +475,13 @@ MonoBehaviour:
     kind: 1
     seasonalBuy: 0
     sellCents: 0
+  - itemId: whole_chicken
+    group: 6
+    pool: whole_chicken
+    baseCents: 700
+    kind: 1
+    seasonalBuy: 0
+    sellCents: 0
   - itemId: goat_milk
     group: 6
     pool: goat_milk
@@ -1298,6 +1305,13 @@ MonoBehaviour:
     group: 7
     pool: run_netting
     baseCents: 3500
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: drum_plucker
+    group: 7
+    pool: drum_plucker
+    baseCents: 15000
     kind: 0
     seasonalBuy: 0
     sellCents: 0

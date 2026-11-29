@@ -59,6 +59,9 @@ public static class Crafting
         // The Cooking Pot redesign: a tripod stands over a fire and the Pot hangs from it (TripodRules). Placed, not used up.
         Make(TripodRules.TripodId, ("branches", TripodRules.Branches), ("cordage", TripodRules.Cordage)),
         Either("cordage", new[] { ("tall_grass", 3) }, new[] { ("cattail", 2) }, new[] { ("sinew", 1) }),
+        // Slice L1d (2026-11-29): nothing wasted. Twenty Feathers sewn into a Feather Pillow; Cooked Bones from the broth ground to Fertilizer.
+        Make(ProcessingRules.PillowId, (ProcessingRules.FeathersId, ProcessingRules.FeathersPerPillow), ("cordage", 1)),
+        Make(ProcessingRules.FertilizerId, (ProcessingRules.CookedBonesId, ProcessingRules.BonesPerFertilizer)),
     };
 
     static Recipe Either(string output, params (string item, int quantity)[][] sets)

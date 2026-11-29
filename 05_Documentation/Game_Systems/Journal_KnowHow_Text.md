@@ -530,3 +530,15 @@ Foxes hunt at night. With the coop's pop door left open, a fox will now and then
 If you are near the coop and awake when a fox comes, you may see it slink up to the run. Walk toward it and it runs off; shoot it and it dresses to a little meat and two Small Furs. If you miss it, a banner and a Journal note tell you what was lost.
 
 Hawks hunt by day and take chicks and young birds from an open run, and sometimes a hen. A grown rooster calls the alarm and halves the danger. Run Netting from the Trading Post, fitted with R, roofs the run and keeps hawks out for good.
+
+## 46. Processing a Bird
+
+Trigger: a Processing Station placed, a bird dispatched or dressed, or a by-product or the Drum Plucker first held.
+
+When the time comes to take a bird for the table, do it with care and use all of it. Build a Processing Station (Build tab, Farming and Livestock): a killing cone, a scald pot over its own small fire, and a plucking table. Fill the pot with at least 8 L of water and lay Firewood under it (R).
+
+Choose the bird on the coop screen and press Process: it goes to the cone. Equip the Knife and hold click to dispatch it quickly. Hold E to scald it in the hot water, then pluck it with bare hands (hold click). A Drum Plucker from the Trading Post, fitted with R, makes plucking quick.
+
+Carry the Plucked Chicken to a Countertop or the Slop Sink and dress it with the Knife (hold click). You get a Whole Chicken to roast or sell, Giblets to cook, Soup Bones, and Blood and Offal.
+
+Nothing is wasted. Simmer Soup Bones with water in the Cooking Pot for Chicken Broth; grind three of the Cooked Bones left over into Fertilizer. Blood and Offal go in the Compost Bin, where each counts as three Rot. Sew twenty Feathers into a Feather Pillow for more restful sleep, or keep them for fletching.

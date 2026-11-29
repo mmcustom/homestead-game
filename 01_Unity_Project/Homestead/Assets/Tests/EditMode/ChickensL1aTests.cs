@@ -91,12 +91,12 @@ public class ChickensL1aTests
         Assert.That(Find("LivestockManager"), Is.Not.Null);
         Assert.That(Find("CoopScreen"), Is.Not.Null);
         string wood = SourceText("Scripts/Managers/WoodManager.cs");
-        Assert.That(wood, Does.Contain("CabinElectricHeater, ChickenCoopSite, ChickenCoopKitSite, ChickenCoop }"), "appended");
+        Assert.That(wood, Does.Contain("CabinElectricHeater, ChickenCoopSite, ChickenCoopKitSite, ChickenCoop,"), "appended");
         Assert.That(wood, Does.Contain("PileKind.TanningVatSite, PileKind.ChickenCoopSite, PileKind.ChickenCoopKitSite,"), "buildable");
         string sites = SourceText("Scripts/Managers/WellsAndOuthouses.cs");
         Assert.That(sites, Does.Contain("case PileKind.ChickenCoopKitSite: return PileKind.ChickenCoop;"));
         Assert.That(sites, Does.Contain("case PileKind.ChickenCoopKitSite: return ChickenRules.KitBlows;"));
-        Assert.That(SourceText("Scripts/UI/CraftingScreen.cs"), Does.Contain("case PileKind.ChickenCoop: return BuildCategories[8];"));
+        Assert.That(SourceText("Scripts/UI/CraftingScreen.cs"), Does.Contain("case PileKind.ChickenCoop:").And.Contain("case PileKind.ProcessingStation: return BuildCategories[8];"), "L1d shares the line with the Processing Station");
         Assert.That(SourceText("Scripts/Managers/LivestockManager.cs"), Does.Contain("string ISaveable.SaveFile => \"livestock\";"));
         Assert.That(SourceText("Scripts/UI/PhoneView.cs"), Does.Contain("Section(\"Chickens\");"));
         Assert.That(ChickenRules.KitBlows, Is.LessThan(ChickenRules.BuildBlows), "the kit goes up faster");

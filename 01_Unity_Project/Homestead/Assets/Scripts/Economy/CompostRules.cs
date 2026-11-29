@@ -21,7 +21,7 @@ public static class CompostRules
     // The Trading Post buys Fertilizer until farming exists (proposed $0.50).
     public const long FertilizerBaseCents = 50;
 
-    public static bool Accepts(string itemId) => itemId == RotId || itemId == GrassId;
+    public static bool Accepts(string itemId) => itemId == RotId || itemId == GrassId || itemId == "chicken_offal"; // Blood and Offal (L1d) counts as 3 Rot
 
     public static int Batches(int rot, int grass) =>
         Math.Max(0, Math.Min(MaxBatchesPerJob, Math.Min(rot / RotPerBatch, grass / GrassPerBatch)));

@@ -15,7 +15,7 @@ public class CoopScreen : MonoBehaviour
 
     const float PanelWidth = 1560f, PanelHeight = 1000f;
     const float ListX = 32f, ListY = 210f, ColumnWidth = 460f, ColumnGap = 20f, RowHeight = 96f, RowGap = 10f;
-    const float ActionX = 1012f, ActionWidth = 516f, ActionHeight = 64f, ActionGap = 10f; // eight buttons since L1c
+    const float ActionX = 1012f, ActionWidth = 516f, ActionHeight = 62f, ActionGap = 7f; // nine buttons since L1d
 
     static CoopScreen instance;
 
@@ -52,7 +52,7 @@ public class CoopScreen : MonoBehaviour
     readonly Text[] rowNames = new Text[Columns * RowsPerColumn];
     readonly Text[] rowDetails = new Text[Columns * RowsPerColumn];
     readonly int[] rowBirdIds = new int[Columns * RowsPerColumn];
-    Button collectButton, feedButton, waterButton, doorButton, flockButton, henButton, roosterButton, sellButton;
+    Button collectButton, feedButton, waterButton, doorButton, flockButton, henButton, roosterButton, sellButton, processButton;
 
     // --- Layout ---
 
@@ -122,6 +122,7 @@ public class CoopScreen : MonoBehaviour
         henButton = Action(panel, "", () => OrderClicked(1, 0, ChickenRules.HenCents), ref y);
         roosterButton = Action(panel, "", () => OrderClicked(0, 1, ChickenRules.RoosterCents), ref y);
         sellButton = Action(panel, "", SellClicked, ref y);
+        processButton = Action(panel, "", ProcessClicked, ref y);
 
         noticeLabel = UiKit.Text(panel, "Notice", "", BodySize, UiKit.Ink, TextAnchor.UpperLeft);
         Place(noticeLabel.rectTransform, 32f, PanelHeight - 128f, PanelWidth - 64f, 100f);
@@ -265,6 +266,17 @@ public class CoopScreen : MonoBehaviour
         Tell(message, ok);
     }
 
+    // Take the chosen bird to the Processing Station (L1d).
+    void ProcessClicked()
+    {
+        if (LivestockManager.Instance == null || Coop == null)
+            return;
+        BirdState bird = LivestockManager.Instance.BirdsIn(Coop.id).Find(b => b.id == chosenBird);
+        bool ok = LivestockManager.Instance.TakeForProcessing(bird, out string message);
+        chosenBird = -1;
+        Tell(message, ok);
+    }
+
     void Tell(string message, bool good)
     {
         notice = message;
@@ -326,6 +338,7 @@ public class CoopScreen : MonoBehaviour
         else
             Label(sellButton, chosen != null ? $"Sell the {ChickenRules.BirdName(chosen.rooster, chosen.ageDays).ToLowerInvariant()}  ({Money.Format(ChickenRules.SellBackCents(chosen.rooster))})" : "Sell a bird  (choose one first)", chosen != null);
         collectButton.interactable = ChickenCoop.Eggs(s) > 0;
+        Label(processButton, chosen != null ? $"Process the {ChickenRules.BirdName(chosen.rooster, chosen.ageDays).ToLowerInvariant()}" : "Process a bird  (choose one)", chosen != null);
         InventoryManager inv = InventoryManager.Instance;
         feedButton.interactable = inv != null && inv.Player.Count(ChickenRules.FeedId) > 0 && ChickenCoop.FeedKg(s) + ChickenRules.FeedBagKg <= ChickenRules.FeederCapKg + 0.01f;
         int water = 0;

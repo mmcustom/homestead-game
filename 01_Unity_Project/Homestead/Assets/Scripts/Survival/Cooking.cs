@@ -25,6 +25,9 @@ public static class Cooking
         { "waterfowl_meat", "cooked_waterfowl" },
         { "chicken_meat", "cooked_chicken" },
         { "chicken_eggs", "cooked_eggs" },   // slice L1a
+        { "whole_chicken", "roast_chicken" }, // slice L1d
+        { "giblets", "cooked_chicken" },
+        { "soup_bones", "chicken_broth" },    // simmered with 1 L of water in the Cooking Pot, leaving Cooked Bones (Cook)
         { "small_game_meat", "cooked_small_game" },
         { "bluegill", "cooked_bluegill" },
         { "crappie", "cooked_crappie" },
@@ -124,6 +127,20 @@ public static class Cooking
             return 0;
         if (boil && !CheckBoilVessel(player, "Boiling water"))
             return 0;
+        // Broth (L1d): Soup Bones simmer in the Cooking Pot with 1 L of water each, worst water first; the bones come back as Cooked Bones.
+        bool broth = raw.Id == ProcessingRules.SoupBonesId;
+        if (broth)
+        {
+            if (!CheckBoilVessel(player, "Simmering broth"))
+                return 0;
+            int water = WaterQualities.LitresCarried(inventory.Player);
+            count = Mathf.Min(count, water / ProcessingRules.BrothWaterL);
+            if (count <= 0)
+            {
+                ToolStatus.Flash("Simmering broth needs 1 L of water for each Soup Bones");
+                return 0;
+            }
+        }
 
         // Swapping raw for cooked isn't dropping anything; the cooked item arriving plays the pickup sound.
         if (AudioManager.Instance != null)
@@ -132,6 +149,13 @@ public static class Cooking
         if (done <= 0)
             return 0;
         inventory.AddToPlayer(outputId, done); // cooked food is dated today: its shelf life starts now
+        if (broth)
+        {
+            int need = done * ProcessingRules.BrothWaterL;
+            for (int i = WaterQualities.AllItemIds.Length - 1; i >= 0 && need > 0; i--)
+                need -= inventory.Player.Remove(WaterQualities.AllItemIds[i], need);
+            inventory.AddToPlayer(ProcessingRules.CookedBonesId, done);
+        }
 
         string what = done > 1 ? $"{done} × {raw.DisplayName}" : raw.DisplayName;
         ToolStatus.Flash(boil ? $"Boiled {done} L of {raw.DisplayName} — now {output.DisplayName}" : $"Cooked {what}");

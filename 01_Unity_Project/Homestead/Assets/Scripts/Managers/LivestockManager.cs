@@ -167,6 +167,31 @@ public class LivestockManager : MonoBehaviour, ISaveable
         return true;
     }
 
+    // The coop screen's "Take for processing" (L1d): the bird goes to a free Processing Station's cone. A sitting hen's eggs go back to the nest.
+    public bool TakeForProcessing(BirdState bird, out string message)
+    {
+        if (bird == null || !state.birds.Contains(bird))
+        {
+            message = "That bird is gone.";
+            return false;
+        }
+        WoodPileState coop = FindCoop(bird.coopId);
+        WoodPileState station = ProcessingStation.FreeStation(coop != null ? coop.position : Vector3.zero);
+        if (station == null)
+        {
+            message = ProcessingStation.AnyStation() ? ProcessingRules.StationBusy : ProcessingRules.NoStation;
+            return false;
+        }
+        if (bird.clutch > 0 && coop != null)
+            ChickenCoop.AddEggs(coop, bird.clutch);
+        state.birds.Remove(bird);
+        ProcessingStation.Receive(station, bird.rooster);
+        message = $"The {ChickenRules.BirdName(bird.rooster, bird.ageDays).ToLowerInvariant()} is in the cone at the Processing Station.";
+        RedrawCoop(bird.coopId);
+        Changed?.Invoke();
+        return true;
+    }
+
     // --- The hour ---
 
     void Update()
@@ -495,4 +520,5 @@ public class LivestockState
     public int raised;   // birds brought onto the homestead (the Journal's tally, L1d)
     public int lost;     // birds lost to neglect
     public int hatched;  // chicks hatched on the homestead (L1b)
+    public int taken;    // birds taken for the table at the Processing Station (L1d)
 }
