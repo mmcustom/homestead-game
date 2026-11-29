@@ -616,7 +616,8 @@ public class CraftingScreen : GameScreen
             case "kindling_bundle": return CraftCategories[2];
             case "pouch":
             case "spile":
-            case "sap_bucket": return CraftCategories[3];
+            case "sap_bucket":
+            case ProcessingRules.PillowId: return CraftCategories[3];
             default: return CraftCategories[4]; // cordage, the Wooden Wheel, and anything added later
         }
     }
@@ -824,7 +825,8 @@ public class CraftingScreen : GameScreen
             // Farming and Livestock: the Chicken Coop (L1a), and the goat shed, rabbit hutch and fields to come.
             case PileKind.ChickenCoopSite:
             case PileKind.ChickenCoopKitSite:
-            case PileKind.ChickenCoop: return BuildCategories[8];
+            case PileKind.ChickenCoop:
+            case PileKind.ProcessingStation: return BuildCategories[8];
             default: return BuildCategories[1];
         }
     }
@@ -1098,6 +1100,7 @@ public class CraftingScreen : GameScreen
             case PileKind.ChickenCoopSite: return ChickenRules.SiteHelp(false);   // slice L1a
             case PileKind.ChickenCoopKitSite: return ChickenRules.SiteHelp(true);
             case PileKind.ChickenCoop: return ChickenRules.CoopHelp;
+            case PileKind.ProcessingStation: return ProcessingRules.Help; // slice L1d
             case PileKind.CabinPropaneHeater: return HearthRules.Help(true);
             case PileKind.CabinElectricHeater: return HearthRules.Help(false);
             case PileKind.DeliveryPad: return DeliveryRules.Help();
@@ -1183,6 +1186,8 @@ public class CraftingScreen : GameScreen
             case "knife": return "carried, it lets you field dress kills and take game from traps.";
             case "pouch": return "carried, it lets you carry 10 kg more.";
             case "cordage": return "twisted from whichever fibre you have.";
+            case ProcessingRules.PillowId: return "twenty Feathers sewn into a cover with Cordage. Carry it and you sleep more restfully (health mends faster).";
+            case ProcessingRules.FertilizerId: return "Cooked Bones (left from simmering broth) ground to bone meal: rich fertilizer for the garden beds.";
             case "wooden_wheel": return "one Log is cut into two wheels. Two wheels go into a Hand Cart (Build tab); no tool needed.";
             case "hammer": return "equip it to build a Small Cabin, or to dismantle a finished structure for half its materials.";
             case "tripod": return "stands over a fire and carries a Cooking Pot for boiling water and sap. Set it up from the Build tab on a fire within 3 m; it is placed, not used up, and comes back whole when dismantled.";

@@ -175,6 +175,14 @@ public class SpoilageManager : MonoBehaviour, ISaveable
             if (pile.kind != PileKind.CompostBin)
                 continue;
             bool changed = false;
+            // Blood and Offal (L1d) breaks down as three Rot each: richer than plant scraps.
+            int offal = pile.Count(ProcessingRules.OffalId);
+            if (offal > 0)
+            {
+                pile.Take(ProcessingRules.OffalId, offal);
+                pile.Add(CompostRules.RotId, offal * ProcessingRules.OffalAsRot, 0);
+                changed = true;
+            }
             if (pile.jobItem != CompostRules.Marker)
             {
                 int batches = CompostRules.Batches(pile.Count(CompostRules.RotId), pile.Count(CompostRules.GrassId));

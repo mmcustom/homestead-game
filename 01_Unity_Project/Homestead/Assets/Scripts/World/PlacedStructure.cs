@@ -39,6 +39,7 @@ public static class StructureVisuals
             case PileKind.ChickenCoopSite:
             case PileKind.ChickenCoopKitSite: ChickenCoop.BuildSite(parent, state, pieces, out boxCenter, out boxSize); return; // the coop's sites (L1a)
             case PileKind.ChickenCoop: ChickenCoop.Build(parent, state, pieces, out boxCenter, out boxSize); return;            // the coop, its run and its birds
+            case PileKind.ProcessingStation: ProcessingStation.Build(parent, state, pieces, out boxCenter, out boxSize); return; // L1d
             case PileKind.PowerShed:
             case PileKind.SolarRack:
             case PileKind.Generator: PowerStructures.Build(parent, state, pieces, out boxCenter, out boxSize); return; // the power system (E1)
@@ -1525,6 +1526,7 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
                 case PileKind.CabinElectricHeater: return CabinHeat.Prompt(state); // on or off (H1)
                 case PileKind.PowerShedSite: return ElectricianSite.Prompt(state); // book the electrician (E4)
                 case PileKind.ChickenCoop: return ChickenCoop.Prompt(state); // the coop screen (L1a)
+                case PileKind.ProcessingStation: return ProcessingStation.Prompt(state); // scald, or what to do next (L1d)
                 case PileKind.DrilledWellSite: return DrilledSitePrompt();
                 case PileKind.PowerShed:
                 case PileKind.SolarRack:
@@ -3654,6 +3656,8 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
                     return ElectricianSite.Header(state);
                 case PileKind.ChickenCoop:
                     return ChickenCoop.Header(state);
+                case PileKind.ProcessingStation:
+                    return ProcessingStation.Header(state);
                 case PileKind.HoseBib:
                 case PileKind.HoseReel:
                 case PileKind.HandPump:
@@ -3703,6 +3707,8 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
                 return ElectricianSite.SecondaryPrompt(state);
             if (ChickenCoop.IsKind(state.kind))
                 return ChickenCoop.SecondaryPrompt(state); // fill the feeder or waterer (L1a)
+            if (ProcessingStation.IsKind(state.kind))
+                return ProcessingStation.SecondaryPrompt(state); // load water and Firewood, fit the plucker (L1d)
             if (state.kind == PileKind.DrilledWell)
                 return PoweredUpgrades.WellSecondaryPrompt(state); // fit the pump, or lay pipe (E2)
             if (state.kind == PileKind.VentOpener)
@@ -3784,6 +3790,11 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
             case PileKind.CabinElectricHeater: CabinHeat.Interact(state); break; // on or off (H1)
             case PileKind.PowerShedSite: ElectricianSite.Interact(state); break; // what it is for (E4)
             case PileKind.ChickenCoop: ChickenCoop.Interact(this); break; // the coop screen (L1a)
+            case PileKind.ProcessingStation: // scald the bird; with no bird, take what was left on it (L1d)
+                if (!ProcessingStation.Busy(state) && ProcessingStation.TakeLeftovers(state))
+                    break;
+                ProcessingStation.Interact(state);
+                break;
             case PileKind.DrilledWellSite: ToolStatus.Flash(DrilledSitePrompt(), 3.5f); break;
             case PileKind.PowerShed:
             case PileKind.SolarRack:
@@ -4031,6 +4042,15 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
                 Dismantle(); // it comes back whole, with its tanks (H1)
             else
                 CabinHeat.Secondary(state); // R loads a Propane Tank, or sets the warmth
+        }
+        else if (ProcessingStation.IsKind(state.kind))
+        {
+            if (WoodManager.HammerEquipped && ProcessingStation.Busy(state))
+                ToolStatus.Flash(ProcessingRules.StationBusy, 3f);
+            else if (WoodManager.HammerEquipped)
+                Dismantle(); // half its materials back (L1d)
+            else
+                ToolStatus.Flash(ProcessingStation.Secondary(state), 3f);
         }
         else if (ChickenCoop.IsKind(state.kind))
         {

@@ -159,6 +159,7 @@ public static class LedgerCategories
         // Chickens L1a (2026-11-29): the feed as other goods, the coop kit as building materials (the birds themselves are other goods too, LivestockManager).
         { ChickenRules.FeedId, LedgerCategory.BuyOtherGoods }, { ChickenRules.KitId, LedgerCategory.BuyBuildingMaterials },
         { ChickenRules.AutoDoorId, LedgerCategory.BuyBuildingMaterials }, { ChickenRules.NettingId, LedgerCategory.BuyBuildingMaterials }, // L1c
+        { ProcessingRules.PluckerId, LedgerCategory.BuyOtherGoods }, // L1d
         { PoweredRules.PumpId, LedgerCategory.BuyBuildingMaterials }, { PoweredRules.PipeId, LedgerCategory.BuyBuildingMaterials }, { PoweredRules.SinkId, LedgerCategory.BuyBuildingMaterials },
         // Everything you need or can build (2026-11-27): building materials, and the rest as other goods.
         { "firewood", LedgerCategory.BuyCookingWaterFire }, { "logs", LedgerCategory.BuyBuildingMaterials }, { "stone", LedgerCategory.BuyBuildingMaterials },

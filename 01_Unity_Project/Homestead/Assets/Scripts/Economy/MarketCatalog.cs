@@ -156,6 +156,7 @@ public static class MarketCatalog
         Row("wild_onion", MarketGroup.Forage, 100, MarketKind.Bought),
         Row("cattail", MarketGroup.Forage, 100, MarketKind.Bought),
         Row("chicken_eggs", MarketGroup.Farm, 100, MarketKind.Bought),
+        Row(ProcessingRules.WholeId, MarketGroup.Farm, ProcessingRules.WholeChickenCents, MarketKind.Bought), // slice L1d: a dressed bird
         Row("goat_milk", MarketGroup.Farm, 100, MarketKind.Bought),
         Homemade("firewood", MarketGroup.WoodStone, 100), // these three on the shelf since 2026-11-27
         Homemade("logs", MarketGroup.WoodStone, 300),
@@ -309,6 +310,8 @@ public static class MarketCatalog
         // L1c (2026-11-29): the coop's fittings.
         Row(ChickenRules.AutoDoorId, MarketGroup.Stocked, ChickenRules.AutoDoorCents, MarketKind.Stocked),
         Row(ChickenRules.NettingId, MarketGroup.Stocked, ChickenRules.NettingCents, MarketKind.Stocked),
+        // L1d (2026-11-29): the Drum Plucker.
+        Row(ProcessingRules.PluckerId, MarketGroup.Stocked, ProcessingRules.PluckerCents, MarketKind.Stocked),
         // Everything you need or can build (Mike, 2026-11-27; SupplyRules): the materials the store did not deal in, now bought and sold, and Iron Bars sold only.
         Homemade(SupplyRules.SticksId, MarketGroup.WoodStone, SupplyRules.SticksCents),
         Homemade(SupplyRules.BranchesId, MarketGroup.WoodStone, SupplyRules.BranchesCents),

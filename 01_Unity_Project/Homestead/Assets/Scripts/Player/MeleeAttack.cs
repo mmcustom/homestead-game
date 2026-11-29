@@ -73,6 +73,16 @@ public class MeleeAttack : MonoBehaviour
                 return;
             }
         }
+        // Slice L1d: the Knife or bare hands at the Processing Station, or the Knife dressing a bird at a Countertop or the Slop Sink.
+        if (canUse)
+        {
+            string work = ProcessingStation.AimText(player, KnifeEquipped, HandsEmpty, out float done);
+            if (work != null)
+            {
+                ToolStatus.Report(work, done);
+                return;
+            }
+        }
         bool stab = NextIsStab;
         Animal target = canUse && mode != MeleeRules.Mode.None ? TargetAnimalWithin(player, MeleeRules.ReachFor(mode, stab)) : null;
         string text = MeleeRules.PromptFor(canUse, mode, stab, target != null, target != null && target.IsDead, target != null ? target.DisplayName : null);
@@ -106,6 +116,8 @@ public class MeleeAttack : MonoBehaviour
         ToolEvents.RaisePunch(right, false);
         if (JournalManager.Instance != null)
             JournalManager.Instance.NoteHappening(KnowHowRules.Happening.Punched); // the first punch opens the Know-how entry (once; later calls add nothing)
+        if (ProcessingStation.PluckStroke(player)) // slice L1d: bare hands at the station pluck the scalded bird
+            return;
         Strike(player);
     }
 
@@ -130,6 +142,8 @@ public class MeleeAttack : MonoBehaviour
         nextKnife = Time.time + KnifeRules.CycleSeconds(stab);
         ToolEvents.RaiseKnife(stab, false);
         if (PlacedStructure.ScrapeHideFrame(player)) // tanning slice T2: a blow at a Hide Frame is a scraping stroke
+            return;
+        if (ProcessingStation.KnifeStroke(player)) // slice L1d: dispatching at the station, dressing at a Countertop or Slop Sink
             return;
         KnifeStrike(player, stab);
     }

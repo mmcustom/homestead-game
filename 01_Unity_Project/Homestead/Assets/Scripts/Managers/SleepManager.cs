@@ -183,7 +183,8 @@ public class SleepManager : MonoBehaviour
             survival.SleepShelterInsulation = shelterInsulation;
             survival.SleepRainShelter = rain;
             survival.SleepWindShelter = wind;
-            survival.SleepRecovery = recovery + WellsAndOuthouses.SleepRecoveryBonus; // a sanitary homestead rests a little better
+            survival.SleepRecovery = recovery + WellsAndOuthouses.SleepRecoveryBonus // a sanitary homestead rests a little better
+                + (InventoryManager.Instance != null && InventoryManager.Instance.Player.Has(ProcessingRules.PillowId) ? ProcessingRules.PillowSleepBonus : 0f); // and a Feather Pillow (L1d)
         }
 
         // The same loop Wait uses (TimeControlManager.PassWorld): survival, fire, wood, portable-light fuel, then the clock, in 0.25-hour steps. What is sleep's own is the wake rule below,

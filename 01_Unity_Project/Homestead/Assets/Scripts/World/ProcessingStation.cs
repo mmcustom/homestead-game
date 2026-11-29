@@ -1,0 +1,367 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// Slice L1d (ProcessingRules has the numbers and the words): the Processing Station and the dressing at a Countertop or the Slop Sink.
+//   The station's pile keeps its work: jobItem the stage (ProcessingRules' markers, null when the cone is empty), jobCount 1 for a rooster, jobHours the strokes
+//   done on the current step, litres the water in the scald pot, cropFlags bit 1 the Drum Plucker, and Firewood in its contents.
+//   The Knife's held click (MeleeAttack) dispatches the bird; E scalds it; bare hands' held click (MeleeAttack's punch) plucks it. The Knife at a Countertop or the
+//   Slop Sink, with a Plucked Chicken in the pack, dresses it (its strokes are counted here, not saved: a reload starts that bird's dressing over).
+// THE SWAP POINT: Resources/Art/structure_processingstation.
+public static class ProcessingStation
+{
+    static InventoryManager Inventory => InventoryManager.Instance;
+    static int Carried(string id) => Inventory != null ? Inventory.Player.Count(id) : 0;
+
+    public static bool IsKind(PileKind kind) => kind == PileKind.ProcessingStation;
+
+    public static bool Busy(WoodPileState s) => s != null && !string.IsNullOrEmpty(s.jobItem);
+    public static bool Rooster(WoodPileState s) => s.jobCount == 1;
+    public static bool HasPlucker(WoodPileState s) => (s.cropFlags & ProcessingRules.PluckerFlag) != 0;
+    public static int Firewood(WoodPileState s) => s.Count(ProcessingRules.FirewoodId);
+
+    static int WaterCarried()
+    {
+        int n = 0;
+        foreach (string id in PotashRules.WaterWorstFirst)
+            n += Carried(id);
+        return n;
+    }
+
+    // --- The coop screen sends a bird ---
+
+    public static WoodPileState FreeStation(Vector3 near)
+    {
+        if (WoodManager.Instance == null)
+            return null;
+        WoodPileState best = null;
+        float bestD = float.MaxValue;
+        foreach (WoodPileState pile in WoodManager.Instance.Piles)
+        {
+            if (pile.kind != PileKind.ProcessingStation || Busy(pile))
+                continue;
+            float d = Vector3.Distance(pile.position, near);
+            if (d < bestD)
+            {
+                bestD = d;
+                best = pile;
+            }
+        }
+        return best;
+    }
+
+    public static bool AnyStation()
+    {
+        if (WoodManager.Instance == null)
+            return false;
+        foreach (WoodPileState pile in WoodManager.Instance.Piles)
+            if (pile.kind == PileKind.ProcessingStation)
+                return true;
+        return false;
+    }
+
+    public static void Receive(WoodPileState station, bool rooster)
+    {
+        station.jobItem = ProcessingRules.LiveMarker;
+        station.jobCount = rooster ? 1 : 0;
+        station.jobHours = 0f;
+        if (WoodManager.Instance != null)
+            WoodManager.Instance.NotifyChanged(station);
+    }
+
+    // --- Prompts and keys ---
+
+    public static string Header(WoodPileState s) => ProcessingRules.Header(s.jobItem, Rooster(s), s.litres, Firewood(s), HasPlucker(s));
+    public static string Prompt(WoodPileState s) => ProcessingRules.Prompt(s.jobItem, s.litres, Firewood(s));
+
+    public static string SecondaryPrompt(WoodPileState s) =>
+        ProcessingRules.SecondaryPrompt(WoodManager.HammerEquipped, Busy(s), Carried(ProcessingRules.PluckerId) > 0, HasPlucker(s), Carried(ProcessingRules.FirewoodId), Firewood(s), WaterCarried(), s.litres);
+
+    // E: scald a dispatched bird; otherwise say what to do.
+    public static void Interact(WoodPileState s)
+    {
+        if (s.jobItem != ProcessingRules.DispatchedMarker)
+        {
+            ToolStatus.Flash(Prompt(s), 4f);
+            return;
+        }
+        string refusal = ProcessingRules.ScaldRefusal(s.litres, Firewood(s));
+        if (refusal != null)
+        {
+            ToolStatus.Flash(refusal, 4f);
+            return;
+        }
+        s.Take(ProcessingRules.FirewoodId, ProcessingRules.ScaldFirewood);
+        s.litres -= ProcessingRules.ScaldWaterL;
+        s.jobItem = ProcessingRules.ScaldedMarker;
+        s.jobHours = 0f;
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.Play(SoundCue.Pour);
+        ToolStatus.Flash(ProcessingRules.Scalded, 4f);
+        WoodManager.Instance.NotifyChanged(s);
+    }
+
+    // R: fit the Drum Plucker, fill the scald pot, or lay Firewood (the Hammer's R is Dismantle, in PlacedStructure). Returns what it did.
+    public static string Secondary(WoodPileState s)
+    {
+        if (Inventory == null || WoodManager.Instance == null)
+            return null;
+        if (Carried(ProcessingRules.PluckerId) > 0 && !HasPlucker(s))
+        {
+            Inventory.RemoveFromPlayer(ProcessingRules.PluckerId, 1);
+            s.cropFlags |= ProcessingRules.PluckerFlag;
+            WoodManager.Instance.NotifyChanged(s);
+            return ProcessingRules.PluckerFitted;
+        }
+        int room = ProcessingRules.PotCapL - s.litres;
+        if (WaterCarried() > 0 && room > 0)
+        {
+            int poured = 0;
+            foreach (string id in PotashRules.WaterWorstFirst)
+            {
+                if (room <= 0)
+                    break;
+                int n = Mathf.Min(room, Carried(id));
+                if (n <= 0)
+                    continue;
+                int removed = Inventory.RemoveFromPlayer(id, n);
+                room -= removed;
+                poured += removed;
+            }
+            s.litres += poured;
+            if (AudioManager.Instance != null)
+                AudioManager.Instance.Play(SoundCue.Pour);
+            WoodManager.Instance.NotifyChanged(s);
+            return $"Poured {poured} L into the scald pot  ({s.litres}/{ProcessingRules.PotCapL} L)";
+        }
+        int woodRoom = ProcessingRules.FirewoodCap - Firewood(s);
+        int wood = Mathf.Min(woodRoom, Carried(ProcessingRules.FirewoodId));
+        if (wood > 0)
+        {
+            int removed = Inventory.RemoveFromPlayer(ProcessingRules.FirewoodId, wood);
+            s.Add(ProcessingRules.FirewoodId, removed, 0);
+            WoodManager.Instance.NotifyChanged(s);
+            return $"Laid {removed} Firewood under the scald pot";
+        }
+        return SecondaryPrompt(s);
+    }
+
+    // --- Held work (MeleeAttack) ---
+
+    static PlacedStructure AimedStructure(PlayerController player)
+    {
+        if (player == null || !player.AimRaycast(ProcessingRules.ReachMetres, out RaycastHit hit))
+            return null;
+        return hit.collider.GetComponentInParent<PlacedStructure>();
+    }
+
+    static bool IsDressingSpot(PileKind kind) => kind == PileKind.Countertop || kind == PileKind.SlopSink;
+
+    // Dressing strokes, by the spot being worked (not saved).
+    static int dressSpot = -1;
+    static float dressStrokes;
+
+    // The HUD line and progress for what a held click would do here: the Knife at the station (dispatch) or at a Countertop or Slop Sink with a Plucked
+    // Chicken (dress), bare hands at the station (pluck). Null when none applies.
+    public static string AimText(PlayerController player, bool knife, bool hands, out float progress)
+    {
+        progress = -1f;
+        if (!knife && !hands)
+            return null;
+        PlacedStructure aimed = AimedStructure(player);
+        WoodPileState s = aimed != null ? aimed.State : null;
+        if (s == null)
+            return null;
+        if (s.kind == PileKind.ProcessingStation)
+        {
+            if (knife && s.jobItem == ProcessingRules.LiveMarker)
+            {
+                progress = s.jobHours / ProcessingRules.DispatchStrokes;
+                return ProcessingRules.DispatchAim(s.jobHours);
+            }
+            if (hands && s.jobItem == ProcessingRules.ScaldedMarker)
+            {
+                progress = s.jobHours / ProcessingRules.PluckStrokesFor(HasPlucker(s));
+                return ProcessingRules.PluckAim(s.jobHours, HasPlucker(s));
+            }
+            return null;
+        }
+        if (knife && IsDressingSpot(s.kind) && Carried(ProcessingRules.PluckedId) > 0)
+        {
+            float strokes = dressSpot == s.id ? dressStrokes : 0f;
+            progress = strokes / ProcessingRules.DressStrokes;
+            return ProcessingRules.DressAim(strokes);
+        }
+        return null;
+    }
+
+    // One Knife blow (MeleeAttack, at the click). True when it was work here, so the Knife does not strike as usual.
+    public static bool KnifeStroke(PlayerController player)
+    {
+        PlacedStructure aimed = AimedStructure(player);
+        WoodPileState s = aimed != null ? aimed.State : null;
+        if (s == null)
+            return false;
+        if (s.kind == PileKind.ProcessingStation && s.jobItem == ProcessingRules.LiveMarker)
+        {
+            s.jobHours += 1f;
+            if (s.jobHours >= ProcessingRules.DispatchStrokes)
+            {
+                s.jobItem = ProcessingRules.DispatchedMarker;
+                s.jobHours = 0f;
+                ToolStatus.Banner(ProcessingRules.Thanks(Rooster(s)), 5f);
+                if (LivestockManager.Instance != null)
+                    LivestockManager.Instance.State.taken++;
+                if (JournalManager.Instance != null)
+                    JournalManager.Instance.NoteHappening(KnowHowRules.Happening.BirdProcessed);
+                ToolEvents.JobFinished();
+            }
+            WoodManager.Instance.NotifyChanged(s);
+            return true;
+        }
+        if (IsDressingSpot(s.kind) && Carried(ProcessingRules.PluckedId) > 0)
+        {
+            if (dressSpot != s.id)
+            {
+                dressSpot = s.id;
+                dressStrokes = 0f;
+            }
+            dressStrokes += 1f;
+            if (dressStrokes >= ProcessingRules.DressStrokes)
+            {
+                dressStrokes = 0f;
+                if (AudioManager.Instance != null)
+                    AudioManager.Instance.SilenceNextRemoval();
+                Inventory.RemoveFromPlayer(ProcessingRules.PluckedId, 1);
+                Give(ProcessingRules.WholeId, 1, s);
+                Give(ProcessingRules.GibletsId, 1, s);
+                Give(ProcessingRules.SoupBonesId, 1, s);
+                Give(ProcessingRules.OffalId, 1, s);
+                ToolStatus.Banner(ProcessingRules.Dressed, 6f);
+                if (JournalManager.Instance != null)
+                    JournalManager.Instance.NoteHappening(KnowHowRules.Happening.BirdProcessed);
+                ToolEvents.JobFinished();
+            }
+            return true;
+        }
+        return false;
+    }
+
+    // One bare-handed stroke (MeleeAttack's punch). True when it was plucking here.
+    public static bool PluckStroke(PlayerController player)
+    {
+        PlacedStructure aimed = AimedStructure(player);
+        WoodPileState s = aimed != null ? aimed.State : null;
+        if (s == null || s.kind != PileKind.ProcessingStation || s.jobItem != ProcessingRules.ScaldedMarker)
+            return false;
+        s.jobHours += 1f;
+        if (s.jobHours >= ProcessingRules.PluckStrokesFor(HasPlucker(s)))
+        {
+            s.jobItem = null;
+            s.jobHours = 0f;
+            s.jobCount = 0;
+            Give(ProcessingRules.FeathersId, ProcessingRules.FeathersPerBird, s);
+            Give(ProcessingRules.PluckedId, 1, s);
+            ToolStatus.Banner(ProcessingRules.Plucked(ProcessingRules.FeathersPerBird), 7f);
+            ToolEvents.JobFinished();
+        }
+        WoodManager.Instance.NotifyChanged(s);
+        return true;
+    }
+
+    // Into the pack; what doesn't fit waits on the spot's pile (the station, Countertop or Slop Sink) for E to take.
+    static void Give(string id, int count, WoodPileState spot)
+    {
+        int added = Inventory != null ? Inventory.AddToPlayer(id, count) : 0;
+        if (added < count && spot != null)
+        {
+            spot.Add(id, count - added, TimeManager.Instance != null ? TimeManager.Instance.TotalDays : 0);
+            ToolStatus.Flash("No room in your pack: the rest is left here", 3f);
+        }
+    }
+
+    // E at the station with no work and things left on it: take them.
+    public static bool TakeLeftovers(WoodPileState s)
+    {
+        if (Inventory == null)
+            return false;
+        bool took = false;
+        for (int i = s.contents.Count - 1; i >= 0; i--)
+        {
+            WoodStack stack = s.contents[i];
+            if (stack.itemId == ProcessingRules.FirewoodId)
+                continue;
+            int got = Inventory.AddToPlayer(stack.itemId, stack.count);
+            if (got <= 0)
+                continue;
+            took = true;
+            stack.count -= got;
+            if (stack.count <= 0)
+                s.contents.RemoveAt(i);
+        }
+        if (took)
+            WoodManager.Instance.NotifyChanged(s);
+        return took;
+    }
+
+    // --- The look ---
+
+    static readonly Color Wood = new Color(0.5f, 0.36f, 0.22f), Steel = new Color(0.55f, 0.56f, 0.57f), Dark = new Color(0.15f, 0.13f, 0.12f),
+                          Bird = new Color(0.92f, 0.9f, 0.85f), Plucked = new Color(0.93f, 0.8f, 0.68f), Water = new Color(0.25f, 0.35f, 0.45f), Fire = new Color(0.35f, 0.2f, 0.1f);
+
+    public static void Build(Transform parent, WoodPileState state, List<GameObject> pieces, out Vector3 boxCenter, out Vector3 boxSize)
+    {
+        boxCenter = new Vector3(0f, 0.55f, 0f);
+        boxSize = new Vector3(2.0f, 1.1f, 0.8f);
+        GameObject prefab = Resources.Load<GameObject>("Art/structure_processingstation");
+        if (prefab != null)
+        {
+            GameObject art = Object.Instantiate(prefab, parent, false);
+            art.name = prefab.name;
+            foreach (Collider c in art.GetComponentsInChildren<Collider>())
+                Object.DestroyImmediate(c);
+            pieces?.Add(art);
+        }
+        else
+        {
+            // The plucking table (right), the cone on its post (left), the scald pot on its fire ring (middle).
+            Piece(parent, pieces, new Vector3(0.55f, 0.85f, 0f), new Vector3(0.9f, 0.05f, 0.7f), Wood);
+            foreach (Vector2 leg in new[] { new Vector2(0.15f, -0.3f), new Vector2(0.95f, -0.3f), new Vector2(0.15f, 0.3f), new Vector2(0.95f, 0.3f) })
+                Piece(parent, pieces, new Vector3(leg.x, 0.42f, leg.y), new Vector3(0.06f, 0.84f, 0.06f), Wood);
+            Piece(parent, pieces, new Vector3(-0.8f, 0.6f, 0f), new Vector3(0.08f, 1.2f, 0.08f), Wood);
+            Piece(parent, pieces, new Vector3(-0.8f, 1.0f, -0.12f), new Vector3(0.22f, 0.3f, 0.22f), Steel);
+            Piece(parent, pieces, new Vector3(-0.2f, 0.08f, 0f), new Vector3(0.6f, 0.16f, 0.6f), Dark);
+            Piece(parent, pieces, new Vector3(-0.2f, 0.42f, 0f), new Vector3(0.45f, 0.5f, 0.45f), Steel);
+        }
+        if (state.litres > 0)
+            Piece(parent, pieces, new Vector3(-0.2f, 0.42f + 0.24f * Mathf.Clamp01(state.litres / (float)ProcessingRules.PotCapL), 0f), new Vector3(0.4f, 0.01f, 0.4f), Water);
+        int wood = Firewood(state);
+        for (int i = 0; i < Mathf.Min(wood, 4); i++)
+            Piece(parent, pieces, new Vector3(-0.2f + (i - 1.5f) * 0.1f, 0.12f, 0f), new Vector3(0.07f, 0.07f, 0.5f), Fire);
+        if (HasPlucker(state))
+        {
+            Piece(parent, pieces, new Vector3(0.75f, 1.1f, 0.05f), new Vector3(0.4f, 0.4f, 0.4f), new Color(0.7f, 0.72f, 0.74f));
+            Piece(parent, pieces, new Vector3(0.98f, 1.1f, 0.05f), new Vector3(0.04f, 0.2f, 0.04f), Dark);
+        }
+        // The bird: head-down in the cone, then on the table to scald and pluck.
+        if (state.jobItem == ProcessingRules.LiveMarker || state.jobItem == ProcessingRules.DispatchedMarker)
+            Piece(parent, pieces, new Vector3(-0.8f, 1.22f, -0.12f), new Vector3(0.2f, 0.26f, 0.3f), Bird);
+        else if (state.jobItem == ProcessingRules.ScaldedMarker)
+            Piece(parent, pieces, new Vector3(0.45f, 0.95f, 0f), new Vector3(0.24f, 0.18f, 0.34f), Bird);
+        if (state.contents.Exists(st => st.itemId == ProcessingRules.PluckedId))
+            Piece(parent, pieces, new Vector3(0.45f, 0.93f, 0f), new Vector3(0.2f, 0.14f, 0.3f), Plucked);
+    }
+
+    static GameObject Piece(Transform parent, List<GameObject> pieces, Vector3 position, Vector3 scale, Color color)
+    {
+        GameObject piece = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        Object.DestroyImmediate(piece.GetComponent<Collider>());
+        piece.transform.SetParent(parent, false);
+        piece.transform.localPosition = position;
+        piece.transform.localScale = scale;
+        var block = new MaterialPropertyBlock();
+        block.SetColor("_BaseColor", color);
+        piece.GetComponent<MeshRenderer>().SetPropertyBlock(block);
+        pieces?.Add(piece);
+        return piece;
+    }
+}
