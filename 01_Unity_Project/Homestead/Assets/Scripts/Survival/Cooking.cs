@@ -24,6 +24,7 @@ public static class Cooking
         { "turkey_meat", "cooked_turkey" },
         { "waterfowl_meat", "cooked_waterfowl" },
         { "chicken_meat", "cooked_chicken" },
+        { "chicken_eggs", "cooked_eggs" },   // slice L1a
         { "small_game_meat", "cooked_small_game" },
         { "bluegill", "cooked_bluegill" },
         { "crappie", "cooked_crappie" },

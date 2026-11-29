@@ -1,0 +1,220 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// Slice L1a: the birds of one Chicken Coop, drawn in its run (ChickenCoop builds this under the coop's view). By day each bird wanders the run: it walks to a spot,
+// then stands or pecks a while, and walks on. At night (after dusk, before dawn) they are shut in the house and not drawn. The look is the Animal pack deluxe's hens
+// (Resources/Art/livestock_hen_0 white, _1 barred, _2 red, each with its Animator: idle, walk, eat); the rooster is the red hen drawn larger until a rooster model
+// comes. With no prefab a small pale block stands in.
+public class CoopFlock : MonoBehaviour
+{
+    const float WalkSpeed = 0.28f, TurnSpeed = 240f, RoosterScale = 1.25f;
+    const float DawnHour = 6.5f, DuskHour = 19.5f;
+
+    class Bird
+    {
+        public int id;
+        public Transform body;
+        public Animator animator;
+        public Vector3 target;     // in the coop's frame
+        public float wait;         // seconds to stand before walking on
+        public bool walking;
+        public bool wasChick;
+        public Vector3 baseScale;  // the prefab's own scale, before the bird's age and sex
+    }
+
+    int coopId;
+    readonly List<Bird> birds = new List<Bird>();
+    bool subscribed, shutIn;
+
+    public void Bind(int id) => coopId = id;
+
+    void Start()
+    {
+        Spawn();
+        if (LivestockManager.Instance != null)
+        {
+            LivestockManager.Instance.Changed += OnFlockChanged;
+            subscribed = true;
+        }
+    }
+
+    void OnDestroy()
+    {
+        if (subscribed && LivestockManager.Instance != null)
+            LivestockManager.Instance.Changed -= OnFlockChanged;
+    }
+
+    void OnFlockChanged()
+    {
+        if (LivestockManager.Instance != null && Shown() != birds.Count)
+            Spawn();
+        else
+            RescaleGrowing();
+    }
+
+    // The birds drawn in the run: all but a hen sitting on her nest.
+    int Shown()
+    {
+        int n = 0;
+        foreach (BirdState b in LivestockManager.Instance.BirdsIn(coopId))
+            if (b.clutch <= 0)
+                n++;
+        return n;
+    }
+
+    // A growing bird is redrawn when it stops being a chick, and grows a little each hour until grown (L1b).
+    void RescaleGrowing()
+    {
+        foreach (BirdState state in LivestockManager.Instance.BirdsIn(coopId))
+        {
+            Bird b = birds.Find(x => x.id == state.id);
+            if (b == null || b.body == null || !state.hatched || ChickenRules.IsGrown(state.ageDays))
+                continue;
+            if (b.wasChick != ChickenRules.IsChick(state.ageDays))
+            {
+                Spawn();
+                return;
+            }
+            b.body.localScale = b.baseScale * BodyScale(state);
+        }
+    }
+
+    void Spawn()
+    {
+        foreach (Bird b in birds)
+            if (b.body != null)
+                Destroy(b.body.gameObject);
+        birds.Clear();
+        if (LivestockManager.Instance == null)
+            return;
+        foreach (BirdState state in LivestockManager.Instance.BirdsIn(coopId))
+        {
+            if (state.clutch > 0)
+                continue; // a broody hen stays on her nest in the house (L1b)
+            Transform body = MakeBody(state);
+            body.SetParent(transform, false);
+            body.localPosition = RandomSpot();
+            body.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+            var bird = new Bird { id = state.id, body = body, animator = body.GetComponentInChildren<Animator>(), target = body.localPosition, wait = Random.Range(0f, 4f), wasChick = ChickenRules.IsChick(state.ageDays), baseScale = body.localScale / BodyScale(state) };
+            birds.Add(bird);
+            Play(bird, "idle");
+        }
+        shutIn = false;
+    }
+
+    // The size a bird is drawn at: a chick its prefab's own size growing to half again; a growing pullet or cockerel from 0.6 to full; a rooster larger.
+    static float BodyScale(BirdState state)
+    {
+        float grown = state.rooster ? RoosterScale : 1f;
+        if (ChickenRules.IsChick(state.ageDays))
+            return 1f + 0.5f * state.ageDays / ChickenRules.ChickAgeDays;
+        if (ChickenRules.IsGrown(state.ageDays))
+            return grown;
+        float t = (state.ageDays - ChickenRules.ChickAgeDays) / (ChickenRules.GrownAgeDays - ChickenRules.ChickAgeDays);
+        return Mathf.Lerp(0.6f, grown, t);
+    }
+
+    static Transform MakeBody(BirdState state)
+    {
+        bool chick = ChickenRules.IsChick(state.ageDays);
+        GameObject prefab = chick ? Resources.Load<GameObject>("Art/livestock_chick_" + (state.variant % 2))
+                                  : Resources.Load<GameObject>("Art/livestock_hen_" + Mathf.Clamp(state.variant, 0, ChickenRules.Variants - 1));
+        GameObject go;
+        if (prefab != null)
+        {
+            go = Instantiate(prefab);
+            go.name = state.rooster ? "Rooster" : "Hen";
+            foreach (Collider c in go.GetComponentsInChildren<Collider>())
+                Destroy(c);
+        }
+        else
+        {
+            go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Destroy(go.GetComponent<Collider>());
+            go.name = state.rooster ? "Rooster" : "Hen";
+            go.transform.localScale = chick ? new Vector3(0.08f, 0.1f, 0.12f) : new Vector3(0.22f, 0.3f, 0.34f);
+            var block = new MaterialPropertyBlock();
+            block.SetColor("_BaseColor", state.rooster ? new Color(0.6f, 0.25f, 0.12f) : new Color(0.92f, 0.9f, 0.84f));
+            go.GetComponent<MeshRenderer>().SetPropertyBlock(block);
+            var holder = new GameObject(go.name);
+            go.transform.SetParent(holder.transform, false);
+            go.transform.localPosition = new Vector3(0f, 0.15f, 0f);
+            go = holder;
+        }
+        go.transform.localScale *= BodyScale(state);
+        return go.transform;
+    }
+
+    static Vector3 RandomSpot()
+    {
+        Vector3 c = ChickenCoop.RunCentre;
+        Vector2 h = ChickenCoop.RunHalf;
+        return new Vector3(c.x + Random.Range(-h.x, h.x), 0f, c.z + Random.Range(-h.y, h.y));
+    }
+
+    static void Play(Bird bird, string stateName)
+    {
+        if (bird.animator == null || bird.animator.runtimeAnimatorController == null)
+            return;
+        int hash = Animator.StringToHash(stateName);
+        if (bird.animator.HasState(0, hash))
+            bird.animator.CrossFade(hash, 0.2f);
+    }
+
+    static bool Night()
+    {
+        TimeManager time = TimeManager.Instance;
+        if (time == null)
+            return false;
+        float hour = time.HourOfDay;
+        return hour < DawnHour || hour >= DuskHour;
+    }
+
+    void Update()
+    {
+        bool night = Night();
+        if (night != shutIn)
+        {
+            shutIn = night;
+            foreach (Bird b in birds)
+                if (b.body != null)
+                {
+                    b.body.gameObject.SetActive(!night);
+                    if (!night)
+                        b.body.localPosition = ChickenCoop.DoorLocal; // out of the pop door in the morning
+                }
+        }
+        if (night)
+            return;
+        float dt = Time.deltaTime;
+        foreach (Bird b in birds)
+        {
+            if (b.body == null)
+                continue;
+            if (b.walking)
+            {
+                Vector3 to = b.target - b.body.localPosition;
+                to.y = 0f;
+                if (to.magnitude < 0.05f)
+                {
+                    b.walking = false;
+                    b.wait = Random.Range(2f, 7f);
+                    Play(b, Random.value < 0.6f ? "eat" : "idle");
+                    continue;
+                }
+                Quaternion face = Quaternion.LookRotation(to.normalized, Vector3.up);
+                b.body.localRotation = Quaternion.RotateTowards(b.body.localRotation, face, TurnSpeed * dt);
+                b.body.localPosition += to.normalized * Mathf.Min(WalkSpeed * dt, to.magnitude);
+            }
+            else
+            {
+                b.wait -= dt;
+                if (b.wait > 0f)
+                    continue;
+                b.target = RandomSpot();
+                b.walking = true;
+                Play(b, "walk");
+            }
+        }
+    }
+}

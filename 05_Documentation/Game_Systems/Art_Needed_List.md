@@ -1439,3 +1439,8 @@ Made by Art/Blender_Work/hearth.py; Unity +Z is Blender -Y; the origin is the fi
 - structure_cooking_crane (116): a post at the side with an arm over the fire (Tripod draws it, and the pot hangs from its chain).
 - structure_cabinpropaneheater (120) and structure_cabinelectricheater (496): the heaters, lifted onto the cabin floor by CabinHeat.Build.
 - item_cabin_stove, item_fire_back, item_cooking_crane, item_fire_screen, item_fire_grate, item_cabin_propane_heater, item_cabin_electric_heater: the same models for the icons.
+
+## Chickens (slice L1a, 2026-11-29) - in Unity, awaiting in-game check
+- structure_chickencoop: Blender (Art/Blender_Work/structure_chickencoop), 2,944 tris, 5 parts (Coop_Walls planks, Coop_Roof shingles, Coop_Frame posts, Coop_Mesh galvanized wire, Coop_RunFloor dirt), 2048 baked maps; house at the back (Unity -Z), run in front (+Z), nest boxes on +X, pop door at x +0.45. No anchors. ChickenCoop.Build loads it; the feeder, waterer and birds are drawn by code.
+- item_chicken_feed (696 tris), item_chicken_coop_kit (216 tris), item_cooked_eggs (2,048 tris, tin plate + two fried eggs): 1024 baked maps; icons rendered.
+- livestock_hen_0, _1, _2: copies of the Animal pack deluxe hens (Assets/ThirdParty), 0.75 scale, root motion off. Still needed: a rooster and a chick (v2 pack has the Chick), sit/roost animations.

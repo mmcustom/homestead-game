@@ -1273,6 +1273,20 @@ MonoBehaviour:
     kind: 0
     seasonalBuy: 0
     sellCents: 0
+  - itemId: chicken_feed
+    group: 7
+    pool: chicken_feed
+    baseCents: 2000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: chicken_coop_kit
+    group: 7
+    pool: chicken_coop_kit
+    baseCents: 17500
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
   - itemId: sticks
     group: 0
     pool: sticks
