@@ -489,6 +489,20 @@ MonoBehaviour:
     kind: 1
     seasonalBuy: 0
     sellCents: 0
+  - itemId: goat_cheese
+    group: 6
+    pool: goat_cheese
+    baseCents: 800
+    kind: 1
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: goat_butter
+    group: 6
+    pool: goat_butter
+    baseCents: 500
+    kind: 1
+    seasonalBuy: 0
+    sellCents: 0
   - itemId: firewood
     group: 0
     pool: firewood
@@ -1312,6 +1326,34 @@ MonoBehaviour:
     group: 7
     pool: drum_plucker
     baseCents: 15000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: hay_bale
+    group: 7
+    pool: hay_bale
+    baseCents: 900
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: rennet
+    group: 7
+    pool: rennet
+    baseCents: 200
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: butter_churn
+    group: 7
+    pool: butter_churn
+    baseCents: 4500
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: hoof_trimmers
+    group: 7
+    pool: hoof_trimmers
+    baseCents: 1800
     kind: 0
     seasonalBuy: 0
     sellCents: 0

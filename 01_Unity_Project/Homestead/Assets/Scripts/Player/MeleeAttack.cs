@@ -39,6 +39,16 @@ public class MeleeAttack : MonoBehaviour
         }
     }
 
+    // Slice L2b: the Bucket is the equipped tool (milking at a Milk Stand).
+    static bool BucketEquipped
+    {
+        get
+        {
+            InventoryManager inventory = InventoryManager.Instance;
+            return inventory != null && inventory.EquippedTool != null && inventory.EquippedTool.Id == GoatRules.BucketId;
+        }
+    }
+
     // M0e-2: the Knife is the equipped tool.
     static bool KnifeEquipped
     {
@@ -82,6 +92,28 @@ public class MeleeAttack : MonoBehaviour
                 ToolStatus.Report(work, done);
                 return;
             }
+            string trimming = MilkStand.TrimAimText(player, HandsEmpty, out float trimmed); // slice L2d: bare hands at the Milk Stand, Hoof Trimmers in the pack
+            if (trimming != null)
+            {
+                ToolStatus.Report(trimming, trimmed);
+                return;
+            }
+            string churning = Dairy.AimText(player, HandsEmpty, out float churned); // slice L2c: bare hands at a Countertop with the Butter Churn
+            if (churning != null)
+            {
+                ToolStatus.Report(churning, churned);
+                return;
+            }
+        }
+        // Slice L2b: the Bucket aimed at a doe on a Milk Stand milks her.
+        if (canUse && BucketEquipped)
+        {
+            string milking = MilkStand.AimText(player, true, out float drawn);
+            if (milking != null)
+            {
+                ToolStatus.Report(milking, drawn);
+                return;
+            }
         }
         bool stab = NextIsStab;
         Animal target = canUse && mode != MeleeRules.Mode.None ? TargetAnimalWithin(player, MeleeRules.ReachFor(mode, stab)) : null;
@@ -95,6 +127,12 @@ public class MeleeAttack : MonoBehaviour
         if (attack == null || player == null)
             return;
         UpdatePrompt();
+        if (BucketEquipped)
+        {
+            if (player.CanUseTools && attack.IsPressed())
+                MilkStand.MilkStroke(player); // slice L2b: held click at a doe on a Milk Stand
+            return;
+        }
         if (KnifeEquipped)
         {
             UpdateKnife();
@@ -117,6 +155,10 @@ public class MeleeAttack : MonoBehaviour
         if (JournalManager.Instance != null)
             JournalManager.Instance.NoteHappening(KnowHowRules.Happening.Punched); // the first punch opens the Know-how entry (once; later calls add nothing)
         if (ProcessingStation.PluckStroke(player)) // slice L1d: bare hands at the station pluck the scalded bird
+            return;
+        if (Dairy.ChurnStroke(player)) // slice L2c: bare hands at a Countertop with the Butter Churn churn the cream
+            return;
+        if (MilkStand.TrimStroke(player)) // slice L2d: bare hands at the Milk Stand trim a goat's hooves
             return;
         Strike(player);
     }

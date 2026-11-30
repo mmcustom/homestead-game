@@ -667,6 +667,46 @@ public class PhoneView : MonoBehaviour
                 }
             }
         Fixed(Label(content, $"Birds are delivered to the coop the next morning at {ChickenRules.ArriveHour} a.m.", 15, new Color(1f, 1f, 1f, 0.7f), TextAnchor.UpperLeft, false).gameObject, 44f);
+
+        // Goats (slice L2a): goats for each finished shed, delivered the next morning.
+        Section("Goats");
+        var sheds = new List<WoodPileState>();
+        if (wood != null)
+            foreach (WoodPileState pile in wood.Piles)
+                if (pile.kind == PileKind.GoatShed)
+                    sheds.Add(pile);
+        if (sheds.Count == 0 || stock == null)
+            Fixed(Label(content, GoatRules.NoShed, 17, new Color(1f, 1f, 1f, 0.85f), TextAnchor.MiddleLeft, false).gameObject, 66f);
+        else
+            foreach (WoodPileState shed in sheds)
+            {
+                int goats = stock.GoatCount(shed.id), coming = stock.GoatsOnTheWay(shed.id);
+                Row(GoatRules.ShedName, $"{goats} of {GoatRules.Capacity} goats" + (coming > 0 ? $", {coming} on the way" : ""));
+                WoodPileState target = shed;
+                if (GoatRules.Fits(goats, coming, GoatRules.StarterDoes + GoatRules.StarterBucks))
+                    Action($"Starter herd: 2 does, 1 buck  ({Money.Format(GoatRules.StarterHerdCents)})", new Color(0.75f, 0.55f, 0.2f), () =>
+                    {
+                        stock.OrderGoats(target, GoatRules.StarterDoes, GoatRules.StarterBucks, GoatRules.StarterHerdCents, out string message);
+                        Show("contractors");
+                        Toast(message);
+                    });
+                if (GoatRules.Fits(goats, coming, 1))
+                {
+                    Action($"A doe  ({Money.Format(GoatRules.DoeCents)})", new Color(0.75f, 0.55f, 0.2f), () =>
+                    {
+                        stock.OrderGoats(target, 1, 0, GoatRules.DoeCents, out string message);
+                        Show("contractors");
+                        Toast(message);
+                    });
+                    Action($"A buck  ({Money.Format(GoatRules.BuckCents)})", new Color(0.75f, 0.55f, 0.2f), () =>
+                    {
+                        stock.OrderGoats(target, 0, 1, GoatRules.BuckCents, out string message);
+                        Show("contractors");
+                        Toast(message);
+                    });
+                }
+            }
+        Fixed(Label(content, $"Goats are delivered to the shed the next morning at {GoatRules.ArriveHour} a.m.", 15, new Color(1f, 1f, 1f, 0.7f), TextAnchor.UpperLeft, false).gameObject, 44f);
     }
 
     static string ElectricWords(CrewJob job)

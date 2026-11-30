@@ -826,7 +826,10 @@ public class CraftingScreen : GameScreen
             case PileKind.ChickenCoopSite:
             case PileKind.ChickenCoopKitSite:
             case PileKind.ChickenCoop:
-            case PileKind.ProcessingStation: return BuildCategories[8];
+            case PileKind.ProcessingStation:
+            case PileKind.GoatShedSite:
+            case PileKind.MilkStand:
+            case PileKind.GoatShed: return BuildCategories[8];
             default: return BuildCategories[1];
         }
     }
@@ -1101,6 +1104,9 @@ public class CraftingScreen : GameScreen
             case PileKind.ChickenCoopKitSite: return ChickenRules.SiteHelp(true);
             case PileKind.ChickenCoop: return ChickenRules.CoopHelp;
             case PileKind.ProcessingStation: return ProcessingRules.Help; // slice L1d
+            case PileKind.GoatShedSite: return GoatRules.SiteHelp();      // slice L2a
+            case PileKind.GoatShed: return GoatRules.ShedHelp;
+            case PileKind.MilkStand: return GoatRules.StandHelp;          // slice L2b
             case PileKind.CabinPropaneHeater: return HearthRules.Help(true);
             case PileKind.CabinElectricHeater: return HearthRules.Help(false);
             case PileKind.DeliveryPad: return DeliveryRules.Help();

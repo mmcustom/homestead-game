@@ -27,3 +27,6 @@ Thumbs.db
 /Art/References/
 /Art/deer.png
 /_claude_tmp/
+# NatureManufacture store packs (Forest Environment, Winter Mountains): several GB, re-import from the Asset Store, not committed (2026-11-29)
+/01_Unity_Project/Homestead/Assets/NatureManufacture Assets/
+/01_Unity_Project/Homestead/Assets/NatureManufacture Assets.meta

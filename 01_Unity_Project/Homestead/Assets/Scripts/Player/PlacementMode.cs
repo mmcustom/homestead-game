@@ -125,6 +125,8 @@ public class PlacementMode : MonoBehaviour
             case PileKind.ChickenCoopSite:      // the run faces the way it is turned (L1a)
             case PileKind.ChickenCoopKitSite:
             case PileKind.ProcessingStation:    // L1d
+            case PileKind.GoatShedSite:         // the open side faces the way it is turned (L2a)
+            case PileKind.MilkStand:            // the stanchion faces the way it is turned (L2b)
             case PileKind.RootCellarSite:
             case PileKind.SawPitSite:
             case PileKind.SawmillSite:

@@ -14,7 +14,11 @@ public static class StructureVisuals
     public static void Build(Transform parent, WoodPileState state, Material bark, List<GameObject> pieces, out Vector3 boxCenter, out Vector3 boxSize)
     {
         if (ArtSwap.TryBuild(parent, state, bark, pieces, out boxCenter, out boxSize))
+        {
+            if (state != null && state.kind == PileKind.Countertop)
+                Dairy.Draw(parent, state, pieces); // the churn and a dairy batch on the counter's art (L2c)
             return;
+        }
         BuildPrimitive(parent, state, bark, pieces, out boxCenter, out boxSize);
     }
 
@@ -40,6 +44,9 @@ public static class StructureVisuals
             case PileKind.ChickenCoopKitSite: ChickenCoop.BuildSite(parent, state, pieces, out boxCenter, out boxSize); return; // the coop's sites (L1a)
             case PileKind.ChickenCoop: ChickenCoop.Build(parent, state, pieces, out boxCenter, out boxSize); return;            // the coop, its run and its birds
             case PileKind.ProcessingStation: ProcessingStation.Build(parent, state, pieces, out boxCenter, out boxSize); return; // L1d
+            case PileKind.GoatShedSite: GoatShed.BuildSite(parent, state, pieces, out boxCenter, out boxSize); return;          // the goat shed's site (L2a)
+            case PileKind.GoatShed: GoatShed.Build(parent, state, pieces, out boxCenter, out boxSize); return;                  // the shed, its rack, trough and goats
+            case PileKind.MilkStand: MilkStand.Build(parent, state, pieces, out boxCenter, out boxSize); return;                // the stand, and a doe on it (L2b)
             case PileKind.PowerShed:
             case PileKind.SolarRack:
             case PileKind.Generator: PowerStructures.Build(parent, state, pieces, out boxCenter, out boxSize); return; // the power system (E1)
@@ -110,7 +117,7 @@ public static class StructureVisuals
             case PileKind.KitchenSite:
             case PileKind.KitchenRoofSite: BuildKitchenSite(parent, state, bark, pieces, random, out boxCenter, out boxSize); return;
             case PileKind.Kitchen: BuildKitchen(parent, state, bark, pieces, random, out boxCenter, out boxSize); return;
-            case PileKind.Countertop: BuildCountertop(parent, bark, pieces, out boxCenter, out boxSize); return;
+            case PileKind.Countertop: BuildCountertop(parent, bark, pieces, out boxCenter, out boxSize); Dairy.Draw(parent, state, pieces); return; // the churn and a dairy batch on it (L2c)
             case PileKind.Grill: BuildGrill(parent, bark, pieces, random, out boxCenter, out boxSize); return;
             case PileKind.SlopSink: BuildSlopSink(parent, state, bark, pieces, out boxCenter, out boxSize); return;
             default: BuildSite(parent, state, bark, pieces, random, out boxCenter, out boxSize); return;
@@ -1527,12 +1534,14 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
                 case PileKind.PowerShedSite: return ElectricianSite.Prompt(state); // book the electrician (E4)
                 case PileKind.ChickenCoop: return ChickenCoop.Prompt(state); // the coop screen (L1a)
                 case PileKind.ProcessingStation: return ProcessingStation.Prompt(state); // scald, or what to do next (L1d)
+                case PileKind.GoatShed: return GoatShed.Prompt(state); // the shed screen (L2a)
+                case PileKind.MilkStand: return MilkStand.Prompt(state); // send her back (L2b)
                 case PileKind.DrilledWellSite: return DrilledSitePrompt();
                 case PileKind.PowerShed:
                 case PileKind.SolarRack:
                 case PileKind.Generator: return PowerStructures.Prompt(state);
                 case PileKind.Kitchen: return KitchenPrompt();
-                case PileKind.Countertop: return Name + "\nA work surface under the kitchen roof - nothing to do at it yet";
+                case PileKind.Countertop: return Dairy.Prompt(state, Name); // cheese, cream and butter (L2c)
                 case PileKind.Grill: return GrillPrompt();
                 case PileKind.SlopSink: return SinkPrompt();
                 case PileKind.LeachHopper: return HopperPrompt();
@@ -3658,6 +3667,10 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
                     return ChickenCoop.Header(state);
                 case PileKind.ProcessingStation:
                     return ProcessingStation.Header(state);
+                case PileKind.GoatShed:
+                    return GoatShed.Header(state);
+                case PileKind.MilkStand:
+                    return MilkStand.Header(state);
                 case PileKind.HoseBib:
                 case PileKind.HoseReel:
                 case PileKind.HandPump:
@@ -3687,6 +3700,8 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
                     ? (WoodManager.HammerEquipped ? "Dismantle the hearth  (half the Stone and Clay back, rounded down; the fire must be out)" : "Dismantle the hearth  (needs the Hammer)")
                     : "";
             }
+            if (Dairy.IsCounter(state.kind) && Dairy.SecondaryPrompt(state) is string dairy)
+                return dairy; // fit the Butter Churn, or take it back before the Hammer takes the counter down (L2c)
             if (state.kind == PileKind.GardenBed)
                 return GardenBeds.SecondaryPrompt(state);
             if (state.kind == PileKind.SeedlingBench)
@@ -3709,6 +3724,10 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
                 return ChickenCoop.SecondaryPrompt(state); // fill the feeder or waterer (L1a)
             if (ProcessingStation.IsKind(state.kind))
                 return ProcessingStation.SecondaryPrompt(state); // load water and Firewood, fit the plucker (L1d)
+            if (GoatShed.IsKind(state.kind))
+                return GoatShed.SecondaryPrompt(state); // fill the hay rack or the trough (L2a)
+            if (MilkStand.IsKind(state.kind))
+                return MilkStand.SecondaryPrompt(state); // the Hammer takes it down (L2b)
             if (state.kind == PileKind.DrilledWell)
                 return PoweredUpgrades.WellSecondaryPrompt(state); // fit the pump, or lay pipe (E2)
             if (state.kind == PileKind.VentOpener)
@@ -3790,6 +3809,8 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
             case PileKind.CabinElectricHeater: CabinHeat.Interact(state); break; // on or off (H1)
             case PileKind.PowerShedSite: ElectricianSite.Interact(state); break; // what it is for (E4)
             case PileKind.ChickenCoop: ChickenCoop.Interact(this); break; // the coop screen (L1a)
+            case PileKind.GoatShed: GoatShed.Interact(this); break; // the shed screen (L2a)
+            case PileKind.MilkStand: MilkStand.Interact(state); break; // send her back to the herd (L2b)
             case PileKind.ProcessingStation: // scald the bird; with no bird, take what was left on it (L1d)
                 if (!ProcessingStation.Busy(state) && ProcessingStation.TakeLeftovers(state))
                     break;
@@ -3800,7 +3821,7 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
             case PileKind.SolarRack:
             case PileKind.Generator: PowerStructures.Interact(state); break;
             case PileKind.Kitchen: ToolStatus.Flash($"{Name}: {KitchenFire()}. Light it, feed it and cook at the fire itself.", 3.5f); break;
-            case PileKind.Countertop: ToolStatus.Flash($"{Name}: a work surface under the roof. Nothing to do at it yet.", 3f); break;
+            case PileKind.Countertop: Dairy.Interact(state); break; // start, check or take a dairy batch (L2c)
             case PileKind.Grill: ToolStatus.Flash($"{Name}: {GrillFire()}. Light it, feed it and cook at the fire on top.", 3.5f); break;
             case PileKind.SlopSink: DrawFromSink(); break;
             case PileKind.LeachHopper: HopperInteract(); break;
@@ -3994,6 +4015,10 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
             else
                 StoreMaterials();
         }
+        else if (Dairy.IsCounter(state.kind) && (WoodManager.HammerEquipped ? Dairy.TakeBack(state) : Dairy.Secondary(state)) is string dairySaid)
+        {
+            ToolStatus.Flash(dairySaid, 4f); // the Butter Churn on, or the churn and batch off before the counter comes down (L2c)
+        }
         else if (state.kind == PileKind.GardenBed)
         {
             GardenBeds.Secondary(state);
@@ -4051,6 +4076,22 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
                 Dismantle(); // half its materials back (L1d)
             else
                 ToolStatus.Flash(ProcessingStation.Secondary(state), 3f);
+        }
+        else if (MilkStand.IsKind(state.kind))
+        {
+            if (WoodManager.HammerEquipped && MilkStand.Busy(state))
+                ToolStatus.Flash(GoatRules.StandBusy, 3f);
+            else if (WoodManager.HammerEquipped)
+                Dismantle(); // half its materials back (L2b)
+        }
+        else if (GoatShed.IsKind(state.kind))
+        {
+            if (WoodManager.HammerEquipped && GoatShed.HasGoats(state))
+                ToolStatus.Flash(GoatRules.GoatsFirst, 3f);
+            else if (WoodManager.HammerEquipped)
+                Dismantle(); // half its materials back (L2a)
+            else
+                ToolStatus.Flash(GoatShed.Secondary(state), 3f); // R fills the hay rack, or the trough
         }
         else if (ChickenCoop.IsKind(state.kind))
         {

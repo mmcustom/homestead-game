@@ -76,7 +76,7 @@ public class ProcessingL1dTests
         string melee = SourceText("Scripts/Player/MeleeAttack.cs");
         Assert.That(melee, Does.Contain("ProcessingStation.KnifeStroke(player)"));
         Assert.That(melee, Does.Contain("ProcessingStation.PluckStroke(player)"));
-        Assert.That(SourceText("Scripts/Managers/WoodManager.cs"), Does.Contain("ChickenCoopKitSite, ChickenCoop, ProcessingStation }"), "appended");
+        Assert.That(SourceText("Scripts/Managers/WoodManager.cs"), Does.Contain("ChickenCoopKitSite, ChickenCoop, ProcessingStation,"), "appended (the Goat Shed kinds follow, L2a)");
         Assert.That(SourceText("Scripts/UI/CoopScreen.cs"), Does.Contain("LivestockManager.Instance.TakeForProcessing(bird, out string message)"));
         Assert.That(SourceText("Scripts/Managers/LivestockManager.cs"), Does.Contain("public int taken;"));
     }
