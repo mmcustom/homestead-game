@@ -158,6 +158,8 @@ public static class MarketCatalog
         Row("chicken_eggs", MarketGroup.Farm, 100, MarketKind.Bought),
         Row(ProcessingRules.WholeId, MarketGroup.Farm, ProcessingRules.WholeChickenCents, MarketKind.Bought), // slice L1d: a dressed bird
         Row("goat_milk", MarketGroup.Farm, 100, MarketKind.Bought),
+        Row(DairyRules.CheeseId, MarketGroup.Farm, DairyRules.CheeseCents, MarketKind.Bought), // slice L2c
+        Row(DairyRules.ButterId, MarketGroup.Farm, DairyRules.ButterCents, MarketKind.Bought),
         Homemade("firewood", MarketGroup.WoodStone, 100), // these three on the shelf since 2026-11-27
         Homemade("logs", MarketGroup.WoodStone, 300),
         Homemade("stone", MarketGroup.WoodStone, 100),
@@ -312,6 +314,10 @@ public static class MarketCatalog
         Row(ChickenRules.NettingId, MarketGroup.Stocked, ChickenRules.NettingCents, MarketKind.Stocked),
         // L1d (2026-11-29): the Drum Plucker.
         Row(ProcessingRules.PluckerId, MarketGroup.Stocked, ProcessingRules.PluckerCents, MarketKind.Stocked),
+        Row(GoatRules.HayId, MarketGroup.Stocked, GoatRules.HayCents, MarketKind.Stocked),   // L2a
+        Row(DairyRules.RennetId, MarketGroup.Stocked, DairyRules.RennetCents, MarketKind.Stocked),   // L2c
+        Row(DairyRules.ChurnId, MarketGroup.Stocked, DairyRules.ChurnCents, MarketKind.Stocked),
+        Row(GoatRules.TrimmersId, MarketGroup.Stocked, GoatRules.TrimmersCents, MarketKind.Stocked),   // L2d
         // Everything you need or can build (Mike, 2026-11-27; SupplyRules): the materials the store did not deal in, now bought and sold, and Iron Bars sold only.
         Homemade(SupplyRules.SticksId, MarketGroup.WoodStone, SupplyRules.SticksCents),
         Homemade(SupplyRules.BranchesId, MarketGroup.WoodStone, SupplyRules.BranchesCents),

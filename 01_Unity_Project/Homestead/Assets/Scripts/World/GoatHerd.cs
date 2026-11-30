@@ -1,0 +1,278 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// Slice L2a: the goats of one Goat Shed, drawn grazing their pen (GoatShed builds this under the shed's view). By day each goat walks to a spot in the pen, grazes
+// or stands a while, and walks on; with no pen they keep to the ground just in front of the shed. At night (after dusk, before dawn) they stand in the shed.
+// The look is the Animal pack deluxe's goat (Resources/Art/livestock_goat, with its Animator: idle, walk, eat): a buck drawn a little larger, a kid smaller.
+// With no prefab a small brown block stands in. Positions are world positions; the pen's squares come from GoatShed.PenCells, looked at again every 30 s.
+public class GoatHerd : MonoBehaviour
+{
+    const float WalkSpeed = 0.55f, TurnSpeed = 180f, BuckScale = 1.12f, KidScale = 0.5f;
+    const float DawnHour = 6.5f, DuskHour = 19.5f, PenLookSeconds = 30f;
+
+    class Goat
+    {
+        public int id;
+        public Transform body;
+        public Animator animator;
+        public Vector3 target;     // world
+        public float wait;
+        public bool walking;
+        public bool wasKid;
+        public Mode mode = Mode.None;
+    }
+
+    enum Mode { None, Graze, Shed, Loose }
+
+    int shedId;
+    readonly List<Goat> goats = new List<Goat>();
+    List<Vector2> pen = new List<Vector2>();
+    float penLook;
+    bool subscribed;
+
+    public void Bind(int id) => shedId = id;
+
+    void Start()
+    {
+        LookAtPen();
+        Spawn();
+        if (LivestockManager.Instance != null)
+        {
+            LivestockManager.Instance.Changed += OnHerdChanged;
+            subscribed = true;
+        }
+    }
+
+    void OnDestroy()
+    {
+        if (subscribed && LivestockManager.Instance != null)
+            LivestockManager.Instance.Changed -= OnHerdChanged;
+    }
+
+    void OnHerdChanged()
+    {
+        if (LivestockManager.Instance == null)
+            return;
+        List<GoatState> states = LivestockManager.Instance.GoatsIn(shedId);
+        if (states.Count != goats.Count || states.Exists(s => { Goat g = goats.Find(x => x.id == s.id); return g == null || g.wasKid != GoatRules.IsKid(s.ageDays); }))
+            Spawn();
+    }
+
+    void LookAtPen()
+    {
+        WoodPileState shed = LivestockManager.FindShed(shedId);
+        pen = shed != null ? GoatShed.PenCells(shed) : new List<Vector2>();
+        penLook = PenLookSeconds;
+    }
+
+    void Spawn()
+    {
+        foreach (Goat g in goats)
+            if (g.body != null)
+                Destroy(g.body.gameObject);
+        goats.Clear();
+        if (LivestockManager.Instance == null)
+            return;
+        foreach (GoatState state in LivestockManager.Instance.GoatsIn(shedId))
+        {
+            Transform body = MakeBody(state);
+            body.SetParent(transform, false);
+            body.position = DaySpot();
+            body.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+            var goat = new Goat { id = state.id, body = body, animator = body.GetComponentInChildren<Animator>(), target = body.position, wait = Random.Range(0f, 5f), wasKid = GoatRules.IsKid(state.ageDays) };
+            goats.Add(goat);
+            Play(goat, "idle");
+        }
+    }
+
+    static float BodyScale(GoatState state)
+    {
+        if (GoatRules.IsKid(state.ageDays))
+            return Mathf.Lerp(KidScale * 0.7f, KidScale * 1.3f, state.ageDays / GoatRules.KidAgeDays);
+        if (GoatRules.IsGrown(state.ageDays))
+            return state.buck ? BuckScale : 1f;
+        float t = (state.ageDays - GoatRules.KidAgeDays) / (GoatRules.GrownAgeDays - GoatRules.KidAgeDays);
+        return Mathf.Lerp(0.7f, state.buck ? BuckScale : 1f, t);
+    }
+
+    static Transform MakeBody(GoatState state)
+    {
+        GameObject prefab = Resources.Load<GameObject>("Art/livestock_goat");
+        GameObject go;
+        if (prefab != null)
+        {
+            go = Instantiate(prefab);
+            foreach (Collider c in go.GetComponentsInChildren<Collider>())
+                Destroy(c);
+        }
+        else
+        {
+            var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Destroy(cube.GetComponent<Collider>());
+            cube.transform.localScale = new Vector3(0.35f, 0.7f, 1.0f);
+            var block = new MaterialPropertyBlock();
+            block.SetColor("_BaseColor", state.buck ? new Color(0.35f, 0.25f, 0.18f) : new Color(0.85f, 0.8f, 0.72f));
+            cube.GetComponent<MeshRenderer>().SetPropertyBlock(block);
+            go = new GameObject();
+            cube.transform.SetParent(go.transform, false);
+            cube.transform.localPosition = new Vector3(0f, 0.45f, 0f);
+        }
+        go.name = GoatRules.GoatName(state.buck, state.ageDays);
+        go.transform.localScale *= BodyScale(state);
+        return go.transform;
+    }
+
+    static float Ground(Vector3 at)
+    {
+        Terrain terrain = Terrain.activeTerrain;
+        return terrain != null ? terrain.SampleHeight(at) + terrain.transform.position.y : at.y;
+    }
+
+    Vector3 DaySpot()
+    {
+        Vector3 p;
+        if (pen.Count > 0)
+        {
+            Vector2 cell = pen[Random.Range(0, pen.Count)];
+            p = new Vector3(cell.x + Random.Range(-0.4f, 0.4f), 0f, cell.y + Random.Range(-0.4f, 0.4f));
+        }
+        else
+        {
+            // No pen: the ground just in front of the shed.
+            p = transform.TransformPoint(new Vector3(Random.Range(-1.3f, 1.3f), 0f, GoatRules.ShedDepth / 2f + Random.Range(0.6f, 2.2f)));
+        }
+        p.y = Ground(p);
+        return p;
+    }
+
+    Vector3 NightSpot()
+    {
+        Vector3 c = GoatShed.InsideCentre;
+        Vector2 h = GoatShed.InsideHalf;
+        Vector3 p = transform.TransformPoint(new Vector3(c.x + Random.Range(-h.x, h.x), 0f, c.z + Random.Range(-h.y, h.y)));
+        p.y = transform.position.y;
+        return p;
+    }
+
+    static void Play(Goat goat, string stateName)
+    {
+        if (goat.animator == null || goat.animator.runtimeAnimatorController == null)
+            return;
+        int hash = Animator.StringToHash(stateName);
+        if (goat.animator.HasState(0, hash))
+            goat.animator.CrossFade(hash, 0.2f);
+    }
+
+    static bool Night()
+    {
+        TimeManager time = TimeManager.Instance;
+        if (time == null)
+            return false;
+        float hour = time.HourOfDay;
+        return hour < DawnHour || hour >= DuskHour;
+    }
+
+    void Update()
+    {
+        penLook -= Time.deltaTime;
+        if (penLook <= 0f)
+            LookAtPen();
+        LivestockManager stock = LivestockManager.Instance;
+        WoodPileState shed = LivestockManager.FindShed(shedId);
+        // In the shed: at night, and by day with the door shut (L2d).
+        bool shutIn = Night() || shed != null && GoatShed.DoorShut(shed);
+        float dt = Time.deltaTime;
+        foreach (Goat g in goats)
+        {
+            if (g.body == null)
+                continue;
+            GoatState st = stock != null ? stock.GoatById(g.id) : null;
+            // A goat on the Milk Stand is drawn there, not here (L2b).
+            bool show = st != null && st.onStand == 0;
+            if (g.body.gameObject.activeSelf != show)
+                g.body.gameObject.SetActive(show);
+            if (!show)
+                continue;
+            Mode mode = st.escaped ? Mode.Loose : shutIn ? Mode.Shed : Mode.Graze;
+            if (mode != g.mode)
+            {
+                g.mode = mode;
+                g.body.position = mode == Mode.Shed ? NightSpot() : mode == Mode.Loose ? LooseSpot(st) : DaySpot();
+                g.walking = false;
+                g.wait = Random.Range(1f, 6f);
+                SetLoose(g, st, mode == Mode.Loose);
+                Play(g, "idle");
+            }
+            if (mode == Mode.Shed)
+                continue; // they stand quietly in the shed
+            float speed = WalkSpeed * (GoatRules.Lame(st.hoofDays) ? 0.5f : 1f); // a lame goat hobbles (L2d)
+            if (g.walking)
+            {
+                Vector3 to = g.target - g.body.position;
+                to.y = 0f;
+                if (to.magnitude < 0.08f)
+                {
+                    g.walking = false;
+                    g.wait = Random.Range(4f, 12f);
+                    Play(g, (pen.Count > 0 || mode == Mode.Loose) && Random.value < 0.7f ? "eat" : "idle");
+                    continue;
+                }
+                Quaternion face = Quaternion.LookRotation(to.normalized, Vector3.up);
+                g.body.rotation = Quaternion.RotateTowards(g.body.rotation, face, TurnSpeed * dt);
+                Vector3 next = g.body.position + to.normalized * Mathf.Min(speed * dt, to.magnitude);
+                next.y = Ground(next);
+                g.body.position = next;
+            }
+            else
+            {
+                g.wait -= dt;
+                if (g.wait > 0f)
+                    continue;
+                g.target = mode == Mode.Loose ? LooseSpot(st) : DaySpot();
+                g.walking = true;
+                Play(g, "walk");
+            }
+        }
+    }
+
+    // A loose goat wanders within 3 m of where it got out (L2d).
+    static Vector3 LooseSpot(GoatState st)
+    {
+        var p = new Vector3(st.escX + Random.Range(-3f, 3f), 0f, st.escZ + Random.Range(-3f, 3f));
+        p.y = Ground(p);
+        return p;
+    }
+
+    // A loose goat can be led home: a collider to aim at and E (LooseGoat).
+    static void SetLoose(Goat g, GoatState st, bool loose)
+    {
+        LooseGoat handle = g.body.GetComponent<LooseGoat>();
+        if (loose && handle == null)
+        {
+            var box = g.body.gameObject.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, 0.6f, 0f);
+            box.size = new Vector3(0.5f, 1.1f, 1.4f);
+            g.body.gameObject.AddComponent<LooseGoat>().Bind(st.id);
+        }
+        else if (!loose && handle != null)
+        {
+            Destroy(handle);
+            Destroy(g.body.GetComponent<BoxCollider>());
+        }
+    }
+}
+
+// A loose goat (L2d): E leads it home to its shed.
+public class LooseGoat : MonoBehaviour, IInteractable
+{
+    int goatId;
+    public void Bind(int id) => goatId = id;
+    GoatState Goat => LivestockManager.Instance != null ? LivestockManager.Instance.GoatById(goatId) : null;
+    public string InteractionPrompt => "Lead the goat home";
+    public bool CanInteract(PlayerController player) => Goat != null && Goat.escaped;
+    public void Interact(PlayerController player)
+    {
+        if (LivestockManager.Instance != null)
+            LivestockManager.Instance.LeadHome(Goat);
+    }
+}

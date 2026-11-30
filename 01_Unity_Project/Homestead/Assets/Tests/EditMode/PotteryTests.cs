@@ -491,7 +491,7 @@ public class PotteryTests
         Assert.That((int)Kind("WorkshopSite"), Is.EqualTo(33));
         Assert.That((int)Kind("Workshop"), Is.EqualTo(34));
         Assert.That((int)Kind("Felled"), Is.EqualTo(0));
-        Assert.That(Enum.GetValues(Find("PileKind")).Length, Is.EqualTo(111));
+        Assert.That(Enum.GetValues(Find("PileKind")).Length, Is.EqualTo(114)); // the Milk Stand (L2b); the Goat Shed and its site (L2a)
     }
 
     [Test]

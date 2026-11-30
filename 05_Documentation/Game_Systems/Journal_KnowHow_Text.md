@@ -542,3 +542,51 @@ Choose the bird on the coop screen and press Process: it goes to the cone. Equip
 Carry the Plucked Chicken to a Countertop or the Slop Sink and dress it with the Knife (hold click). You get a Whole Chicken to roast or sell, Giblets to cook, Soup Bones, and Blood and Offal.
 
 Nothing is wasted. Simmer Soup Bones with water in the Cooking Pot for Chicken Broth; grind three of the Cooked Bones left over into Fertilizer. Blood and Offal go in the Compost Bin, where each counts as three Rot. Sew twenty Feathers into a Feather Pillow for more restful sleep, or keep them for fletching.
+
+## 47. Keeping Goats
+
+Trigger: a Goat Shed or its site placed, the shed screen opened, goats ordered, or Hay first held.
+
+Goats live in a Goat Shed: a three-sided shed with a hay rack and a water trough. Build it from the Build tab (Farming and Livestock): mark out the site, deliver 12 Lumber, 6 Logs and a Box of Nails, and finish it with the Hammer. It holds 8 goats.
+
+Give them a pen: build a closed ring of fence around the shed (any fence, with a gate to get in). The shed screen shows the pen's size and the grass in it. From spring to fall the grass grows and the goats graze it; a pen of about 200 square metres, a wattle ring six sections a side, keeps one goat in grass. In winter no grass grows, and a small pen is soon grazed bare.
+
+Then they eat Hay. Buy bales at the Trading Post and press R at the shed to put one in the rack (it holds four). Each goat eats about 2 kg a day and drinks about 4 L; carry water and press R to fill the trough. With no pen at all they stay by the shed and live on Hay.
+
+Order goats on the phone (Contractors) or from the shed screen (E): a starter herd of two does and a buck for $700, or a doe or buck on its own. They arrive the next morning. Like the chickens, goats left without food or water go hungry, then sicken after three days, and a sick goat left unfed dies. Sell one you no longer want from the shed screen.
+
+## 48. Breeding and Milking Goats
+
+Trigger: a Milk Stand placed, a doe bred or kidding, a doe milked, or Goat Milk first held.
+
+Goats breed in the fall. From September to January, a grown doe that shares her shed with a grown buck comes into season, and most are bred within a few weeks. The shed screen shows when her kids are due: about five months later, in the spring. She has one to three, twins most often. Kids count toward the shed's 8 goats; any with no room are sold to a neighbour.
+
+Kidding brings her into milk for about ten months: about 2 L a day at first, 3 L at her peak, then less as the months go by. Her kids drink part of it for their first two months, until they are weaned. A hungry or sick doe makes no milk.
+
+Build a Milk Stand (Build tab, Farming and Livestock: 3 Lumber and a Box of Nails, with the Hammer). On the shed screen, choose a doe in milk and press Take her to the Milk Stand. Equip the Bucket and hold click on her to milk: every litre is a Goat Milk in your pack. She goes back to the herd when she is milked out, or press E at the stand.
+
+Milk her morning and evening. Her udder holds about three quarters of a day's milk, so milked only once a day she gives about three quarters as much. Left unmilked for about five days, she dries off until she kids again. Goat Milk keeps two days: drink it, sell it, or keep it for the cheese and butter to come.
+
+## 49. Cheese and Butter
+
+Trigger: a dairy batch started at a Countertop, the Butter Churn fitted, cream churned, or Rennet, Goat Cheese, Goat Cream, Goat Butter or the Butter Churn first held.
+
+Goat Milk becomes cheese and butter at a Countertop in the Covered Outdoor Kitchen, and both keep far longer than the milk and sell for more.
+
+Soft goat cheese: carry 4 Goat Milk, 1 Salt and 1 Rennet (Trading Post) and press E at a Countertop. The milk is warmed, salted and set with the rennet, and in 12 hours E takes a soft Goat Cheese off the counter. It keeps two weeks, longer in the Root Cellar, and the Trading Post pays about $8 for it.
+
+Cream and butter: carry 4 Goat Milk without Rennet and press E. The milk settles for a day while the cream rises; then E skims 1 Goat Cream and gives the 3 Goat Milk back. Fit a Butter Churn (Trading Post) to the counter with R. With 2 Goat Cream in your pack, hold click on the counter with bare hands to churn: you get 1 Goat Butter and 1 Buttermilk to drink. Butter keeps a month.
+
+One batch sits on a counter at a time. With the Hammer, R first takes the churn and any batch back, then takes the counter down.
+
+## 50. Guarding the Herd
+
+Trigger: a goat loose, a coyote at the goat shed, the shed door shut or opened, a goat's hooves trimmed, or Hoof Trimmers first held.
+
+Goats are climbers and jumpers. A pen of wattle won't hold them: now and then a goat hops out in the morning and wanders off to eat whatever it finds, garden crops first. A pen of deer fence and gates keeps them in. The shed screen says which you have.
+
+A loose goat stays near where it got out. Walk up to it and press E to lead it home; if you don't, it comes home on its own at dusk, after a day in your garden.
+
+Coyotes hunt at night and go for kids first. Shut the shed door at dusk (R at the shed with nothing to pour, or the door button on the shed screen) and open it in the morning so the goats can graze. A deer-fence pen keeps coyotes out too.
+
+Goats' hooves keep growing and need trimming about every two months. The shed screen says when they're due; left three months, the goat goes lame, hobbles and gives a third less milk. Buy Hoof Trimmers at the Trading Post, send the goat to the Milk Stand from the shed screen, and hold click on her with bare hands to trim. The Vet will also do it, once the Vet is on your phone.

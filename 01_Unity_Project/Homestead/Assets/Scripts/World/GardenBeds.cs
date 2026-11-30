@@ -283,6 +283,34 @@ public static class GardenBeds
         return true;
     }
 
+    // A loose goat (L2d) nibbles the nearest planted bed within reach that a deer could get at and would eat: the bite, and the crop's name (null if none).
+    public static string GoatNibble(Vector3 near, float reach, float bite)
+    {
+        WoodManager wood = WoodManager.Instance;
+        if (wood == null)
+            return null;
+        WoodPileState best = null;
+        float bestDistance = reach;
+        foreach (WoodPileState bed in wood.Piles)
+        {
+            GardenRules.Crop crop = bed.kind == PileKind.GardenBed && IsDug(bed) ? CropOf(bed) : null;
+            if (crop == null || Dead(bed) || !FenceRules.DeerEats(crop.id))
+                continue;
+            float d = Vector2.Distance(new Vector2(near.x, near.z), new Vector2(bed.position.x, bed.position.z));
+            if (d > bestDistance || wood.FenceProtectionAt(bed.position).deer)
+                continue;
+            bestDistance = d;
+            best = bed;
+        }
+        if (best == null)
+            return null;
+        best.cropDamage = GardenRules.Clamp01(best.cropDamage + bite);
+        if (best.cropDamage >= 1f)
+            best.cropFlags |= GardenRules.FlagDead;
+        wood.NotifyChanged(best);
+        return CropOf(best).name;
+    }
+
     // Whether a raid on this bed comes as an animal the player can see: near and awake, with the wildlife running.
     static bool RaiderSeen(WoodPileState bed)
     {

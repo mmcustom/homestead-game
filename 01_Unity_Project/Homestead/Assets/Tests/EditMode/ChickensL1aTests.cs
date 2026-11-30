@@ -96,7 +96,7 @@ public class ChickensL1aTests
         string sites = SourceText("Scripts/Managers/WellsAndOuthouses.cs");
         Assert.That(sites, Does.Contain("case PileKind.ChickenCoopKitSite: return PileKind.ChickenCoop;"));
         Assert.That(sites, Does.Contain("case PileKind.ChickenCoopKitSite: return ChickenRules.KitBlows;"));
-        Assert.That(SourceText("Scripts/UI/CraftingScreen.cs"), Does.Contain("case PileKind.ChickenCoop:").And.Contain("case PileKind.ProcessingStation: return BuildCategories[8];"), "L1d shares the line with the Processing Station");
+        Assert.That(SourceText("Scripts/UI/CraftingScreen.cs"), Does.Contain("case PileKind.ChickenCoop:").And.Contain("case PileKind.GoatShed: return BuildCategories[8];"), "L1d and L2a share the line: the Processing Station and the Goat Shed");
         Assert.That(SourceText("Scripts/Managers/LivestockManager.cs"), Does.Contain("string ISaveable.SaveFile => \"livestock\";"));
         Assert.That(SourceText("Scripts/UI/PhoneView.cs"), Does.Contain("Section(\"Chickens\");"));
         Assert.That(ChickenRules.KitBlows, Is.LessThan(ChickenRules.BuildBlows), "the kit goes up faster");

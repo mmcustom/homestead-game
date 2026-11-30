@@ -239,3 +239,291 @@ What one bird gives:
 - **item_coop_auto_door and item_run_netting:** small Blender items, with icons.
 - **The fox:** a stand-in made from the wolf model. A real fox model is still needed.
 
+
+# L1d as built (2026-11-29): processing a bird
+
+## Mike's answers
+- **Where:** at a Processing Station, then the kitchen.
+- **How:** hold the right tool for each step.
+- **By-products:** all four: the Whole Chicken and giblets; broth from the feet, back and bones; feathers; blood and offal to the compost.
+- **Drum plucker:** yes, fitted to the station.
+
+## The Processing Station
+- **Build tab, Farming and Livestock:** 4 Lumber and a Box of Nails, built with the Hammer.
+- **What it is:** a killing cone on a post, a scald pot on its own fire ring, and a plucking table.
+- **R at the station:** fits a carried Drum Plucker first, then fills the scald pot (up to 20 L, from the water you carry) or lays Firewood (up to 6).
+- **Saved on its pile:**
+  - `jobItem`: the step (`proc_live`, `proc_dispatched`, `proc_scalded`, or empty).
+  - `jobCount`: 1 for a rooster.
+  - `jobHours`: strokes done on the current step.
+  - `litres`: the pot's water.
+  - `cropFlags` bit 1: the Drum Plucker.
+  - Firewood in its contents.
+
+## The steps
+1. **Choose the bird:** the coop screen's new Process button sends the chosen bird to the nearest free station's cone. A sitting hen's eggs go back to the nest box first. With no station, or every station busy, it says so.
+2. **Dispatch:** hold the Knife and click at the cone (2 strokes). One quiet line thanks the bird, the Journal's `taken` count goes up, and entry 46 unlocks.
+3. **Scald:** hold E at the station. It takes 1 Firewood and 1 L of the pot's water, and the pot needs at least 8 L.
+4. **Pluck:** bare hands, held click (12 strokes; 3 with the Drum Plucker). It gives 8 Feathers and a Plucked Chicken.
+5. **Dress:** with a Plucked Chicken in the pack, hold the Knife and click at a Countertop or the Slop Sink (6 strokes). It gives a Whole Chicken, Giblets, Soup Bones and Blood and Offal. These strokes aren't saved: a reload starts that bird's dressing over.
+- **The aim line** shows the step and a percentage while you work.
+
+## Using all of it
+- **Whole Chicken** (3 days) roasts at a fire to **Roast Chicken**. The Trading Post buys a Whole Chicken for $7 (Farm group).
+- **Giblets** (2 days) cook to the existing **Cooked Chicken**.
+- **Soup Bones** simmer in the Cooking Pot with 1 L of water to **Chicken Broth** (hunger and drink), leaving **Cooked Bones**.
+- **3 Cooked Bones** grind to 1 Fertilizer (Crafting).
+- **Blood and Offal** goes in the Compost Bin and counts as 3 Rot each.
+- **20 Feathers and 1 Cordage** sew into a **Feather Pillow**: while you carry one, sleep heals a quarter faster.
+- **Plucked Chicken** keeps 2 days.
+
+## Items and the market
+- **New items:** plucked_chicken, whole_chicken, roast_chicken, giblets, soup_bones, chicken_broth, cooked_bones, chicken_offal, feather_pillow, drum_plucker.
+- **Drum Plucker** (`drum_plucker`, $150, Stocked), listed under other goods in the Ledger.
+- **Whole Chicken** is a Bought row in the Farm group ($7).
+
+## Know-how and tips
+- **Entry 46, "Processing a Bird":** unlocks on placing a station or dispatching a bird.
+- **Tips** for every new item, all 80 characters or fewer.
+
+## Art
+- **structure_processingstation:** Blender, 1,508 tris; wood, steel and stone materials. The water, the firewood, the plucker and the bird are still drawn as simple shapes on top.
+- **Ten item models** (from 150 to 780 tris each) with icons, plus the Build icon.
+
+## Not in L1d (next)
+- **L2:** goats.
+
+# Goats (L2): Mike's answers (2026-11-29)
+- **Housing:** a Goat Shed, ringed with the fences already in the game. The goats roam and graze inside the ring.
+- **Feeding:** they graze the grass in their pen from spring to fall. In winter, or when the pen is grazed bare, you fill a hay rack with bought Hay (later your own).
+- **Milking:** held work at a Milk Stand: lead a doe to it and hold click with an empty Bucket or pail, once or twice a day per doe.
+- **Milk cycle:** a doe gives milk only after she kids, for about 10 months, so a buck and the breeding season keep the milk going.
+- **Kitchen:** goat cheese and goat butter (from a churn).
+- **Butchering:** like a deer, at a hanging Gambrel on the Processing Station: the Knife's held work gives meat cuts, a hide for the Hide Frame, bones and offal.
+- **Trouble:**
+  - they escape a weak fence or a gap and eat garden crops until you bring them back;
+  - coyotes come at night (a shut shed door or a tall fence keeps them safe);
+  - hooves need trimming every few months, or the goat goes lame and gives less milk.
+- **Starter herd:** 2 does and 1 buck, not in milk. You breed them and wait for kids before there's any milk.
+
+## Slices
+- **L2a:** the Goat Shed and the herd: buying, grazing in a fenced ring, hay and the hay rack, water, neglect, the shed screen.
+- **L2b:** breeding and kids, the Milk Stand and milking.
+- **L2c:** cheese and butter in the Kitchen.
+- **L2d:** escapes, coyotes and hoof trimming.
+- **L2e:** butchering at the Gambrel.
+- **Art:** the Animal pack deluxe goat (rigged, with walk, idle, eat, run and die) for does and bucks, scaled down for kids.
+
+# L2a as built (2026-11-29): the Goat Shed and the herd
+
+## The Goat Shed
+- **Build tab, Farming and Livestock:** a staged site. Deliver 12 Lumber, 6 Logs and a Box of Nails in any order, then finish it with the Hammer (40 blows). Turn it with the wheel so the open side faces where you like.
+- **What it is:** a three-sided shed, 3 m wide and 2.4 m deep, with a hay rack on the back wall and a water trough at the front. It holds 8 goats.
+- **R at the shed:** puts a carried bale of Hay in the rack (up to 4 bales, 80 kg), or carried water in the trough (up to 60 L). With the Hammer, R takes it down for half its materials, once it's empty of goats.
+- **E:** opens the shed screen.
+- **Saved on its pile:**
+  - `soilMoisture`: Hay in the rack (kg).
+  - `jobHours`: water in the trough (L).
+  - `digProgress`: grass standing in the pen (kg).
+  - `chillDays`: the pen's area (m²).
+  - `cropDamage`: hours without food or water.
+
+## The pen and grazing
+- **The pen** is the closed ring of fence that the spot just in front of the shed's open side stands in. Any of the game's fences count, gates included.
+- **How it's measured:** on a 1 m grid, filling out from that spot to at most 40 m. It's measured every 6 game hours and whenever the shed screen opens. A ring under 20 m², or one bigger than 40 m out, doesn't count as a pen.
+- **Grass growth:** per square metre per day, 0.012 kg in spring, 0.009 in summer, 0.005 in fall and none in winter. It's capped at 0.4 kg a square metre.
+- **Feeding:** each goat eats 2 kg a day, from the grass first and then from the rack's Hay. A wattle ring 6 sections a side (about 207 m²) keeps one goat in grass in spring.
+- **Water:** each goat drinks 4 L a day from the trough.
+- **No pen:** the goats stay in front of the shed and live on Hay.
+
+## The herd
+- **Ordering:** on the phone (Contractors, a new Goats section) or from the shed screen. They're delivered at 9 a.m. the next day.
+  - Starter herd: 2 does and 1 buck for $700.
+  - A doe on its own: $250.
+  - A buck on its own: $300.
+- **Selling:** back for half price, from the shed screen.
+- **Bought goats** are yearlings. A goat counts as grown at 300 days and is drawn as a kid until 120 days. Kids under 60 days eat and drink nothing of their own; that's ready for L2b.
+- **Neglect:** 24 hours without food or water and they're hungry. After 72 hours they sicken, and a sick goat dies in about 5 more days. Fed and watered again, they mend in about 2 days.
+- **Saving:** goats are saved in the livestock file with the birds (`goats`, `goatOrders`, `goatsRaised`, `goatsLost`). An older save loads with no goats.
+
+## The shed screen
+- **Layout:** the hay, water and pen across the top; the herd and how many goats the pen grazes this season below that; the goats in two columns of four.
+- **Buttons:** Fill the Hay Rack, Fill the Trough, the three orders, and Sell.
+- **Text size:** nothing under 26.
+
+## How the goats are drawn
+- **Day:** they walk to random spots in the pen, then graze or stand. Without a pen they keep to the ground in front of the shed.
+- **Night (7:30 p.m. to 6:30 a.m.):** they stand in the shed.
+- **Look:** the Animal pack deluxe goat at 0.75 scale (`Resources/Art/livestock_goat`). Bucks are drawn 12% larger and kids half size.
+
+## Items and the market
+- **Hay Bale** (`hay_bale`, 20 kg, $9, Stocked). It's listed under other goods in the Ledger.
+
+## Know-how and tips
+- **Entry 47, "Keeping Goats":** unlocks on placing a shed or its site, opening the shed screen, ordering goats, or first holding Hay.
+- **A tip for Hay.**
+
+## Art
+- **structure_goatshed:** Blender, 3,852 tris: plank walls, a corrugated roof and a straw floor. The hay rack, the trough and their contents are drawn by code on top.
+- **item_hay_bale:** 972 tris, with an icon. The shed and its site have Build icons.
+
+## Not in L2a (next)
+- **L2b:** breeding, kids, the Milk Stand and milking.
+
+# L2b as built (2026-11-29): breeding, kids and milk
+
+## Mike's answers
+- **Breeding:** in the fall, with a buck in the herd.
+- **Kids:** 1 to 3, twins most often.
+- **Milking:** twice a day, or she dries up.
+- **Nursing:** the kids share her milk until they're weaned.
+
+## Breeding and kidding
+- **Who can be bred:** every morning at 6 a.m. from September to January, a grown, healthy, fed doe has a 1 in 30 chance to be bred, if a grown, healthy buck shares her shed. She can't be bred while carrying, or in her first 60 days in milk.
+- **When she's bred:** a banner says so, and the shed screen shows the days until her kids are due.
+- **Kidding:** 150 days later she kids. A quarter of the time she has 1, half the time twins, a quarter triplets, with half of them bucklings. Kids that don't fit in the shed's 8 places are sold to a neighbour at once for $75 each, recorded as farm sales.
+- **Kids:** they're born with their mother's id. For their first 60 days they eat and drink nothing of their own, and drink her milk instead.
+
+## Her milk
+- **When:** kidding brings her into milk for 300 days.
+- **How much:** 2 L a day at first, rising to 3 L at day 40, then falling to 1 L by the end.
+- **Each hour:**
+  - her milk goes into her udder, which holds 0.75 of a day's milk;
+  - each nursing kid drinks 0.75 L a day of it, but never more than 80% of what she makes;
+  - a hungry or sick doe makes no milk.
+- **A full udder:** while it stays full she makes less, and the drop gets steeper the longer it stays full. Once she's milked, she slowly recovers.
+  - Milked twice a day: she stays at full yield.
+  - Milked once a day: she gives about three quarters as much.
+  - Never milked: she dries off in about 5 days.
+- **Drying off:** at the end of her 300 days, or when her yield falls below a quarter. A banner says so, and she has no more milk until she kids again.
+- **Saved on each goat:** `motherId`, `pregnantDays`, `lactating`, `daysInMilk`, `udderL`, `milkFactor`, `fullHours`, `onStand`. The livestock state also counts `goatsBorn`.
+
+## The Milk Stand
+- **Building it:** Build tab, Farming and Livestock: 3 Lumber and a Box of Nails, built in one go with the Hammer. Turn it with the wheel.
+- **What it is:** a raised platform with a ramp at the back, and a head stanchion and feed box at the front.
+- **Sending a doe:** on the shed screen, choose a doe in milk and press **Take her to the Milk Stand**. She goes to the nearest free stand, where she's drawn eating at the feed box, and she's hidden from the herd.
+- **Milking:** equip the Bucket and hold click on her. Each stroke, every 0.45 s, draws 0.1 L. Every whole litre goes into the pack as a Goat Milk, and the aim line shows what's left and what's in the pail.
+- **When she's milked out** she goes back to the herd by herself, and half a litre or more left in the pail counts as one more Goat Milk. E at the stand sends her back sooner.
+- **Saved on its pile:** `jobCount` is her id, and `jobHours` is the milk in the pail. With the Hammer, R takes the stand down once it's empty.
+
+## The shed screen
+- **The rows** show "in milk, 1.2 L to milk", "kids due in N days" or "on the Milk Stand" when they apply.
+- **A seventh button:** Take her to the Milk Stand.
+
+## Know-how and tips
+- **Entry 48, "Breeding and Milking Goats":** unlocks on placing a Milk Stand, a doe being bred or kidding, a milking, or first holding Goat Milk.
+- **A tip for Goat Milk.**
+
+## Art
+- **structure_milkstand:** Blender, 324 tris, one wood material, with a Build icon. The doe on the stand is the goat model.
+
+## Not in L2b (next)
+- **L2c:** cheese and butter.
+
+# L2c as built (2026-11-29): cheese and butter
+
+## Mike's answers
+- **Cheese:** soft cheese only.
+- **Butter:** the cream rises, then it's churned.
+- **Where:** in the Kitchen.
+- **Rennet:** bought, or later from a butchered kid (L2e).
+
+## At a Countertop in the Covered Outdoor Kitchen
+- **E starts a batch** from what you carry. One batch sits on a counter at a time, drawn as a crock on the counter.
+  - **Soft Goat Cheese:** 4 Goat Milk, 1 Salt and 1 Rennet set for 12 hours, then E takes the Goat Cheese.
+  - **Cream:** without Rennet, 4 Goat Milk settle for 24 hours, then E skims 1 Goat Cream and gives the 3 Goat Milk back.
+- **While a batch is running,** E and the prompt show the hours left.
+- **R fits a carried Butter Churn** on the counter, and it's drawn there.
+- **Churning:** with the churn fitted and at least 2 Goat Cream in the pack, bare hands, held click on the counter churns. It takes 15 strokes, one every 0.4 s, and gives 1 Goat Butter and 1 Buttermilk. The strokes aren't saved.
+- **With the Hammer,** R first takes the churn and the batch's milk back, and the next R dismantles the counter as before.
+- **Saved on the Countertop's pile:**
+  - `jobItem`: the batch (`dairy_cheese` or `dairy_cream`).
+  - `digProgress`: the game hour it started.
+  - `cropFlags` bit 1: the churn.
+
+## Items and the market
+
+| Item | Weight | Keeps | Market |
+|---|---|---|---|
+| Goat Cheese | 0.5 kg | 14 days | the Trading Post buys it for $8 (Farm) |
+| Goat Butter | 0.25 kg | 30 days | the Trading Post buys it for $5 (Farm) |
+| Goat Cream | 0.3 kg | 3 days | not sold |
+| Buttermilk | 1 kg | 2 days | not sold; drink it for thirst |
+| Rennet | 0.02 kg | keeps | Stocked at $2 |
+| Butter Churn | 4 kg | keeps | Stocked at $45 |
+
+- **Ledger:** Rennet and the Butter Churn are listed under other goods.
+
+## Know-how and tips
+- **Entry 49, "Cheese and Butter":** unlocks on starting a batch, fitting the churn, churning, or first holding any dairy item or the churn.
+- **Tips** for all six items. The Goat Milk tip now points to the Countertop.
+
+## Art
+- **Six small Blender items** (12 to 680 tris), with icons: a cheese round, a butter pat on paper, a cream crock, a buttermilk jug, a rennet packet and a wooden dash churn.
+- **On the counter,** the churn uses `item_butter_churn`; the batch is a simple crock shape.
+
+## Not in L2c (next)
+- **L2d:** escapes, coyotes and hoof trimming.
+
+# L2d as built (2026-11-29): escapes, coyotes and hooves
+
+## Mike's answers
+- **Fences:** deer fence holds goats; wattle doesn't.
+- **A loose goat:** walk up and press E to lead it home.
+- **Coyotes:** a shed door you shut at night.
+- **Hooves:** "I think we need to have a Vet on our phone that keeps details about the livestock and also handles emergencies and routine checkups, for a cost, but also be able to do everything ourself if we have the tools or equipment."
+- **The Vet,** asked as follow-ups: its own slice after L2d (L2f), for all livestock. It handles all four:
+  - records for every animal;
+  - routine checkups (hooves, vaccinations, deworming);
+  - emergencies;
+  - health problems to prevent.
+- **Vet visits:** routine visits are booked; emergencies get the vet out right away.
+
+## Escapes
+- **The pen check:** when the pen is measured, it also checks whether the shed's front stands in a ring of deer fence and gates alone. That's saved as `cropFlags` bit 2, and the shed screen says "deer fence" or "wattle: goats hop it".
+- **Hopping out:** at 10 a.m. each goat in a pen that isn't goat-proof has a 1 in 15 chance to hop out. This only happens with the door open, the goat not on the Milk Stand, and not already loose.
+  - It appears 2.5 to 5 m outside an edge of the pen, and a banner and the Know-how say so.
+- **While it's loose:**
+  - it wanders within 3 m of that spot;
+  - every daylight hour it nibbles the nearest garden bed within 25 m that a deer could reach and would eat (half a deer's bite), with a banner every few hours;
+  - it has a collider and a "Lead the goat home" E prompt (`LooseGoat`);
+  - it comes home by itself at 7 p.m.
+- **Saved on the goat:** `escaped`, `escX`, `escZ`.
+
+## Coyotes and the shed door
+- **The door:** R at the shed with nothing to pour shuts or opens it, and so does a new Door button on the shed screen. It's drawn as two plank leaves across the open side.
+  - With the door shut, the goats stay in the shed, by day too.
+  - It's saved as `cropFlags` bit 1, and the shed starts with it open.
+- **The nightly roll:** at 9 p.m. a shed with goats has a 1 in 6 chance of a coyote, coming at some hour from 10 p.m. to 4 a.m. (saved in `picksTaken`).
+- **A shut door or a goat-proof pen keeps it out.** Otherwise it takes a kid if there is one. If there isn't, 1 time in 3 it takes a young goat, or failing that a doe.
+- **Every loss:** a banner, a Journal note, and the lost count.
+- **No coyote is drawn yet.** Like the fox, it could later be the wolf model scaled and tinted.
+
+## Hooves
+- **Growth:** `hoofDays` counts up for every goat.
+  - From 60 days, the shed screen says "hooves need trimming".
+  - From 90 days the goat is lame: she gives two thirds of her milk and walks at half speed.
+- **Trimming yourself:** buy Hoof Trimmers ($18, Trading Post). On the shed screen, choose any goat due a trim (30 days or more) and press "To the Milk Stand to trim". Then, with the trimmers in your pack, hold click on her with bare hands: 8 strokes, one every 0.5 s, resets her hooves.
+  - A doe in milk stays on the stand to be milked; any other goat goes straight back.
+- **The Vet** will also trim, in L2f.
+
+## The shed screen
+- **Status line:** shows the door and whether the pen holds goats.
+- **Herd line:** counts loose goats.
+- **Rows:** show "loose outside the pen!", "hooves need trimming" or "lame", in warning colour.
+- **Buttons:** an eighth button, Shut/Open the Door. The Milk Stand button now also sends a goat to be trimmed.
+
+## Know-how and tips
+- **Entry 50, "Guarding the Herd":** unlocks on a goat getting loose, a coyote, using the door, a trim, or first holding Hoof Trimmers.
+- **A tip for the trimmers.**
+
+## Art
+- **item_hoof_trimmers:** 60 tris, with an icon.
+
+## Not in L2d (next)
+- **L2e:** butchering a goat at a Gambrel on the Processing Station, like a deer. A butchered kid can give rennet.
+- **L2f, the Vet:** a phone app with:
+  - records for every animal;
+  - booked routine visits (hooves, vaccinations, deworming), with a DIY kit for each;
+  - emergency call-outs that come right away at a higher fee;
+  - health problems that come on when checkups are skipped.

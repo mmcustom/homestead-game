@@ -160,6 +160,9 @@ public static class LedgerCategories
         { ChickenRules.FeedId, LedgerCategory.BuyOtherGoods }, { ChickenRules.KitId, LedgerCategory.BuyBuildingMaterials },
         { ChickenRules.AutoDoorId, LedgerCategory.BuyBuildingMaterials }, { ChickenRules.NettingId, LedgerCategory.BuyBuildingMaterials }, // L1c
         { ProcessingRules.PluckerId, LedgerCategory.BuyOtherGoods }, // L1d
+        { GoatRules.HayId, LedgerCategory.BuyOtherGoods }, // L2a
+        { DairyRules.RennetId, LedgerCategory.BuyOtherGoods }, { DairyRules.ChurnId, LedgerCategory.BuyOtherGoods }, // L2c
+        { GoatRules.TrimmersId, LedgerCategory.BuyOtherGoods }, // L2d
         { PoweredRules.PumpId, LedgerCategory.BuyBuildingMaterials }, { PoweredRules.PipeId, LedgerCategory.BuyBuildingMaterials }, { PoweredRules.SinkId, LedgerCategory.BuyBuildingMaterials },
         // Everything you need or can build (2026-11-27): building materials, and the rest as other goods.
         { "firewood", LedgerCategory.BuyCookingWaterFire }, { "logs", LedgerCategory.BuyBuildingMaterials }, { "stone", LedgerCategory.BuyBuildingMaterials },

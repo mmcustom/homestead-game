@@ -192,6 +192,393 @@ public class LivestockManager : MonoBehaviour, ISaveable
         return true;
     }
 
+    // --- The herd (slice L2a) ---
+
+    public List<GoatState> GoatsIn(int shedId)
+    {
+        var found = new List<GoatState>();
+        foreach (GoatState goat in state.goats)
+            if (goat.shedId == shedId)
+                found.Add(goat);
+        return found;
+    }
+
+    public int GoatCount(int shedId) => GoatsIn(shedId).Count;
+
+    public int GoatsOnTheWay(int shedId)
+    {
+        int n = 0;
+        foreach (GoatOrder order in state.goatOrders)
+            if (order.shedId == shedId)
+                n += order.does + order.bucks;
+        return n;
+    }
+
+    // Orders goats for a shed: paid now (the Ledger first), delivered next morning.
+    public bool OrderGoats(WoodPileState shed, int does, int bucks, long cents, out string message)
+    {
+        TradingPost post = TradingPost.Instance;
+        if (shed == null || shed.kind != PileKind.GoatShed)
+        {
+            message = GoatRules.NoShed;
+            return false;
+        }
+        if (!GoatRules.Fits(GoatCount(shed.id), GoatsOnTheWay(shed.id), does + bucks))
+        {
+            message = $"No room - the shed holds {GoatRules.Capacity} goats.";
+            return false;
+        }
+        if (post == null || cents > post.Cents)
+        {
+            message = $"Not enough money - that is {Money.Format(cents)}.";
+            return false;
+        }
+        if (LedgerManager.Instance != null)
+            LedgerManager.Instance.Record(LedgerCategory.BuyOtherGoods, cents); // before the cash changes
+        post.TrySpend(cents);
+        state.goatOrders.Add(new GoatOrder { shedId = shed.id, does = does, bucks = bucks, arriveDay = Today + 1 });
+        message = GoatRules.Ordered(does, bucks);
+        if (JournalManager.Instance != null)
+            JournalManager.Instance.NoteHappening(KnowHowRules.Happening.GoatsKept);
+        Changed?.Invoke();
+        return true;
+    }
+
+    // Sells a goat back (half what one costs), from the shed screen.
+    public bool SellGoat(GoatState goat, out string message)
+    {
+        if (goat == null || !state.goats.Contains(goat))
+        {
+            message = "That goat is gone.";
+            return false;
+        }
+        long cents = GoatRules.SellBackCents(goat.buck);
+        MilkStand.Release(goat); // off the stand first (L2b)
+        state.goats.Remove(goat);
+        if (TradingPost.Instance != null)
+        {
+            if (LedgerManager.Instance != null)
+                LedgerManager.Instance.Record(LedgerCategory.SalesFarm, cents); // before the cash changes
+            TradingPost.Instance.ResetMoney(Money.Add(TradingPost.Instance.Cents, cents));
+        }
+        message = $"Sold a {GoatRules.GoatName(goat.buck, goat.ageDays).ToLowerInvariant()} for {Money.Format(cents)}.";
+        RedrawShed(goat.shedId);
+        Changed?.Invoke();
+        return true;
+    }
+
+    // The goats' hour: orders arrive; each shed's pen grows grass; the goats graze it, then eat Hay, and drink; neglect sickens them.
+    void GoatHour(WoodManager wood, int day, int hourOfDay, int season)
+    {
+        for (int i = state.goatOrders.Count - 1; i >= 0; i--)
+        {
+            GoatOrder order = state.goatOrders[i];
+            if (day < order.arriveDay || (day == order.arriveDay && hourOfDay < GoatRules.ArriveHour))
+                continue;
+            state.goatOrders.RemoveAt(i);
+            WoodPileState shed = FindShed(order.shedId);
+            if (shed == null)
+            {
+                long cents = order.does * GoatRules.DoeCents + order.bucks * GoatRules.BuckCents;
+                if (TradingPost.Instance != null)
+                    TradingPost.Instance.ResetMoney(Money.Add(TradingPost.Instance.Cents, cents));
+                ToolStatus.Banner(GoatRules.Refunded, 8f, "goats");
+                continue;
+            }
+            for (int d = 0; d < order.does; d++)
+                AddGoat(shed.id, false);
+            for (int b = 0; b < order.bucks; b++)
+                AddGoat(shed.id, true);
+            ToolStatus.Banner(GoatRules.Arrived(order.does, order.bucks), 8f, "goats");
+            RedrawShed(shed.id);
+        }
+
+        var dead = new List<GoatState>();
+        foreach (WoodPileState shed in wood.Piles)
+        {
+            if (shed.kind != PileKind.GoatShed)
+                continue;
+            if (hourOfDay % 6 == 0)
+                GoatShed.RefreshPen(shed);
+            float area = GoatShed.PenArea(shed);
+            float grass = GoatRules.GrassAfter(GoatShed.GrassKg(shed), area, season, 1f);
+            List<GoatState> goats = GoatsIn(shed.id);
+            int eaters = goats.FindAll(g => GoatRules.Eats(g.ageDays)).Count;
+            float hay = GoatShed.HayKg(shed);
+            bool fed = GoatRules.Eat(GoatRules.FeedKgPerGoatDay / 24f * eaters, ref grass, ref hay);
+            float waterNeed = GoatRules.WaterLPerGoatDay / 24f * eaters;
+            bool watered = GoatShed.WaterL(shed) >= waterNeed;
+            GoatShed.Set(shed, hay, Mathf.Max(0f, GoatShed.WaterL(shed) - waterNeed), grass);
+            float neglect = eaters > 0 ? GoatRules.NeglectAfter(shed.cropDamage, fed, watered, 1f) : 0f;
+            shed.cropDamage = neglect;
+            bool buck = goats.Exists(g => g.buck && GoatRules.IsGrown(g.ageDays) && g.health >= GoatRules.SickBelow);
+            int month = TimeManager.Instance != null ? TimeManager.Instance.MonthOfYear : 0;
+            var kidding = new List<GoatState>();
+            foreach (GoatState goat in goats)
+            {
+                goat.ageDays += 1f / 24f;
+                goat.hoofDays += 1f / 24f; // L2d
+                goat.health = GoatRules.HealthAfter(goat.health, neglect, 1f);
+                if (goat.health <= 0f)
+                {
+                    dead.Add(goat);
+                    continue;
+                }
+                if (goat.buck)
+                    continue;
+                // Breeding and kidding (L2b).
+                if (goat.pregnantDays > 0f)
+                {
+                    goat.pregnantDays += 1f / 24f;
+                    if (goat.pregnantDays >= GoatRules.GestationDays)
+                        kidding.Add(goat);
+                }
+                else if (hourOfDay == GoatRules.BreedHour && GoatRules.MayBreed(month, buck, goat.ageDays, goat.health, neglect, goat.pregnantDays, goat.daysInMilk, goat.lactating)
+                         && UnityEngine.Random.value < GoatRules.BreedChancePerDay)
+                {
+                    goat.pregnantDays = 1f / 24f;
+                    ToolStatus.Banner(GoatRules.Bred(GoatRules.GoatName(false, goat.ageDays)), 8f, "goats");
+                    if (JournalManager.Instance != null)
+                        JournalManager.Instance.NoteHappening(KnowHowRules.Happening.GoatsMilked);
+                }
+                // Her milk (L2b).
+                if (goat.lactating)
+                {
+                    goat.daysInMilk += 1f / 24f;
+                    int nursing = goats.FindAll(k => k.motherId == goat.id && k.ageDays < GoatRules.NursingDays).Count;
+                    bool well = neglect < GoatRules.HungryHours && goat.health >= GoatRules.SickBelow;
+                    GoatRules.MilkHour(goat.daysInMilk, nursing, well, GoatRules.Lame(goat.hoofDays) ? GoatRules.LameMilk : 1f, ref goat.udderL, ref goat.milkFactor, ref goat.fullHours);
+                    if (GoatRules.DriesOff(goat.daysInMilk, goat.milkFactor))
+                    {
+                        goat.lactating = false;
+                        goat.udderL = 0f;
+                        ToolStatus.Banner(GoatRules.DriedOff(GoatRules.GoatName(false, goat.ageDays)), 8f, "goats");
+                        MilkStand.DoeChanged(goat);
+                    }
+                }
+            }
+            foreach (GoatState doe in kidding)
+                Kid(shed, doe);
+            Loose(shed, goats, hourOfDay); // L2d
+            Coyote(shed, goats, hourOfDay);
+        }
+        foreach (GoatState goat in dead)
+        {
+            MilkStand.Release(goat);
+            state.goats.Remove(goat);
+            state.goatsLost++;
+            ToolStatus.Banner(GoatRules.Died(goat.buck), 8f, "goats");
+            if (JournalManager.Instance != null)
+                JournalManager.Instance.AddNote(goat.buck ? "A buck died" : "A doe died", GoatRules.Died(goat.buck));
+            RedrawShed(goat.shedId);
+        }
+    }
+
+    // Escapes (L2d): at 10 a.m. a goat may hop a pen that isn't deer fence; a loose goat nibbles the nearest garden crop each daylight hour and comes home at dusk.
+    void Loose(WoodPileState shed, List<GoatState> goats, int hourOfDay)
+    {
+        bool pen = GoatRules.IsPen(GoatShed.PenArea(shed));
+        if (hourOfDay == GoatRules.EscapeHour)
+        {
+            List<Vector2> cells = null;
+            foreach (GoatState goat in goats)
+            {
+                if (!GoatRules.MayEscape(pen, GoatShed.GoatProof(shed), GoatShed.DoorShut(shed), goat.onStand != 0, goat.escaped) || goat.health <= 0f)
+                    continue;
+                if (UnityEngine.Random.value >= GoatRules.EscapeChancePerDay)
+                    continue;
+                if (cells == null)
+                    cells = GoatShed.PenCells(shed);
+                if (!GoatShed.OutsideSpot(cells, out Vector2 spot))
+                    continue;
+                goat.escaped = true;
+                goat.escX = spot.x;
+                goat.escZ = spot.y;
+                ToolStatus.Banner(GoatRules.Escaped(GoatRules.GoatName(goat.buck, goat.ageDays)), 10f, "goats");
+                if (JournalManager.Instance != null)
+                    JournalManager.Instance.NoteHappening(KnowHowRules.Happening.GoatsGuarded);
+                RedrawShed(shed.id);
+            }
+        }
+        foreach (GoatState goat in goats)
+        {
+            if (!goat.escaped)
+                continue;
+            if (hourOfDay == GoatRules.ComeHomeHour)
+            {
+                goat.escaped = false;
+                ToolStatus.Banner(GoatRules.CameHome, 6f, "goats");
+                RedrawShed(shed.id);
+            }
+            else if (hourOfDay > GoatRules.EscapeHour && hourOfDay < GoatRules.ComeHomeHour)
+            {
+                string crop = GardenBeds.GoatNibble(new Vector3(goat.escX, 0f, goat.escZ), GoatRules.EscapeReachMetres, GoatRules.EscapeBitePerHour);
+                if (crop != null && hourOfDay % 3 == 0)
+                    ToolStatus.Banner(GoatRules.NibblingBanner(crop), 6f, "goats");
+            }
+        }
+    }
+
+    // A loose goat is led home with E (L2d).
+    public void LeadHome(GoatState goat)
+    {
+        if (goat == null || !goat.escaped)
+            return;
+        goat.escaped = false;
+        ToolStatus.Flash(GoatRules.LedHome, 3f);
+        RedrawShed(goat.shedId);
+        Changed?.Invoke();
+    }
+
+    // Coyotes (L2d): rolled at 9 p.m., coming at their hour; a shut door or a deer-fence pen keeps them out. Worked out here, with no animal seen (yet).
+    void Coyote(WoodPileState shed, List<GoatState> goats, int hourOfDay)
+    {
+        int hour = shed.picksTaken - 1;
+        if (hourOfDay == GoatRules.CoyoteRollHour)
+        {
+            shed.picksTaken = goats.Count > 0 && UnityEngine.Random.value < GoatRules.CoyoteChancePerNight
+                ? UnityEngine.Random.Range(GoatRules.CoyoteEarliest, GoatRules.CoyoteLatest + 1) + 1 : 0;
+            return;
+        }
+        if (hour < 0 || hourOfDay != hour % 24)
+            return;
+        shed.picksTaken = 0;
+        if (!GoatRules.CoyoteGetsIn(GoatShed.DoorShut(shed), GoatShed.GoatProof(shed)))
+            return;
+        List<GoatState> here = goats.FindAll(g => g.onStand == 0 && g.health > 0f && state.goats.Contains(g));
+        List<GoatState> kids = here.FindAll(g => GoatRules.IsKid(g.ageDays));
+        GoatState taken = null;
+        if (kids.Count > 0)
+            taken = kids[UnityEngine.Random.Range(0, kids.Count)];
+        else if (UnityEngine.Random.value < GoatRules.CoyoteTakesGrown)
+        {
+            List<GoatState> prey = here.FindAll(g => !GoatRules.IsGrown(g.ageDays));
+            if (prey.Count == 0)
+                prey = here.FindAll(g => !g.buck);
+            if (prey.Count > 0)
+                taken = prey[UnityEngine.Random.Range(0, prey.Count)];
+        }
+        if (taken == null)
+            return;
+        string name = GoatRules.GoatName(taken.buck, taken.ageDays);
+        state.goats.Remove(taken);
+        state.goatsLost++;
+        ToolStatus.Banner(GoatRules.CoyoteTook(name), 10f, "coyote");
+        if (JournalManager.Instance != null)
+        {
+            JournalManager.Instance.AddNote("A coyote at the goat shed", GoatRules.CoyoteTook(name));
+            JournalManager.Instance.NoteHappening(KnowHowRules.Happening.GoatsGuarded);
+        }
+        RedrawShed(shed.id);
+    }
+
+    // She kids (L2b): 1 to 3, as many as the shed has room for (the rest sold to a neighbour), and she comes into milk.
+    void Kid(WoodPileState shed, GoatState doe)
+    {
+        int kids = GoatRules.LitterSize(UnityEngine.Random.value);
+        int room = Mathf.Max(0, GoatRules.Capacity - GoatCount(shed.id));
+        int kept = Mathf.Min(kids, room), sold = kids - kept;
+        for (int i = 0; i < kept; i++)
+        {
+            AddGoat(shed.id, UnityEngine.Random.value < 0.5f, true);
+            state.goats[state.goats.Count - 1].motherId = doe.id;
+        }
+        state.goatsBorn += kept;
+        if (sold > 0 && TradingPost.Instance != null)
+        {
+            long cents = sold * GoatRules.KidCents;
+            if (LedgerManager.Instance != null)
+                LedgerManager.Instance.Record(LedgerCategory.SalesFarm, cents); // before the cash changes
+            TradingPost.Instance.ResetMoney(Money.Add(TradingPost.Instance.Cents, cents));
+        }
+        doe.pregnantDays = 0f;
+        doe.lactating = true;
+        doe.daysInMilk = 0f;
+        doe.udderL = 0f;
+        doe.milkFactor = 1f;
+        doe.fullHours = 0f;
+        ToolStatus.Banner(GoatRules.Kidded(kids, sold), 10f, "goats");
+        if (JournalManager.Instance != null)
+        {
+            JournalManager.Instance.AddNote("Kids born", GoatRules.Kidded(kids, sold));
+            JournalManager.Instance.NoteHappening(KnowHowRules.Happening.GoatsMilked);
+        }
+        RedrawShed(shed.id);
+    }
+
+    // The shed screen's "Take her to the Milk Stand" (L2b): a doe in milk goes to the nearest free stand.
+    public bool TakeToStand(GoatState doe, out string message)
+    {
+        if (doe == null || !state.goats.Contains(doe))
+        {
+            message = "That goat is gone.";
+            return false;
+        }
+        if ((doe.buck || !doe.lactating) && !GoatRules.MayTrim(doe.hoofDays))
+        {
+            message = GoatRules.NotInMilk;
+            return false;
+        }
+        if (doe.escaped)
+        {
+            message = "That goat is loose: lead it home first.";
+            return false;
+        }
+        if (doe.onStand != 0)
+        {
+            message = "She's on the Milk Stand already.";
+            return false;
+        }
+        WoodPileState shed = FindShed(doe.shedId);
+        WoodPileState stand = MilkStand.FreeStand(shed != null ? shed.position : Vector3.zero);
+        if (stand == null)
+        {
+            message = MilkStand.AnyStand() ? GoatRules.StandBusy : GoatRules.NoStand;
+            return false;
+        }
+        MilkStand.Receive(stand, doe);
+        message = doe.lactating && !doe.buck ? $"She's on the Milk Stand with {doe.udderL:0.0} L to milk. Hold click on her with the Bucket." : "On the Milk Stand. With Hoof Trimmers in your pack, hold click on the goat with bare hands to trim.";
+        RedrawShed(doe.shedId);
+        Changed?.Invoke();
+        return true;
+    }
+
+    public GoatState GoatById(int id) => state.goats.Find(g => g.id == id);
+
+    public void NotifyChanged() => Changed?.Invoke();
+
+    void AddGoat(int shedId, bool buck, bool born = false)
+    {
+        state.goats.Add(new GoatState
+        {
+            id = state.nextId++,
+            shedId = shedId,
+            buck = buck,
+            variant = UnityEngine.Random.Range(0, 3),
+            ageDays = born ? 0f : GoatRules.StartAgeDays,
+            health = 1f,
+            born = born,
+        });
+        state.goatsRaised++;
+    }
+
+    public static WoodPileState FindShed(int id)
+    {
+        if (WoodManager.Instance == null)
+            return null;
+        foreach (WoodPileState pile in WoodManager.Instance.Piles)
+            if (pile.id == id && pile.kind == PileKind.GoatShed)
+                return pile;
+        return null;
+    }
+
+    static void RedrawShed(int shedId)
+    {
+        WoodPileState shed = FindShed(shedId);
+        if (shed != null && WoodManager.Instance != null)
+            WoodManager.Instance.NotifyChanged(shed);
+    }
+
     // --- The hour ---
 
     void Update()
@@ -281,6 +668,7 @@ public class LivestockManager : MonoBehaviour, ISaveable
             Brood(coop, birds, season, hourOfDay);
             Predators(coop, birds, hourOfDay);
         }
+        GoatHour(wood, day, hourOfDay, season); // slice L2a
         foreach (BirdState bird in dead)
         {
             state.birds.Remove(bird);
@@ -476,6 +864,10 @@ public class LivestockManager : MonoBehaviour, ISaveable
             state.birds = new List<BirdState>();
         if (state.orders == null)
             state.orders = new List<BirdOrder>();
+        if (state.goats == null)
+            state.goats = new List<GoatState>();         // a save from before L2a
+        if (state.goatOrders == null)
+            state.goatOrders = new List<GoatOrder>();
         if (state.nextId < 1)
             state.nextId = 1;
         lastHour = -1;
@@ -521,4 +913,41 @@ public class LivestockState
     public int lost;     // birds lost to neglect
     public int hatched;  // chicks hatched on the homestead (L1b)
     public int taken;    // birds taken for the table at the Processing Station (L1d)
+    public List<GoatState> goats = new List<GoatState>();       // slice L2a
+    public List<GoatOrder> goatOrders = new List<GoatOrder>();
+    public int goatsRaised;
+    public int goatsLost;
+    public int goatsBorn;   // kids born on the homestead (L2b)
+}
+
+[Serializable]
+public class GoatState
+{
+    public int id;
+    public int shedId;
+    public bool buck;
+    public int variant;
+    public float ageDays;
+    public float health = 1f;
+    public bool born;        // born on the homestead (L2b)
+    public int motherId;     // the doe a kid was born to (L2b): it drinks her milk until weaned
+    public float pregnantDays; // days she has carried her kids; 0 when open (L2b)
+    public bool lactating;   // in milk (L2b)
+    public float daysInMilk;
+    public float udderL;     // milk waiting to be milked
+    public float milkFactor = 1f; // falls while her udder is left full; below 0.25 she dries off
+    public float fullHours;  // how long her udder has stayed full
+    public int onStand;      // the Milk Stand pile she is on, 0 when with the herd
+    public float hoofDays;   // days since her hooves were trimmed (L2d)
+    public bool escaped;     // loose outside the pen (L2d)
+    public float escX, escZ; // where she is
+}
+
+[Serializable]
+public class GoatOrder
+{
+    public int shedId;
+    public int does;
+    public int bucks;
+    public int arriveDay;
 }
