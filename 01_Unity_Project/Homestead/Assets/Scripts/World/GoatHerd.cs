@@ -128,13 +128,77 @@ public class GoatHerd : MonoBehaviour
         return terrain != null ? terrain.SampleHeight(at) + terrain.transform.position.y : at.y;
     }
 
+    // The shed's footprint, in the shed's own space, with room for a goat's body (2026-11-30: goats walked through the shed walls,
+    // because the pen's squares run under the shed and the walk between two spots is a straight line).
+    const float ShedMargin = 0.45f;
+    static readonly Vector2 ShedHalf = new Vector2(GoatRules.ShedWidth / 2f + ShedMargin, GoatRules.ShedDepth / 2f + ShedMargin);
+
+    bool InShed(Vector3 world)
+    {
+        Vector3 local = transform.InverseTransformPoint(world);
+        return Mathf.Abs(local.x) < ShedHalf.x && Mathf.Abs(local.z) < ShedHalf.y;
+    }
+
+    // Whether the straight walk from a to b passes through the shed (a segment against the footprint box, in the shed's space).
+    bool CrossesShed(Vector3 a, Vector3 b)
+    {
+        Vector3 la = transform.InverseTransformPoint(a), lb = transform.InverseTransformPoint(b);
+        float t0 = 0f, t1 = 1f;
+        float[] p = { la.x, la.z }, d = { lb.x - la.x, lb.z - la.z }, half = { ShedHalf.x, ShedHalf.y };
+        for (int i = 0; i < 2; i++)
+        {
+            if (Mathf.Abs(d[i]) < 1e-5f)
+            {
+                if (Mathf.Abs(p[i]) >= half[i]) return false;
+                continue;
+            }
+            float u0 = (-half[i] - p[i]) / d[i], u1 = (half[i] - p[i]) / d[i];
+            if (u0 > u1) { float s = u0; u0 = u1; u1 = s; }
+            t0 = Mathf.Max(t0, u0);
+            t1 = Mathf.Min(t1, u1);
+            if (t0 > t1) return false;
+        }
+        return true;
+    }
+
+    // The next spot to walk to by day: one the goat can reach without going through the shed. Failing that, round the nearest
+    // corner of the shed first.
+    Vector3 NextDaySpot(Vector3 from)
+    {
+        for (int i = 0; i < 12; i++)
+        {
+            Vector3 p = DaySpot();
+            if (!CrossesShed(from, p))
+                return p;
+        }
+        Vector3 best = from;
+        float bestDistance = float.MaxValue;
+        foreach (Vector2 corner in new[] { new Vector2(1f, 1f), new Vector2(-1f, 1f), new Vector2(1f, -1f), new Vector2(-1f, -1f) })
+        {
+            Vector3 c = transform.TransformPoint(new Vector3(corner.x * (ShedHalf.x + 0.15f), 0f, corner.y * (ShedHalf.y + 0.15f)));
+            c.y = Ground(c);
+            float distance = Vector3.Distance(from, c);
+            if (distance < bestDistance && !CrossesShed(from, c))
+            {
+                best = c;
+                bestDistance = distance;
+            }
+        }
+        return best;
+    }
+
     Vector3 DaySpot()
     {
-        Vector3 p;
+        Vector3 p = transform.position;
         if (pen.Count > 0)
         {
-            Vector2 cell = pen[Random.Range(0, pen.Count)];
-            p = new Vector3(cell.x + Random.Range(-0.4f, 0.4f), 0f, cell.y + Random.Range(-0.4f, 0.4f));
+            for (int i = 0; i < 12; i++)
+            {
+                Vector2 cell = pen[Random.Range(0, pen.Count)];
+                p = new Vector3(cell.x + Random.Range(-0.4f, 0.4f), 0f, cell.y + Random.Range(-0.4f, 0.4f));
+                if (!InShed(p))
+                    break; // not under the shed itself
+            }
         }
         else
         {
@@ -152,6 +216,18 @@ public class GoatHerd : MonoBehaviour
         Vector3 p = transform.TransformPoint(new Vector3(c.x + Random.Range(-h.x, h.x), 0f, c.z + Random.Range(-h.y, h.y)));
         p.y = transform.position.y;
         return p;
+    }
+
+    static readonly int WalkHash = Animator.StringToHash("walk");
+
+    // While walking, put the walk back if the controller has moved on (2026-11-30: goats slid along with still feet).
+    static void KeepPlaying(Goat goat, int hash)
+    {
+        Animator a = goat.animator;
+        if (a == null || a.runtimeAnimatorController == null || a.IsInTransition(0))
+            return;
+        if (a.GetCurrentAnimatorStateInfo(0).shortNameHash != hash && a.HasState(0, hash))
+            a.CrossFade(hash, 0.15f);
     }
 
     static void Play(Goat goat, string stateName)
@@ -217,6 +293,7 @@ public class GoatHerd : MonoBehaviour
                     Play(g, (pen.Count > 0 || mode == Mode.Loose) && Random.value < 0.7f ? "eat" : "idle");
                     continue;
                 }
+                KeepPlaying(g, WalkHash); // the pack's controller would drop back to idle after a step or two
                 Quaternion face = Quaternion.LookRotation(to.normalized, Vector3.up);
                 g.body.rotation = Quaternion.RotateTowards(g.body.rotation, face, TurnSpeed * dt);
                 Vector3 next = g.body.position + to.normalized * Mathf.Min(speed * dt, to.magnitude);
@@ -228,7 +305,7 @@ public class GoatHerd : MonoBehaviour
                 g.wait -= dt;
                 if (g.wait > 0f)
                     continue;
-                g.target = mode == Mode.Loose ? LooseSpot(st) : DaySpot();
+                g.target = mode == Mode.Loose ? LooseSpot(st) : NextDaySpot(g.body.position);
                 g.walking = true;
                 Play(g, "walk");
             }
