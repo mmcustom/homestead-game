@@ -905,7 +905,7 @@ public static class StructureVisuals
             Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(end * hl, 0.22f, 0f), new Vector3(90f, 0f, 0f), new Vector3(0.22f, hw + 0.05f, 0.22f), bark);
         Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.25f, -hw - 0.35f), new Vector3(-70f, 0f, 0f), new Vector3(2f * hl, 0.05f, 0.7f), null), BenchWoodColor);
 
-        int hides = state.Count(TanningVatRules.RawhideId), water = state.Count(TanningVatRules.WaterId), tanbark = state.Count(TanningVatRules.TanbarkId), leather = state.Count(TanningVatRules.LeatherId);
+        int hides = VatHides(state), water = state.Count(TanningVatRules.WaterId), tanbark = state.Count(TanningVatRules.TanbarkId), leather = VatLeather(state);
         bool soaking = state.jobItem == TanningVatRules.SoakMarker;
         if (water > 0 || soaking)
             Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.36f, 0f), Vector3.zero, new Vector3(2f * hl - 0.15f, 0.02f, 2f * hw - 0.15f), null), TanWaterColor);
@@ -956,6 +956,10 @@ public static class StructureVisuals
         boxCenter = new Vector3(0f, 0.15f, 0f);
         boxSize = new Vector3(GardenRules.BedSize, 0.3f, GardenRules.BedSize);
     }
+
+    // The hides in a Tanning Vat and the Leather it has made: a deer's and a goat's together (L2e).
+    internal static int VatHides(WoodPileState s) => s.Count(TanningVatRules.RawhideId) + s.Count(TanningVatRules.GoatRawhideId);
+    internal static int VatLeather(WoodPileState s) => s.Count(TanningVatRules.LeatherId) + s.Count(TanningVatRules.GoatLeatherId);
 
     // What is on a Hide Frame: the kind of hide laced in and how many pieces, or what it has become.
     internal static HideFrameRules.Kind HideFrameKindOf(WoodPileState state, out int pieces, out string outputId, out int outputCount)
@@ -2874,7 +2878,7 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
     }
 
     static readonly string[] LaceOrder =
-        { HideRules.DeerHideId, HideRules.SaltedDeerHideId, HideRules.SmallFursId, HideRules.SaltedFursId, HideFrameRules.RawhideId, HideFrameRules.DriedFursId };
+        { HideRules.DeerHideId, HideRules.SaltedDeerHideId, HideRules.GoatHideId, HideRules.SaltedGoatHideId, HideRules.SmallFursId, HideRules.SaltedFursId, HideFrameRules.RawhideId, HideFrameRules.DriedFursId };
 
     // The hide R would lace in: a Deer Hide before furs, raw before salted (the raw one spoils), and how many.
     static string NextHideCarried(out HideFrameRules.Kind kind, out int count)
@@ -2920,7 +2924,7 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
         if (toSoften)
             laced = Inventory.Player.RemoveBatches(first, count, (day, n) => state.Add(first, n, 0)); // Rawhide or Dried Furs: ready to soften
         else
-            foreach (string id in new[] { HideRules.DeerHideId, HideRules.SaltedDeerHideId, HideRules.SmallFursId, HideRules.SaltedFursId })
+            foreach (string id in new[] { HideRules.DeerHideId, HideRules.SaltedDeerHideId, HideRules.GoatHideId, HideRules.SaltedGoatHideId, HideRules.SmallFursId, HideRules.SaltedFursId })
             {
                 if (laced >= count || HideFrameRules.KindOf(id) != kind)
                     continue;
@@ -3080,20 +3084,20 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
 
     // --- The Tanning Vat (TanningVatRules, Tanning_Hides_and_Furs.md 5) ---
 
-    TanningVatRules.Phase VatPhaseNow => TanningVatRules.PhaseOf(state.jobItem == TanningVatRules.SoakMarker, state.Count(TanningVatRules.RawhideId),
-        state.Count(TanningVatRules.TanbarkId), state.Count(TanningVatRules.WaterId), state.Count(TanningVatRules.LeatherId));
+    TanningVatRules.Phase VatPhaseNow => TanningVatRules.PhaseOf(state.jobItem == TanningVatRules.SoakMarker, StructureVisuals.VatHides(state),
+        state.Count(TanningVatRules.TanbarkId), state.Count(TanningVatRules.WaterId), StructureVisuals.VatLeather(state));
 
-    string VatPromptText() => TanningVatRules.Prompt(VatPhaseNow, state.Count(TanningVatRules.RawhideId), state.Count(TanningVatRules.TanbarkId),
-        state.Count(TanningVatRules.WaterId), state.Count(TanningVatRules.LeatherId), state.jobHours);
+    string VatPromptText() => TanningVatRules.Prompt(VatPhaseNow, StructureVisuals.VatHides(state), state.Count(TanningVatRules.TanbarkId),
+        state.Count(TanningVatRules.WaterId), StructureVisuals.VatLeather(state), state.jobHours);
 
-    TanningVatRules.LoadPlan VatPlan() => TanningVatRules.PlanLoad(state.Count(TanningVatRules.RawhideId), state.Count(TanningVatRules.TanbarkId), state.Count(TanningVatRules.WaterId),
-        Inventory.Player.Count(TanningVatRules.RawhideId), Inventory.Player.Count(TanningVatRules.TanbarkId), WaterQualities.LitresCarried(Inventory.Player));
+    TanningVatRules.LoadPlan VatPlan() => TanningVatRules.PlanLoad(StructureVisuals.VatHides(state), state.Count(TanningVatRules.TanbarkId), state.Count(TanningVatRules.WaterId),
+        Inventory.Player.Count(TanningVatRules.RawhideId) + Inventory.Player.Count(TanningVatRules.GoatRawhideId), Inventory.Player.Count(TanningVatRules.TanbarkId), WaterQualities.LitresCarried(Inventory.Player));
 
     // Why R loads nothing: a raw Deer Hide or furs carried get their own pointer to the Hide Frame.
     string VatNothingToLoad()
     {
         InventoryContainer pack = Inventory.Player;
-        bool raw = pack.Count(HideRules.DeerHideId) + pack.Count(HideRules.SaltedDeerHideId) > 0;
+        bool raw = pack.Count(HideRules.DeerHideId) + pack.Count(HideRules.SaltedDeerHideId) + pack.Count(HideRules.GoatHideId) + pack.Count(HideRules.SaltedGoatHideId) > 0;
         bool furs = pack.Count(HideRules.SmallFursId) + pack.Count(HideRules.SaltedFursId) + pack.Count(HideFrameRules.DriedFursId) > 0;
         return TanningVatRules.WrongHideHint(raw, furs) ?? TanningVatRules.NothingToLoad;
     }
@@ -3135,8 +3139,13 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
             AudioManager.Instance.SilenceNextRemoval();
         InventoryContainer pack = Inventory.Player;
         var done = new TanningVatRules.LoadPlan();
-        if (plan.hides > 0)
-            done.hides = pack.RemoveBatches(TanningVatRules.RawhideId, plan.hides, (day, n) => state.Add(TanningVatRules.RawhideId, n, 0));
+        foreach (string hideId in TanningVatRules.HideIds) // a deer's Rawhide first, then a goat's (L2e)
+        {
+            int want = plan.hides - done.hides;
+            if (want <= 0)
+                break;
+            done.hides += pack.RemoveBatches(hideId, Mathf.Min(want, pack.Count(hideId)), (day, n) => state.Add(hideId, n, 0));
+        }
         if (plan.tanbark > 0)
             done.tanbark = pack.RemoveBatches(TanningVatRules.TanbarkId, plan.tanbark, (day, n) => state.Add(TanningVatRules.TanbarkId, n, 0));
         int need = plan.water;
@@ -3157,15 +3166,19 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
         TanningVatRules.Phase phase = VatPhaseNow;
         if (phase == TanningVatRules.Phase.Done)
         {
-            int leather = state.Count(TanningVatRules.LeatherId);
-            ItemDefinition item = ItemDatabase.Get(TanningVatRules.LeatherId);
-            int fits = item != null ? Mathf.Min(leather, Inventory.Player.SpaceFor(item)) : 0;
-            int took = fits > 0 ? Inventory.AddToPlayer(TanningVatRules.LeatherId, fits) : 0;
-            if (took > 0)
+            int leather = StructureVisuals.VatLeather(state), took = 0;
+            foreach (string leatherId in TanningVatRules.LeatherIds) // Leather and Goat Leather (L2e)
             {
-                state.Take(TanningVatRules.LeatherId, took);
-                WoodManager.Instance.NotifyChanged(state);
+                int here = state.Count(leatherId);
+                ItemDefinition item = ItemDatabase.Get(leatherId);
+                int fits = item != null ? Mathf.Min(here, Inventory.Player.SpaceFor(item)) : 0;
+                int got = fits > 0 ? Inventory.AddToPlayer(leatherId, fits) : 0;
+                if (got > 0)
+                    state.Take(leatherId, got);
+                took += got;
             }
+            if (took > 0)
+                WoodManager.Instance.NotifyChanged(state);
             ToolStatus.Flash(TanningVatRules.Took(took, leather - took), 4f);
             return;
         }
@@ -3174,7 +3187,7 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
             ToolStatus.Flash(VatPromptText(), 4f);
             return;
         }
-        int hides = state.Count(TanningVatRules.RawhideId);
+        int hides = StructureVisuals.VatHides(state);
         // The bark and water the hides need go into the soak; any extra stays in the vat for the next one.
         state.Take(TanningVatRules.TanbarkId, hides * TanningVatRules.TanbarkPerHide);
         state.Take(TanningVatRules.WaterId, hides * TanningVatRules.WaterPerHide);
@@ -4513,8 +4526,16 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
         // A Tanning Vat gives back its Rawhide, Tanbark and Leather whole (the water is poured out), on top of half the materials.
         if (state.kind == PileKind.TanningVat)
             foreach (WoodStack stack in state.contents)
-                if (stack.itemId == TanningVatRules.RawhideId || stack.itemId == TanningVatRules.TanbarkId || stack.itemId == TanningVatRules.LeatherId)
+                if (TanningVatRules.IsHide(stack.itemId) || stack.itemId == TanningVatRules.TanbarkId || TanningVatRules.IsLeather(stack.itemId))
                     refund.Return(stack.itemId, stack.count, 0);
+        // A Processing Station gives back its Drum Plucker and Gambrel whole (L2e).
+        if (state.kind == PileKind.ProcessingStation)
+        {
+            if (ProcessingStation.HasPlucker(state))
+                refund.Return(ProcessingRules.PluckerId, 1, 0);
+            if (ProcessingStation.HasGambrel(state))
+                refund.Return(GoatButcherRules.GambrelId, 1, 0);
+        }
         // A Hide Frame gives back the hide laced in it (keeping its freshness), or the Rawhide or Dried Furs it has become, on top of half the materials.
         if (state.kind == PileKind.HideFrame)
             foreach (WoodStack stack in state.contents)

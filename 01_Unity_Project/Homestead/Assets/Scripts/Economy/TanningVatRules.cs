@@ -19,6 +19,13 @@ public static class TanningVatRules
     public const string TanbarkId = "tanbark";
     public const string RawhideId = HideFrameRules.RawhideId;
     public const string LeatherId = "leather";
+    public const string GoatRawhideId = HideFrameRules.GoatRawhideId;   // slice L2e: Goat Rawhide tans into Goat Leather with the same bark and water
+    public const string GoatLeatherId = "goat_leather";
+    public static readonly string[] HideIds = { RawhideId, GoatRawhideId };
+    public static readonly string[] LeatherIds = { LeatherId, GoatLeatherId };
+    public static string LeatherFor(string hideId) => hideId == GoatRawhideId ? GoatLeatherId : hideId == RawhideId ? LeatherId : null;
+    public static bool IsHide(string itemId) => itemId == RawhideId || itemId == GoatRawhideId;
+    public static bool IsLeather(string itemId) => itemId == LeatherId || itemId == GoatLeatherId;
     public const string ClayId = "clay";
     public const string WaterId = "vat_water"; // the litres poured in, kept as one stack whatever their quality (the vat does not care)
     public const string SoakMarker = "soaking";
@@ -60,6 +67,7 @@ public static class TanningVatRules
 
     // Trading Post price (cents): Leather pays the most of any hide ($8 raw, $12 Rawhide, $24 Buckskin).
     public const long LeatherCents = 3000;
+    public const long GoatLeatherCents = 2000;  // a goat's is smaller
 
     public enum Phase { Empty, Loading, Ready, Soaking, Done }
 
@@ -119,7 +127,7 @@ public static class TanningVatRules
             case Phase.Loading:
             {
                 if (hides <= 0)
-                    return $"Tanning Vat: no Rawhide yet ({tanbark} Tanbark, {water} litres in)\nIt takes Rawhide only: a Deer Hide scraped on the Hide Frame and dried there 12 daylight hours";
+                    return $"Tanning Vat: no Rawhide yet ({tanbark} Tanbark, {water} litres in)\nIt takes Rawhide only: a Deer or Goat Hide scraped on the Hide Frame and dried there 12 daylight hours";
                 int needBark = Math.Max(0, hides * TanbarkPerHide - tanbark), needWater = Math.Max(0, hides * WaterPerHide - water);
                 string missing = needBark > 0 && needWater > 0 ? $"{needBark} more Tanbark and {needWater} more litres of water"
                                : needBark > 0 ? $"{needBark} more Tanbark" : $"{needWater} more litres of water";
@@ -155,13 +163,16 @@ public static class TanningVatRules
     // Why R loads nothing, for what the player is carrying (Mike, 2026-11-25: "it doesn't allow me to add any hides or furs?"). rawHides: a Deer Hide
     // (raw or salted) carried; furs: Small Furs or Dried Furs. Null when neither, so the plain NothingToLoad shows.
     public static string WrongHideHint(bool rawHides, bool furs) =>
-        rawHides ? "A Deer Hide goes on the Hide Frame first: scrape it there, and it dries into Rawhide for the vat"
+        rawHides ? "A raw hide goes on the Hide Frame first: scrape it there, and it dries into Rawhide for the vat"
         : furs ? "Furs are not bark-tanned: soften them on the Hide Frame, then smoke them for Tanned Furs"
         : null;
     public const string FullWhileSoaking = "The vat is soaking; wait for the Leather";
     public static string Loaded(LoadPlan plan) => $"Loaded {plan.hides} Rawhide, {plan.tanbark} Tanbark and {plan.water} litres of water";
     public static string Started(int hides) => $"The soak has started: {Hides(hides)} in the bark water for {SoakDays} days";
     public static string Finished(int leather) => leather == 1 ? "The Tanning Vat is done: 1 Leather is ready" : $"The Tanning Vat is done: {leather} Leather are ready";
+    public static string Tanned(int leather, int goatLeather) =>
+        goatLeather <= 0 ? Finished(leather) : leather <= 0 ? (goatLeather == 1 ? "The Tanning Vat is done: 1 Goat Leather is ready" : $"The Tanning Vat is done: {goatLeather} Goat Leather are ready")
+        : $"The Tanning Vat is done: {leather} Leather and {goatLeather} Goat Leather are ready";
     public static string Took(int took, int left) => took <= 0 ? "No room in your pack for the Leather" : left > 0 ? $"Took {took} Leather ({left} left: no more room)" : $"Took {took} Leather";
     public const string DismantlePrompt = "Dismantle the Tanning Vat";
     public const string CantDismantle = "The vat is soaking hides; wait until they are Leather to take it down";

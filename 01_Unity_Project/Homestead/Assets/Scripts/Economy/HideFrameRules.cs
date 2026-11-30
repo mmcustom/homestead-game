@@ -16,6 +16,9 @@ public static class HideFrameRules
     public const string RawhideId = "rawhide";
     public const string DriedFursId = "dried_furs";
     public const string DryingMarker = "drying";
+    public const string GoatRawhideId = "goat_rawhide";   // slice L2e: a Goat Hide scraped and dried; the Tanning Vat tans it into Goat Leather
+    public const int GoatStrokes = 14;
+    public const long GoatRawhideCents = 800;
 
     // Brain tanning on the frame (Tanning_Hides_and_Furs.md section 4, slice T3): Rawhide or Dried Furs, worked with the Knife while the brain-and-water
     // mix soaks in, become a Soft Hide or Soft Furs for the Smokehouse (SmokeRules). The first stroke takes WaterLitres of water from the pack, and needs a
@@ -45,7 +48,7 @@ public static class HideFrameRules
     public const long RawhideCents = 1200;
     public const long DriedFursCents = 400;
 
-    public enum Kind { None, Deer, Furs }
+    public enum Kind { None, Deer, Furs, Goat }
     public enum Phase { Empty, Scraping, Drying, Softening, Done }
 
     // Which kind of hide an item is, for the frame.
@@ -57,13 +60,15 @@ public static class HideFrameRules
             case HideRules.SaltedDeerHideId: return Kind.Deer;
             case HideRules.SmallFursId:
             case HideRules.SaltedFursId: return Kind.Furs;
+            case HideRules.GoatHideId:
+            case HideRules.SaltedGoatHideId: return Kind.Goat;
             default: return Kind.None;
         }
     }
 
     public static bool Laces(string itemId) => KindOf(itemId) != Kind.None;
 
-    public static bool IsOutput(string itemId) => itemId == RawhideId || itemId == DriedFursId || itemId == SoftHideId || itemId == SoftFursId;
+    public static bool IsOutput(string itemId) => itemId == RawhideId || itemId == DriedFursId || itemId == SoftHideId || itemId == SoftFursId || itemId == GoatRawhideId;
 
     // What brain tanning on the frame turns an output into: Rawhide into a Soft Hide, Dried Furs into Soft Furs. False for anything else.
     public static bool TrySoften(string itemId, out string softId)
@@ -76,7 +81,7 @@ public static class HideFrameRules
 
     // The kind of hide a frame output is (for the strokes it takes and how it is drawn).
     public static Kind KindOfOutput(string itemId) =>
-        itemId == RawhideId || itemId == SoftHideId ? Kind.Deer : itemId == DriedFursId || itemId == SoftFursId ? Kind.Furs : Kind.None;
+        itemId == RawhideId || itemId == SoftHideId ? Kind.Deer : itemId == DriedFursId || itemId == SoftFursId ? Kind.Furs : itemId == GoatRawhideId ? Kind.Goat : Kind.None;
 
     // Laced in from the pack to be softened: Rawhide (one) or Dried Furs (a bundle of up to 4).
     public static bool LacesToSoften(string itemId) => itemId == RawhideId || itemId == DriedFursId;
@@ -109,13 +114,13 @@ public static class HideFrameRules
                           : "Worked soft: Soft Furs. Smoke them in the Smokehouse to make Tanned Furs";
 
     // How many of a hide go on at once: one Deer Hide, or up to a bundle of furs.
-    public static int MaxOn(Kind kind) => kind == Kind.Deer ? 1 : kind == Kind.Furs ? FursPerBundle : 0;
+    public static int MaxOn(Kind kind) => kind == Kind.Deer || kind == Kind.Goat ? 1 : kind == Kind.Furs ? FursPerBundle : 0;
 
-    public static int StrokesFor(Kind kind) => kind == Kind.Deer ? DeerStrokes : kind == Kind.Furs ? FursStrokes : 0;
+    public static int StrokesFor(Kind kind) => kind == Kind.Deer ? DeerStrokes : kind == Kind.Furs ? FursStrokes : kind == Kind.Goat ? GoatStrokes : 0;
 
     // What a scraped hide dries into, and how many: one Rawhide for a Deer Hide, one Dried Furs for each fur.
-    public static string OutputFor(Kind kind) => kind == Kind.Deer ? RawhideId : kind == Kind.Furs ? DriedFursId : null;
-    public static int OutputCount(Kind kind, int pieces) => kind == Kind.Deer ? Math.Min(1, pieces) : kind == Kind.Furs ? pieces : 0;
+    public static string OutputFor(Kind kind) => kind == Kind.Deer ? RawhideId : kind == Kind.Furs ? DriedFursId : kind == Kind.Goat ? GoatRawhideId : null;
+    public static int OutputCount(Kind kind, int pieces) => kind == Kind.Deer || kind == Kind.Goat ? Math.Min(1, pieces) : kind == Kind.Furs ? pieces : 0;
 
     // Where the frame is: nothing on it, a hide being scraped, a scraped hide drying, or Rawhide / Dried Furs ready to take.
     public static Phase PhaseOf(bool hasHide, bool hasOutput, string jobItem)
@@ -152,7 +157,7 @@ public static class HideFrameRules
 
     // --- Text ---
 
-    static string HideName(Kind kind, int pieces) => kind == Kind.Deer ? "a Deer Hide" : pieces == 1 ? "1 Small Furs" : $"{pieces} Small Furs";
+    static string HideName(Kind kind, int pieces) => kind == Kind.Deer ? "a Deer Hide" : kind == Kind.Goat ? "a Goat Hide" : pieces == 1 ? "1 Small Furs" : $"{pieces} Small Furs";
 
     // The frame's status, shown above the key lines with no key of its own (InteractionPromptHud, IPromptHeader): where the hide is and what to do
     // next. Each key line then says only what that key does (Mike, 2026-11-25: the old prompt repeated itself on the E and R lines).
@@ -174,6 +179,8 @@ public static class HideFrameRules
             default:
             {
                 string head = $"Hide Frame: {outputCount} {outputName} ready";
+                if (kind == Kind.Goat)
+                    return head + "\nFor Goat Leather: take it to the Tanning Vat";
                 if (!softenable)
                     return head + (kind == Kind.Deer ? "\nSmoke it in the Smokehouse to make Buckskin" : "\nSmoke them in the Smokehouse to make Tanned Furs");
                 string soften = (knife ? "hold click" : "equip the Knife and hold click") + " (needs a Crock Pot and 1 litre of water in your pack)";
@@ -196,7 +203,7 @@ public static class HideFrameRules
 
     public static string LacePrompt(string hideName) => $"Lace in your {hideName}";
 
-    public const string NoHide = "No hide to lace in (a Deer Hide or Small Furs to scrape; Rawhide or Dried Furs to soften)";
+    public const string NoHide = "No hide to lace in (a Deer Hide, Goat Hide or Small Furs to scrape; Rawhide or Dried Furs to soften)";
     public const string Busy = "The frame already has a hide on it";
     public static string Laced(Kind kind, int pieces) => $"Laced {HideName(kind, pieces)} into the frame. Equip the Knife and hold click to scrape it";
     public static string LacedToSoften(Kind kind, int pieces) =>
@@ -204,10 +211,10 @@ public static class HideFrameRules
         + ". Equip the Knife and hold click to work it soft (needs a Crock Pot and 1 litre of water)";
     public static string TookBack(Kind kind, int pieces) => $"Took {HideName(kind, pieces)} back off the frame";
     public static string Scraped(Kind kind) =>
-        kind == Kind.Deer ? "Scraped clean of flesh and hair. Now it dries on the frame: 12 daylight hours" : "Scraped clean of flesh. Now they dry on the frame: 12 daylight hours";
+        kind != Kind.Furs ? "Scraped clean of flesh and hair. Now it dries on the frame: 12 daylight hours" : "Scraped clean of flesh. Now they dry on the frame: 12 daylight hours";
     public static string Dried(string outputName) => $"A hide on the frame has dried: {outputName} is ready to take";
     public static string Took(int took, string outputName, int left) =>
         took <= 0 ? $"No room in your pack for the {outputName}" : left > 0 ? $"Took {took} {outputName} ({left} left: no more room)" : $"Took {took} {outputName}";
     public const string DismantlePrompt = "Dismantle the Hide Frame";
-    public const string Help = "lace a Deer Hide or up to 4 Small Furs into it (R), raw or salted, and scrape it with the Knife (hold click). It then dries in daylight while it is not raining, about 12 hours, into Rawhide or Dried Furs (E takes them).";
+    public const string Help = "lace a Deer Hide, a Goat Hide or up to 4 Small Furs into it (R), raw or salted, and scrape it with the Knife (hold click). It then dries in daylight while it is not raining, about 12 hours, into Rawhide, Goat Rawhide or Dried Furs (E takes them).";
 }

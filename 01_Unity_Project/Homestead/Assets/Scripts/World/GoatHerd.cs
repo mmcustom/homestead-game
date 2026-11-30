@@ -188,7 +188,7 @@ public class GoatHerd : MonoBehaviour
                 continue;
             GoatState st = stock != null ? stock.GoatById(g.id) : null;
             // A goat on the Milk Stand is drawn there, not here (L2b).
-            bool show = st != null && st.onStand == 0;
+            bool show = st != null && !st.Away; // not on the Milk Stand or at the gambrel (L2e)
             if (g.body.gameObject.activeSelf != show)
                 g.body.gameObject.SetActive(show);
             if (!show)

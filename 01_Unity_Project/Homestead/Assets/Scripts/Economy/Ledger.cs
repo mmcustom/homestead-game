@@ -163,6 +163,9 @@ public static class LedgerCategories
         { GoatRules.HayId, LedgerCategory.BuyOtherGoods }, // L2a
         { DairyRules.RennetId, LedgerCategory.BuyOtherGoods }, { DairyRules.ChurnId, LedgerCategory.BuyOtherGoods }, // L2c
         { GoatRules.TrimmersId, LedgerCategory.BuyOtherGoods }, // L2d
+        { GoatButcherRules.GambrelId, LedgerCategory.BuyOtherGoods }, // L2e
+        { VetRules.VaccineId, LedgerCategory.BuyOtherGoods }, { VetRules.DewormerId, LedgerCategory.BuyOtherGoods }, // L2f
+        { VetRules.WoundKitId, LedgerCategory.BuyOtherGoods }, { VetRules.MedicineId, LedgerCategory.BuyOtherGoods },
         { PoweredRules.PumpId, LedgerCategory.BuyBuildingMaterials }, { PoweredRules.PipeId, LedgerCategory.BuyBuildingMaterials }, { PoweredRules.SinkId, LedgerCategory.BuyBuildingMaterials },
         // Everything you need or can build (2026-11-27): building materials, and the rest as other goods.
         { "firewood", LedgerCategory.BuyCookingWaterFire }, { "logs", LedgerCategory.BuyBuildingMaterials }, { "stone", LedgerCategory.BuyBuildingMaterials },

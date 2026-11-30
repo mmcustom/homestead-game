@@ -15,7 +15,7 @@ public class GoatScreen : MonoBehaviour
 
     const float PanelWidth = 1560f, PanelHeight = 1000f;
     const float ListX = 32f, ListY = 210f, ColumnWidth = 460f, ColumnGap = 20f, RowHeight = 120f, RowGap = 14f;
-    const float ActionX = 1012f, ActionWidth = 516f, ActionHeight = 66f, ActionGap = 10f; // eight buttons since L2d
+    const float ActionX = 1012f, ActionWidth = 516f, ActionHeight = 60f, ActionGap = 8f; // nine buttons since L2e
 
     static GoatScreen instance;
 
@@ -44,6 +44,7 @@ public class GoatScreen : MonoBehaviour
     bool open, subscribed;
     PlacedStructure shed;
     int chosenGoat = -1;
+    int page;   // which eight goats the rows show, when the shed is crowded past eight (L2e)
     string notice;
     bool noticeGood;
     GameObject root;
@@ -52,7 +53,7 @@ public class GoatScreen : MonoBehaviour
     readonly Text[] rowNames = new Text[Columns * RowsPerColumn];
     readonly Text[] rowDetails = new Text[Columns * RowsPerColumn];
     readonly int[] rowGoatIds = new int[Columns * RowsPerColumn];
-    Button hayButton, waterButton, doorButton, herdButton, doeButton, buckButton, sellButton, standButton;
+    Button hayButton, waterButton, doorButton, herdButton, doeButton, buckButton, sellButton, standButton, gambrelButton, pageButton;
 
     // --- Layout ---
 
@@ -110,6 +111,8 @@ public class GoatScreen : MonoBehaviour
             Place(rowDetails[i].rectTransform, 16f, 62f, ColumnWidth - 32f, 46f);
             rows[i] = button;
         }
+        pageButton = UiKit.Button(panel, "Page", "", ButtonSize, () => { page++; Refresh(); }); // L2e: more than eight goats
+        Place((RectTransform)pageButton.transform, ListX, ListY + RowsPerColumn * (RowHeight + RowGap), ColumnWidth * 2f + ColumnGap, 56f);
         emptyLabel = UiKit.Text(panel, "Empty", "No goats yet. Order a starter herd, or a doe or buck, on the right.", BodySize, UiKit.Ink, TextAnchor.UpperLeft);
         Place(emptyLabel.rectTransform, ListX, ListY, ColumnWidth * 2f + ColumnGap, 120f);
 
@@ -122,6 +125,7 @@ public class GoatScreen : MonoBehaviour
         buckButton = Action(panel, "", () => OrderClicked(0, 1, GoatRules.BuckCents), ref y);
         sellButton = Action(panel, "", SellClicked, ref y);
         standButton = Action(panel, "", StandClicked, ref y); // L2b
+        gambrelButton = Action(panel, "", GambrelClicked, ref y); // L2e
 
         noticeLabel = UiKit.Text(panel, "Notice", "", BodySize, UiKit.Ink, TextAnchor.UpperLeft);
         Place(noticeLabel.rectTransform, 32f, PanelHeight - 128f, PanelWidth - 64f, 100f);
@@ -154,6 +158,7 @@ public class GoatScreen : MonoBehaviour
         open = true;
         shed = target;
         chosenGoat = -1;
+        page = 0;
         notice = null;
         root.SetActive(true);
         Subscribe();
@@ -264,6 +269,16 @@ public class GoatScreen : MonoBehaviour
         Tell(message, ok);
     }
 
+    // Send the chosen goat to the gambrel at the Processing Station (L2e). She waits there; E at the station leads her back.
+    void GambrelClicked()
+    {
+        if (LivestockManager.Instance == null || Shed == null)
+            return;
+        GoatState goat = LivestockManager.Instance.GoatsIn(Shed.id).Find(g => g.id == chosenGoat);
+        bool ok = LivestockManager.Instance.TakeToGambrel(goat, out string message);
+        Tell(message, ok);
+    }
+
     void Tell(string message, bool good)
     {
         notice = message;
@@ -291,34 +306,48 @@ public class GoatScreen : MonoBehaviour
         int season = TimeManager.Instance != null ? (int)TimeManager.Instance.CurrentSeason : 0;
         string grazing = !GoatRules.IsPen(area) ? "" : season == 3 ? "     Winter: no grass grows, they eat Hay" : $"     The pen grazes about {GoatRules.GoatsAPenFeeds(area, season)} goats this season";
         int loose = goats.FindAll(g => g.escaped).Count;
-        herdLabel.text = $"{goats.Count} of {GoatRules.Capacity} goats: {does} doe{(does == 1 ? "" : "s")}, {bucks} buck{(bucks == 1 ? "" : "s")}" + (young > 0 ? $", {young} young" : "") + (loose > 0 ? $"     {loose} loose!" : "") +
+        bool crowded = goats.Count > GoatRules.Capacity;
+        herdLabel.text = (crowded ? $"{goats.Count} goats, crowded (the shed is for {GoatRules.Capacity}): " : $"{goats.Count} of {GoatRules.Capacity} goats: ") + $"{does} doe{(does == 1 ? "" : "s")}, {bucks} buck{(bucks == 1 ? "" : "s")}" + (young > 0 ? $", {young} young" : "") + (loose > 0 ? $"     {loose} loose!" : "") +
                          (coming > 0 ? $"     {coming} on the way" : "") + (s.cropDamage >= GoatRules.HungryHours ? "     Hungry or thirsty!" : grazing);
-        herdLabel.color = s.cropDamage >= GoatRules.HungryHours ? UiKit.InkWarning : UiKit.Ink;
+        herdLabel.color = s.cropDamage >= GoatRules.HungryHours || crowded ? UiKit.InkWarning : UiKit.Ink;
+
+        int pages = Mathf.Max(1, (goats.Count + rows.Length - 1) / rows.Length);
+        page %= pages;
+        int first = page * rows.Length;
+        pageButton.gameObject.SetActive(pages > 1);
+        if (pages > 1)
+            pageButton.GetComponentInChildren<Text>().text = $"Show the next goats  (page {page + 1} of {pages})";
 
         GoatState chosen = null;
         var numbers = new System.Collections.Generic.Dictionary<string, int>();
+        var names = new System.Collections.Generic.Dictionary<int, string>();
+        foreach (GoatState g in goats)
+        {
+            string k = GoatRules.GoatName(g.buck, g.ageDays);
+            numbers[k] = numbers.TryGetValue(k, out int n) ? n + 1 : 1;
+            names[g.id] = $"{k} {numbers[k]}";
+        }
+        foreach (GoatState g in goats)
+            if (g.id == chosenGoat)
+                chosen = g;
         for (int i = 0; i < rows.Length; i++)
         {
-            bool shown = i < goats.Count;
+            bool shown = first + i < goats.Count;
             rows[i].gameObject.SetActive(shown);
             if (!shown)
                 continue;
-            GoatState goat = goats[i];
+            GoatState goat = goats[first + i];
             rowGoatIds[i] = goat.id;
-            string kind = GoatRules.GoatName(goat.buck, goat.ageDays);
-            numbers[kind] = numbers.TryGetValue(kind, out int n) ? n + 1 : 1;
-            rowNames[i].text = $"{kind} {numbers[kind]}";
+            rowNames[i].text = names[goat.id];
             string condition = GoatRules.Condition(goat.health, s.cropDamage);
             string milk = goat.buck ? null : GoatRules.MilkWords(goat.lactating, goat.udderL, goat.pregnantDays);
             string hooves = GoatRules.HoofWords(goat.hoofDays);
-            rowDetails[i].text = goat.escaped ? "loose outside the pen!" : goat.onStand != 0 ? "on the Milk Stand" : condition != "healthy" ? $"{GoatRules.AgeWords(goat.ageDays)}, {condition}" :
+            rowDetails[i].text = goat.escaped ? "loose outside the pen!" : goat.ailment != VetRules.None ? VetRules.AilmentWord(goat.ailment) + "! Treat her or call the Vet" : goat.onStand != 0 ? "on the Milk Stand" : goat.atGambrel != 0 ? "tied at the gambrel" : condition != "healthy" ? $"{GoatRules.AgeWords(goat.ageDays)}, {condition}" :
                                  hooves ?? milk ?? $"{GoatRules.AgeWords(goat.ageDays)}, {condition}";
-            if (goat.escaped || hooves != null)
+            if (goat.escaped || hooves != null || goat.ailment != VetRules.None)
                 condition = "warn";
             rowDetails[i].color = condition == "healthy" ? UiKit.Ink : UiKit.InkWarning;
             rows[i].image.color = goat.id == chosenGoat ? UiKit.SelectedColor : UiKit.ButtonColor;
-            if (goat.id == chosenGoat)
-                chosen = goat;
         }
         emptyLabel.gameObject.SetActive(goats.Count == 0);
 
@@ -329,9 +358,11 @@ public class GoatScreen : MonoBehaviour
         Label(buckButton, $"Order a buck  ({Money.Format(GoatRules.BuckCents)})", room1 && cash >= GoatRules.BuckCents);
         Label(sellButton, chosen != null ? $"Sell the {GoatRules.GoatName(chosen.buck, chosen.ageDays).ToLowerInvariant()}  ({Money.Format(GoatRules.SellBackCents(chosen.buck))})" : "Sell a goat  (choose one first)", chosen != null);
         Label(doorButton, GoatShed.DoorShut(s) ? "Open the Door" : "Shut the Door  (coyotes)", true);
-        bool canMilk = chosen != null && !chosen.buck && chosen.lactating && chosen.onStand == 0 && !chosen.escaped;
-        bool canTrim = chosen != null && GoatRules.MayTrim(chosen.hoofDays) && chosen.onStand == 0 && !chosen.escaped;
-        Label(standButton, canMilk ? "Take her to the Milk Stand" : canTrim ? "To the Milk Stand to trim" : "Milk or trim  (choose a goat)", canMilk || canTrim);
+        bool canMilk = chosen != null && !chosen.buck && chosen.lactating && !chosen.Away && !chosen.escaped;
+        bool canTrim = chosen != null && VetRules.GoatNeedsCare(chosen.ailment, chosen.vaxDays, chosen.wormDays, chosen.hoofDays) && !chosen.Away && !chosen.escaped; // L2f: any care
+        Label(standButton, canMilk ? "Take her to the Milk Stand" : canTrim ? "To the Milk Stand for care" : "Milk or care  (choose a goat)", canMilk || canTrim);
+        bool canButcher = chosen != null && !chosen.Away && !chosen.escaped;
+        Label(gambrelButton, canButcher ? $"Butcher the {GoatRules.GoatName(chosen.buck, chosen.ageDays).ToLowerInvariant()}" : "Butcher a goat  (choose one)", canButcher);
         InventoryManager inv = InventoryManager.Instance;
         hayButton.interactable = inv != null && inv.Player.Count(GoatRules.HayId) > 0 && GoatShed.HayKg(s) + GoatRules.BaleKg <= GoatRules.RackCapKg + 0.01f;
         int water = 0;

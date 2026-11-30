@@ -433,6 +433,7 @@ public class PhoneView : MonoBehaviour
         else if (id == "market") BuildMarket();
         else if (id == "bills") BuildBills();
         else if (id == "contractors") BuildContractors();
+        else if (id == "vet") BuildVet(); // slice L2f
         else if (id == "power") foreach (var row in PowerStructures.Summary()) Row(row.label, row.value); // the power system (E1), the same rows as the Power Shed's panel
     }
 
@@ -707,6 +708,82 @@ public class PhoneView : MonoBehaviour
                 }
             }
         Fixed(Label(content, $"Goats are delivered to the shed the next morning at {GoatRules.ArriveHour} a.m.", 15, new Color(1f, 1f, 1f, 0.7f), TextAnchor.UpperLeft, false).gameObject, 44f);
+    }
+
+    // The Vet (slice L2f): an emergency call-out when an animal is sick or hurt; each goat shed's records and a routine visit; each coop's flock checkup.
+    void BuildVet()
+    {
+        LivestockManager stock = LivestockManager.Instance;
+        WoodManager wood = WoodManager.Instance;
+        if (stock == null || wood == null)
+        {
+            Row("Vet", "Not available");
+            return;
+        }
+        Color red = new Color(0.75f, 0.22f, 0.2f), green = new Color(0.2f, 0.6f, 0.4f);
+        System.Action<int, int> book = (kind, id) =>
+        {
+            stock.BookVet(kind, id, out string message);
+            Show("vet");
+            Toast(message);
+        };
+
+        Section("Emergencies");
+        int ailing = stock.AilingCount();
+        if (stock.VetBooked(VetRules.EmergencyVisit, 0))
+            Row("Call-out", "The Vet is on the way and will treat every sick or hurt animal.");
+        else if (ailing == 0)
+            Row("Call-out", VetRules.NoneAiling);
+        else
+            Action($"Call the Vet now  ({Money.Format(VetRules.EmergencyCents(ailing))})", red, () => book(VetRules.EmergencyVisit, 0));
+
+        foreach (WoodPileState shed in wood.Piles)
+        {
+            if (shed.kind != PileKind.GoatShed)
+                continue;
+            List<GoatState> goats = stock.GoatsIn(shed.id);
+            Section($"{GoatRules.ShedName}: {goats.Count} goats");
+            var numbers = new Dictionary<string, int>();
+            foreach (GoatState g in goats)
+            {
+                string kind = GoatRules.GoatName(g.buck, g.ageDays);
+                numbers[kind] = numbers.TryGetValue(kind, out int n) ? n + 1 : 1;
+                Row($"{kind} {numbers[kind]}, {GoatRules.AgeWords(g.ageDays)}", VetRules.GoatRecord(g.ailment, g.health, g.vaxDays, g.wormDays, g.checkDays, g.hoofDays));
+            }
+            int due = stock.GoatsForVisit(shed.id).Count;
+            int id = shed.id;
+            if (stock.VetBooked(VetRules.RoutineVisit, id))
+                Row("Routine visit", $"Booked: the Vet comes at {VetRules.RoutineArriveHour} a.m.");
+            else if (due == 0)
+                Row("Routine visit", VetRules.NothingDue);
+            else
+                Action($"Book a visit for {due} goat{(due == 1 ? "" : "s")}  ({Money.Format(VetRules.RoutineCents(due))})", green, () => book(VetRules.RoutineVisit, id));
+        }
+
+        foreach (WoodPileState coop in wood.Piles)
+        {
+            if (coop.kind != PileKind.ChickenCoop)
+                continue;
+            List<BirdState> birds = stock.BirdsIn(coop.id);
+            Section($"{ChickenRules.CoopName}: {birds.Count} birds");
+            if (birds.Count == 0)
+                continue;
+            float check = 0f;
+            int ill = 0;
+            foreach (BirdState b in birds)
+            {
+                check = Mathf.Max(check, b.checkDays);
+                if (b.ailment != VetRules.None)
+                    ill++;
+            }
+            Row("The flock", VetRules.FlockCheck(check) + (ill > 0 ? $", {ill} sick or hurt" : ", all well"));
+            int id = coop.id;
+            if (stock.VetBooked(VetRules.FlockVisit, id))
+                Row("Flock checkup", $"Booked: the Vet comes at {VetRules.RoutineArriveHour} a.m.");
+            else
+                Action($"Book a flock checkup  ({Money.Format(VetRules.FlockCents(birds.Count))})", green, () => book(VetRules.FlockVisit, id));
+        }
+        Fixed(Label(content, VetRules.Footer, 15, new Color(1f, 1f, 1f, 0.7f), TextAnchor.UpperLeft, false).gameObject, 110f);
     }
 
     static string ElectricWords(CrewJob job)

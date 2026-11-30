@@ -42,7 +42,7 @@ public static class SmokeRules
     public static int RoomOf(string itemId) => itemId == SoftHideId ? 2 : 1;
 
     // The raw meat and fish it smokes (SaltRules.TryFind's list), in the order R loads them from the pack.
-    public static readonly string[] RawIds = { "venison", "turkey_meat", "small_game_meat", "waterfowl_meat", "chicken_meat", "bass", "bluegill", "catfish", "crappie" };
+    public static readonly string[] RawIds = { "venison", "goat_meat", "turkey_meat", "small_game_meat", "waterfowl_meat", "chicken_meat", "bass", "bluegill", "catfish", "crappie" };
 
     // --- The site: staged like the Kiln, finished with the Hammer (about 190 kg: 12 Logs at 8 kg, 6 Lumber at 5, 10 Stone at 5, 4 Clay at 3.5) ---
     // The Stone and Clay go in first (the fire pit), then the Logs and Lumber (the house over it).

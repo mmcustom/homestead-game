@@ -590,3 +590,31 @@ A loose goat stays near where it got out. Walk up to it and press E to lead it h
 Coyotes hunt at night and go for kids first. Shut the shed door at dusk (R at the shed with nothing to pour, or the door button on the shed screen) and open it in the morning so the goats can graze. A deer-fence pen keeps coyotes out too.
 
 Goats' hooves keep growing and need trimming about every two months. The shed screen says when they're due; left three months, the goat goes lame, hobbles and gives a third less milk. Buy Hoof Trimmers at the Trading Post, send the goat to the Milk Stand from the shed screen, and hold click on her with bare hands to trim. The Vet will also do it, once the Vet is on your phone.
+
+## 51. Butchering a Goat
+
+Trigger: a goat dispatched or dressed at the Gambrel, or a Gambrel, Goat Meat, Cooked Goat, Goat Hide, Salted Goat Hide, Goat Rawhide or Goat Leather first held.
+
+A goat for the table is taken the way a deer is, but at home, with care, and nothing wasted. Buy a Gambrel at the Trading Post and fit it to your Processing Station with R: a tall post with a steel spreader bar to hang her from.
+
+On the shed screen, choose the goat and press Butcher. She is led to the station and tied there. If you change your mind, press E at the station and she goes back to the herd.
+
+With the Knife in hand, hold click on her to dispatch her quickly. She is hung on the gambrel. Keep holding click to skin and dress her. A grown goat gives 5 or 6 Goat Meat, a young goat 3 and a kid 2. Every goat gives a Goat Hide, Soup Bones, and Blood and Offal for the compost, and a grown or young goat gives Sinew too. A kid's stomach gives 2 Rennet for cheese.
+
+Goat Meat cooks at a fire, and salts, dries and smokes like venison. A Goat Hide spoils in about 6 days: salt it (1 Salt), or lace it into the Hide Frame and scrape it. It dries into Goat Rawhide, and the Tanning Vat tans that into Goat Leather with the same bark and water as a deer's.
+
+Every kid born now stays with the herd, even past the shed's 8. A crowded shed eats more hay. Sell or butcher goats to bring the herd down.
+
+## 52. Animal Health and the Vet
+
+Trigger: an animal falls sick or is hurt, the Vet is booked, an animal is treated, or a CDT Vaccine, Dewormer, Wound Kit or Livestock Medicine first held.
+
+Open the Vet app on your phone to see every goat's and bird's health, and when each one's care is next due.
+
+Goats need a CDT vaccination once a year (a kid needs its first), deworming every 3 months and their hooves trimmed every 2 months, and the Vet gives them a yearly checkup. Skip it and a goat is far likelier to fall sick, and a wormy doe gives less milk. Chickens need a flock checkup once a year.
+
+A sick or hurt animal gets weaker every hour until it is treated, and dies in a few days if it isn't. A coyote, fox or hawk sometimes hurts an animal instead of taking it, and a loose goat can come home hurt.
+
+The Vet: book a routine visit for a goat shed (tomorrow at 9 a.m., $40 and $10 a goat) and it does everything due within the month; a flock checkup is $40 and $2 a bird. When an animal is sick or hurt, Call the Vet: it comes within the hour and treats every one, $120 and $25 each.
+
+Or do it yourself. The Trading Post sells Wound Kits, Livestock Medicine, CDT Vaccine and Dewormer. Send the goat to the Milk Stand from the shed screen and hold click on her with bare hands: an injury or sickness is treated first, then whatever is due. Treat a sick or hurt bird from the coop screen. Only the Vet does a checkup.

@@ -160,6 +160,8 @@ public static class MarketCatalog
         Row("goat_milk", MarketGroup.Farm, 100, MarketKind.Bought),
         Row(DairyRules.CheeseId, MarketGroup.Farm, DairyRules.CheeseCents, MarketKind.Bought), // slice L2c
         Row(DairyRules.ButterId, MarketGroup.Farm, DairyRules.ButterCents, MarketKind.Bought),
+        Row(GoatButcherRules.MeatId, MarketGroup.Farm, GoatButcherRules.MeatCents, MarketKind.Bought), // slice L2e
+        Row(GoatButcherRules.CookedId, MarketGroup.Farm, GoatButcherRules.CookedCents, MarketKind.Bought, pool: GoatButcherRules.MeatId),
         Homemade("firewood", MarketGroup.WoodStone, 100), // these three on the shelf since 2026-11-27
         Homemade("logs", MarketGroup.WoodStone, 300),
         Homemade("stone", MarketGroup.WoodStone, 100),
@@ -233,6 +235,11 @@ public static class MarketCatalog
         Chain(SmokeRules.TannedFursId, MarketGroup.Hides, SmokeRules.TannedFursCents),
         // Tanning_Hides_and_Furs.md 5 (slice T4): Leather from the Tanning Vat (TanningVatRules has the price). Tanbark is not bought.
         Chain(TanningVatRules.LeatherId, MarketGroup.Hides, TanningVatRules.LeatherCents), // on the shelf since 2026-11-27, at the chain price
+        // Slice L2e: a goat's hide, raw or salted, its Goat Rawhide from the Hide Frame and its Goat Leather from the Tanning Vat, each its own pool.
+        Row(HideRules.GoatHideId, MarketGroup.Hides, HideRules.GoatHideCents, MarketKind.Bought),
+        Row(HideRules.SaltedGoatHideId, MarketGroup.Hides, HideRules.GoatHideCents, MarketKind.Bought),
+        Row(HideFrameRules.GoatRawhideId, MarketGroup.Hides, HideFrameRules.GoatRawhideCents, MarketKind.Bought),
+        Row(TanningVatRules.GoatLeatherId, MarketGroup.Hides, TanningVatRules.GoatLeatherCents, MarketKind.Bought),
         // Gardening_Basics.md (slice GB1): the Hoe and Watering Can, seed packets, tomato plants and potatoes on the shelf (potatoes also bought back at GardenRules' price),
         // and the garden's produce in its own Produce group, which pays most in winter and least in the summer glut (GardenRules has the prices).
         Row(GardenRules.HoeId, MarketGroup.Stocked, GardenRules.HoeStoreCents, MarketKind.Stocked),
@@ -318,6 +325,11 @@ public static class MarketCatalog
         Row(DairyRules.RennetId, MarketGroup.Stocked, DairyRules.RennetCents, MarketKind.Stocked),   // L2c
         Row(DairyRules.ChurnId, MarketGroup.Stocked, DairyRules.ChurnCents, MarketKind.Stocked),
         Row(GoatRules.TrimmersId, MarketGroup.Stocked, GoatRules.TrimmersCents, MarketKind.Stocked),   // L2d
+        Row(GoatButcherRules.GambrelId, MarketGroup.Stocked, GoatButcherRules.GambrelCents, MarketKind.Stocked),   // L2e
+        Row(VetRules.VaccineId, MarketGroup.Stocked, VetRules.VaccineCents, MarketKind.Stocked),   // L2f: the do-it-yourself animal health supplies
+        Row(VetRules.DewormerId, MarketGroup.Stocked, VetRules.DewormerCents, MarketKind.Stocked),
+        Row(VetRules.WoundKitId, MarketGroup.Stocked, VetRules.WoundKitCents, MarketKind.Stocked),
+        Row(VetRules.MedicineId, MarketGroup.Stocked, VetRules.MedicineCents, MarketKind.Stocked),
         // Everything you need or can build (Mike, 2026-11-27; SupplyRules): the materials the store did not deal in, now bought and sold, and Iron Bars sold only.
         Homemade(SupplyRules.SticksId, MarketGroup.WoodStone, SupplyRules.SticksCents),
         Homemade(SupplyRules.BranchesId, MarketGroup.WoodStone, SupplyRules.BranchesCents),

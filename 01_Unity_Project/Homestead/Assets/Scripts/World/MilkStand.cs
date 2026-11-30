@@ -92,7 +92,7 @@ public static class MilkStand
         return $"{GoatRules.StandName}: a {GoatRules.GoatName(doe.buck, doe.ageDays).ToLowerInvariant()}" + (doe.lactating ? $", {doe.udderL:0.0} L to milk" : "") + (hooves != null ? ", " + hooves : "");
     }
 
-    public static string Prompt(WoodPileState s) => Doe(s) != null ? "Send her back to the herd" : "Send a doe in milk, or a goat to trim, here from the goat shed screen";
+    public static string Prompt(WoodPileState s) => Doe(s) != null ? "Send her back to the herd" : "Send a doe in milk, or a goat needing care, here from the goat shed screen";
 
     public static string SecondaryPrompt(WoodPileState s) => WoodManager.HammerEquipped ? (Busy(s) ? GoatRules.StandBusy : "Dismantle the Milk Stand  (half its materials back)") : null;
 
@@ -186,12 +186,18 @@ public static class MilkStand
         return true;
     }
 
-    // --- Hoof trimming (L2d): bare hands, held click, with Hoof Trimmers in the pack ---
+    // --- Care on the stand: hoof trimming (L2d), and since L2f treating a wound or a sickness, vaccinating and deworming. Bare hands, held click, with the
+    //     supplies in the pack (VetRules.NextCare picks the job: an emergency first) ---
 
     static int trimSpot;
     static float trimStrokes, nextTrim;
+    static VetRules.Care trimCare;
 
-    static bool CanTrim(GoatState goat) => goat != null && GoatRules.MayTrim(goat.hoofDays) && Inventory != null && Inventory.Player.Count(GoatRules.TrimmersId) > 0;
+    static int Carried(string id) => Inventory != null ? Inventory.Player.Count(id) : 0;
+
+    static VetRules.Care CareFor(GoatState goat) => goat == null ? VetRules.Care.None
+        : VetRules.NextCare(goat.ailment, goat.vaxDays, goat.wormDays, goat.hoofDays, Carried(VetRules.WoundKitId) > 0, Carried(VetRules.MedicineId) > 0,
+                            Carried(VetRules.VaccineId) > 0, Carried(VetRules.DewormerId) > 0, Carried(GoatRules.TrimmersId) > 0);
 
     public static string TrimAimText(PlayerController player, bool hands, out float progress)
     {
@@ -200,38 +206,54 @@ public static class MilkStand
             return null;
         WoodPileState s = AimedStand(player);
         GoatState goat = Doe(s);
-        if (!CanTrim(goat))
+        VetRules.Care care = CareFor(goat);
+        if (care == VetRules.Care.None)
             return null;
-        float strokes = trimSpot == s.id ? trimStrokes : 0f;
-        progress = strokes / GoatRules.TrimStrokes;
-        return GoatRules.TrimAim(strokes);
+        float strokes = trimSpot == s.id && trimCare == care ? trimStrokes : 0f;
+        progress = strokes / VetRules.StrokesFor(care);
+        return VetRules.CareAim(care, Mathf.Min(100, Mathf.RoundToInt(progress * 100f)));
     }
 
     public static bool TrimStroke(PlayerController player)
     {
         WoodPileState s = AimedStand(player);
         GoatState goat = Doe(s);
-        if (!CanTrim(goat))
+        VetRules.Care care = CareFor(goat);
+        if (care == VetRules.Care.None)
             return false;
         if (Time.time < nextTrim)
             return true;
         nextTrim = Time.time + GoatRules.TrimStrokeSeconds;
-        if (trimSpot != s.id)
+        if (trimSpot != s.id || trimCare != care)
         {
             trimSpot = s.id;
+            trimCare = care;
             trimStrokes = 0f;
         }
         trimStrokes += 1f;
-        if (trimStrokes < GoatRules.TrimStrokes)
+        if (trimStrokes < VetRules.StrokesFor(care))
             return true;
         trimStrokes = 0f;
-        goat.hoofDays = 0f;
+        switch (care)
+        {
+            case VetRules.Care.Wound:
+            case VetRules.Care.Medicine: goat.ailment = VetRules.None; break;
+            case VetRules.Care.Vaccine: goat.vaxDays = 0f; break;
+            case VetRules.Care.Dewormer: goat.wormDays = 0f; break;
+            default: goat.hoofDays = 0f; break;
+        }
+        string used = VetRules.ItemFor(care);
+        if (used != null && Inventory != null)
+            Inventory.RemoveFromPlayer(used, 1);
         if (JournalManager.Instance != null)
-            JournalManager.Instance.NoteHappening(KnowHowRules.Happening.GoatsGuarded);
+            JournalManager.Instance.NoteHappening(care == VetRules.Care.Trim ? KnowHowRules.Happening.GoatsGuarded : KnowHowRules.Happening.AnimalAiling);
+        bool more = CareFor(goat) != VetRules.Care.None;
         bool milk = goat.lactating && !goat.buck && goat.udderL >= GoatRules.StrokeL;
-        ToolStatus.Flash(GoatRules.Trimmed + (milk ? " Milk her now, or E sends her back." : ""), 4f);
-        if (!milk)
+        ToolStatus.Flash(VetRules.CareDone(care) + (more ? " Keep holding click for the next job." : milk ? " Milk her now, or E sends her back." : ""), 4f);
+        if (!milk && !more)
             Release(goat);
+        if (LivestockManager.Instance != null)
+            LivestockManager.Instance.NotifyChanged();
         return true;
     }
 

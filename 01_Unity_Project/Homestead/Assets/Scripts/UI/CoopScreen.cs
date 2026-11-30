@@ -15,7 +15,7 @@ public class CoopScreen : MonoBehaviour
 
     const float PanelWidth = 1560f, PanelHeight = 1000f;
     const float ListX = 32f, ListY = 210f, ColumnWidth = 460f, ColumnGap = 20f, RowHeight = 96f, RowGap = 10f;
-    const float ActionX = 1012f, ActionWidth = 516f, ActionHeight = 62f, ActionGap = 7f; // nine buttons since L1d
+    const float ActionX = 1012f, ActionWidth = 516f, ActionHeight = 56f, ActionGap = 6f; // ten buttons since L2f
 
     static CoopScreen instance;
 
@@ -52,7 +52,7 @@ public class CoopScreen : MonoBehaviour
     readonly Text[] rowNames = new Text[Columns * RowsPerColumn];
     readonly Text[] rowDetails = new Text[Columns * RowsPerColumn];
     readonly int[] rowBirdIds = new int[Columns * RowsPerColumn];
-    Button collectButton, feedButton, waterButton, doorButton, flockButton, henButton, roosterButton, sellButton, processButton;
+    Button collectButton, feedButton, waterButton, doorButton, flockButton, henButton, roosterButton, sellButton, processButton, treatButton;
 
     // --- Layout ---
 
@@ -123,6 +123,7 @@ public class CoopScreen : MonoBehaviour
         roosterButton = Action(panel, "", () => OrderClicked(0, 1, ChickenRules.RoosterCents), ref y);
         sellButton = Action(panel, "", SellClicked, ref y);
         processButton = Action(panel, "", ProcessClicked, ref y);
+        treatButton = Action(panel, "", TreatClicked, ref y); // L2f
 
         noticeLabel = UiKit.Text(panel, "Notice", "", BodySize, UiKit.Ink, TextAnchor.UpperLeft);
         Place(noticeLabel.rectTransform, 32f, PanelHeight - 128f, PanelWidth - 64f, 100f);
@@ -277,6 +278,16 @@ public class CoopScreen : MonoBehaviour
         Tell(message, ok);
     }
 
+    // Treat the chosen sick or hurt bird with a Wound Kit or Livestock Medicine from the pack (L2f).
+    void TreatClicked()
+    {
+        if (LivestockManager.Instance == null || Coop == null)
+            return;
+        BirdState bird = LivestockManager.Instance.BirdsIn(Coop.id).Find(b => b.id == chosenBird);
+        bool ok = LivestockManager.Instance.TreatBird(bird, out string message);
+        Tell(message, ok);
+    }
+
     void Tell(string message, bool good)
     {
         notice = message;
@@ -320,8 +331,8 @@ public class CoopScreen : MonoBehaviour
             numbers[kind] = numbers.TryGetValue(kind, out int n) ? n + 1 : 1;
             rowNames[i].text = $"{kind} {numbers[kind]}";
             string condition = ChickenRules.Condition(bird.health, s.cropDamage);
-            rowDetails[i].text = bird.clutch > 0 ? ChickenRules.Sitting(bird.clutch, bird.sitDays) : $"{ChickenRules.AgeWords(bird.ageDays)}, {condition}";
-            rowDetails[i].color = condition == "healthy" ? UiKit.Ink : UiKit.InkWarning;
+            rowDetails[i].text = bird.ailment != VetRules.None ? VetRules.AilmentWord(bird.ailment) + "! Treat it or call the Vet" : bird.clutch > 0 ? ChickenRules.Sitting(bird.clutch, bird.sitDays) : $"{ChickenRules.AgeWords(bird.ageDays)}, {condition}";
+            rowDetails[i].color = condition == "healthy" && bird.ailment == VetRules.None ? UiKit.Ink : UiKit.InkWarning;
             rows[i].image.color = bird.id == chosenBird ? UiKit.SelectedColor : UiKit.ButtonColor;
             if (bird.id == chosenBird)
                 chosen = bird;
@@ -339,6 +350,8 @@ public class CoopScreen : MonoBehaviour
             Label(sellButton, chosen != null ? $"Sell the {ChickenRules.BirdName(chosen.rooster, chosen.ageDays).ToLowerInvariant()}  ({Money.Format(ChickenRules.SellBackCents(chosen.rooster))})" : "Sell a bird  (choose one first)", chosen != null);
         collectButton.interactable = ChickenCoop.Eggs(s) > 0;
         Label(processButton, chosen != null ? $"Process the {ChickenRules.BirdName(chosen.rooster, chosen.ageDays).ToLowerInvariant()}" : "Process a bird  (choose one)", chosen != null);
+        string kit = chosen != null ? VetRules.BirdKit(chosen.ailment) : null;
+        Label(treatButton, kit == VetRules.WoundKitId ? "Treat the wound  (a Wound Kit)" : kit == VetRules.MedicineId ? "Give medicine  (Livestock Medicine)" : "Treat a sick or hurt bird", kit != null);
         InventoryManager inv = InventoryManager.Instance;
         feedButton.interactable = inv != null && inv.Player.Count(ChickenRules.FeedId) > 0 && ChickenCoop.FeedKg(s) + ChickenRules.FeedBagKg <= ChickenRules.FeederCapKg + 0.01f;
         int water = 0;

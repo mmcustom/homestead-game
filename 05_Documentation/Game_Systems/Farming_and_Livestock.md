@@ -527,3 +527,108 @@ What one bird gives:
   - booked routine visits (hooves, vaccinations, deworming), with a DIY kit for each;
   - emergency call-outs that come right away at a higher fee;
   - health problems that come on when checkups are skipped.
+
+# L2e as built (2026-11-29): butchering a goat
+
+## Mike's answers
+- **Which goats:** any goat. A Butcher button on the shed screen sends the chosen goat to the station.
+- **Yield:** like a deer, smaller. Meat, a hide, bones and offal, scaled to the goat; a kid gives less, plus rennet.
+- **Goat hide:** its own item on the Hide Frame, tanning into Goat Leather, sold apart from deer.
+- **Extra kids:** keep all kids. No more selling the ones with no room; the shed can be crowded past 8, and you sell or butcher to bring it down.
+
+## The Gambrel
+- A steel spreader bar on a tall post: Trading Post, $25, 3 kg. R fits it to a Processing Station (cropFlags bit 2; the Drum Plucker is bit 1).
+- The station can hold a goat only with the Gambrel fitted, and only one job at a time (a bird or a goat).
+- Taking the station down with the Hammer gives back the Gambrel and the Drum Plucker whole (the plucker was not given back before).
+
+## The work
+1. **Butcher (shed screen):** sends the chosen goat to the nearest free station with a Gambrel. She waits there, tied, still one of the herd (GoatState.atGambrel). She is hidden from the pen and can't escape or be taken by a coyote. **E at the station leads her back.** Selling her or her dying unties her.
+2. **Dispatch:** the Knife, hold click (2 strokes). A quiet line thanks her, she leaves the herd (goatsButchered counts her), and she is hung on the gambrel.
+3. **Skin and dress:** the Knife, hold click: 16 strokes for a grown or young goat, 8 for a kid. Everything goes into the pack; what doesn't fit waits on the station for E.
+
+| Goat | Goat Meat | Goat Hide | Sinew | Soup Bones | Blood and Offal | Rennet |
+|---|---|---|---|---|---|---|
+| Grown buck | 6 | 1 | 1 | 2 | 2 | - |
+| Grown doe | 5 | 1 | 1 | 2 | 2 | - |
+| Young (4 to 10 months) | 3 | 1 | 1 | 2 | 2 | - |
+| Kid (under 4 months) | 2 | 1 | - | 1 | 1 | 2 |
+
+(A deer gives 8 venison.) The station's pile keeps the goat's id while she waits, then her kind (jobCount) and age (digProgress) while she hangs.
+
+## The goods
+- **Goat Meat** (2 kg, 3 days): cooks at a fire to **Cooked Goat** (5 days), and salts, dries and smokes like venison. The Trading Post pays $3 and $4 (one pool, Farm group).
+- **Goat Hide** (2 kg, spoils in 6 days): salts with 1 Salt into a **Salted Goat Hide** (a year). Either laces into the Hide Frame and scrapes in 14 strokes (a deer's is 20), then dries 12 daylight hours into **Goat Rawhide**.
+- **Goat Rawhide** goes in the Tanning Vat beside a deer's Rawhide, with the same 4 Tanbark and 20 L of water each, and comes out as **Goat Leather** in 7 days. It can't be brain-tanned on the frame.
+- Prices: Goat Hide and Salted Goat Hide $5, Goat Rawhide $8, Goat Leather $20 (Leather is $30). All Hides group, each its own pool.
+
+## Every kid kept
+- Kids are no longer sold when the shed is full. The shed screen shows "crowded" in warning colour past 8, and the goat rows page with a "Show the next goats" button. Orders stay blocked while it is full. A crowded shed simply eats and drinks more.
+
+## The shed screen
+- A ninth button, **Butcher the doe / buck / kid...** (the action buttons are now 60 px tall with 8 px gaps).
+- A goat at the gambrel shows "tied at the gambrel" and can't go to the Milk Stand.
+
+## Know-how and tips
+- **Entry 51, Butchering a Goat** (draft for Mike to change). It opens when a goat is dispatched or dressed, or a Gambrel, Goat Meat, Cooked Goat, Goat Hide, Salted Goat Hide, Goat Rawhide or Goat Leather is first held.
+- Tips of 80 characters or fewer for all seven items.
+
+## Art
+- Seven items from goat_butcher_items.blend, with icons. The gambrel, the tied goat and the hanging carcass on the station are drawn by code.
+
+## Not in L2e (next)
+- **L2f, the Vet:** a phone app with:
+  - records for every animal;
+  - booked routine visits (hooves, vaccinations, deworming), with a DIY kit for each;
+  - emergency call-outs that come right away at a higher fee;
+  - health problems that come on when checkups are skipped.
+
+# L2f as built (2026-11-29): the Vet and animal health
+
+## Mike's answers
+- **Animals:** goats and chickens.
+- **Goats' routine care:** hoof trims, a yearly vaccination, deworming, and a yearly checkup.
+- **Emergencies:** an injury, or a sick animal.
+- **Fees:** a call-out fee plus a fee per animal.
+- From before: records for every animal; routine visits and emergencies for a cost; everything can also be done yourself with the right supplies.
+
+## Records and care (days since each was last done, kept on every goat and bird)
+
+| Care | Every | Skipped |
+|---|---|---|
+| CDT vaccination (goats) | 365 days; a kid is born needing its first | sickness 4 times as likely |
+| Deworming (goats) | 90 days | sickness twice as likely; a doe gives a fifth less milk |
+| Hoof trim (goats, L2d) | 60 days | lame at 90: half speed, a third less milk |
+| Checkup (goats) | 365 days, Vet only | sickness half as likely again |
+| Flock checkup (chickens) | 365 days, Vet only | a bird twice as likely to sicken |
+
+- Bought goats come with their records up to date. Old saves start everything as just done.
+- **Sickness** is rolled at 7 a.m.: a goat 1 in 600 a day, a bird 1 in 900, times the factors above.
+- **Injury:** a coyote, fox or hawk that gets in hurts an animal instead of taking it 1 time in 3. A loose goat comes home hurt 1 time in 8.
+- **A sick or hurt animal** loses health every hour until treated. A sick goat lasts about 3 days, a hurt one 4; a bird about 2 and 2.5. It mends once treated. A banner and a Journal note say what happened, and a death says it was never treated.
+
+## The Vet app (phone, needs service)
+- **Emergencies:** "Call the Vet now", $120 plus $25 for each sick or hurt animal. The Vet comes within the hour and treats them all, goats and birds.
+- **Each goat shed:** a record row for every goat (trouble first, then Vaccine, Worming, Hooves and Checkup, each "in N days" or "overdue"). "Book a visit" covers every goat with anything due within 30 days: $40 plus $10 a goat. The Vet comes the next morning at 9 a.m., does all of it, and treats anything wrong.
+- **Each coop:** the flock's checkup and how many are ailing. "Book a flock checkup" is $40 plus $2 a bird, next morning at 9; it treats any sick or hurt bird.
+- Paid when booked, on the Ledger's Contractors line.
+
+## Doing it yourself
+- Trading Post: **CDT Vaccine** $6, **Dewormer** $5, **Wound Kit** $8, **Livestock Medicine** $10 (one dose each).
+- **Goats:** the shed screen's "To the Milk Stand for care" sends any goat needing something. Hold click on it with bare hands: an injury (Wound Kit, 8 strokes) or sickness (Medicine, 3) first, then the vaccine (3), dewormer (3), then a hoof trim (Hoof Trimmers, 8). Each dose is used up; the trimmers are kept. Keep holding for the next job; she goes back when there's nothing left she needs.
+- **Chickens:** a new "Treat" button on the coop screen uses a Wound Kit or Medicine on the chosen bird.
+- Only the Vet does a checkup.
+
+## Screens
+- Goat shed and coop rows show "sick!" or "injured!" in warning colour.
+- The coop screen has ten buttons now (56 px tall, 6 px gaps).
+
+## Know-how and tips
+- **Entry 52, Animal Health and the Vet** (draft for Mike to change).
+- Tips of 80 characters or fewer for the four supplies.
+
+## Art
+- The Vet app icon (a white cross and paw print on green). The four supplies are modelled in Blender, with icons. There's no Vet seen on the homestead yet; visits are banners.
+
+## Not in L2f (next)
+- A Vet's truck that drives up for visits.
+- L3 rabbits and L4 fields, from the Farming and Livestock plan.

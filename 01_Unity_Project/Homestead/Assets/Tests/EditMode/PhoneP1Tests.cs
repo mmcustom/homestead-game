@@ -104,7 +104,7 @@ public class PhoneP1Tests
         Assert.That(PhoneRules.Clock(12, 0), Is.EqualTo("12:00 PM"));
         Assert.That(PhoneRules.PlanLine, Does.Contain("$25.00 a month"));
         Assert.That(PhoneRules.Status(new PhoneState()), Is.EqualTo("No plan"));
-        Assert.That(PhoneRules.Apps.Select(a => a.label), Is.EqualTo(new[] { "Contractors", "Weather", "Bills & Plan", "Market", "Power", "Brandy's Bakery", "Sweet Swap", "Fast Food Frenzy", "Starforge", "My Tech App" }));
+        Assert.That(PhoneRules.Apps.Select(a => a.label), Is.EqualTo(new[] { "Contractors", "Weather", "Bills & Plan", "Market", "Power", "Vet", "Brandy's Bakery", "Sweet Swap", "Fast Food Frenzy", "Starforge", "My Tech App" }));
         Assert.That(PhoneRules.Apps.Where(a => !a.needsService).Select(a => a.id), Is.EqualTo(new[] { "bills" }), "only Bills & Plan opens with no service");
         foreach (var app in PhoneRules.Apps)
             Assert.That(Resources.Load<Sprite>("Phone/app_" + app.id), Is.Not.Null, app.id + " has its icon");

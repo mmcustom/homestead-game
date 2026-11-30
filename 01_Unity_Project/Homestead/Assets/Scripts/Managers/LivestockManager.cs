@@ -254,6 +254,7 @@ public class LivestockManager : MonoBehaviour, ISaveable
         }
         long cents = GoatRules.SellBackCents(goat.buck);
         MilkStand.Release(goat); // off the stand first (L2b)
+        ProcessingStation.ReleaseGoat(goat); // and untied from the gambrel (L2e)
         state.goats.Remove(goat);
         if (TradingPost.Instance != null)
         {
@@ -318,7 +319,13 @@ public class LivestockManager : MonoBehaviour, ISaveable
             {
                 goat.ageDays += 1f / 24f;
                 goat.hoofDays += 1f / 24f; // L2d
-                goat.health = GoatRules.HealthAfter(goat.health, neglect, 1f);
+                goat.vaxDays += 1f / 24f;  // L2f
+                goat.wormDays += 1f / 24f;
+                goat.checkDays += 1f / 24f;
+                goat.health = VetRules.HealthAfter(goat.health, goat.ailment, false, GoatRules.HealthAfter(goat.health, neglect, 1f));
+                if (hourOfDay == VetRules.SickRollHour && goat.ailment == VetRules.None && goat.health > 0f
+                    && UnityEngine.Random.value < VetRules.GoatSickChance(goat.vaxDays, goat.wormDays, goat.checkDays))
+                    Ail(goat, VetRules.Sick, VetRules.FellIll(GoatRules.GoatName(goat.buck, goat.ageDays)));
                 if (goat.health <= 0f)
                 {
                     dead.Add(goat);
@@ -347,7 +354,7 @@ public class LivestockManager : MonoBehaviour, ISaveable
                     goat.daysInMilk += 1f / 24f;
                     int nursing = goats.FindAll(k => k.motherId == goat.id && k.ageDays < GoatRules.NursingDays).Count;
                     bool well = neglect < GoatRules.HungryHours && goat.health >= GoatRules.SickBelow;
-                    GoatRules.MilkHour(goat.daysInMilk, nursing, well, GoatRules.Lame(goat.hoofDays) ? GoatRules.LameMilk : 1f, ref goat.udderL, ref goat.milkFactor, ref goat.fullHours);
+                    GoatRules.MilkHour(goat.daysInMilk, nursing, well, (GoatRules.Lame(goat.hoofDays) ? GoatRules.LameMilk : 1f) * VetRules.MilkScale(goat.wormDays), ref goat.udderL, ref goat.milkFactor, ref goat.fullHours);
                     if (GoatRules.DriesOff(goat.daysInMilk, goat.milkFactor))
                     {
                         goat.lactating = false;
@@ -365,11 +372,13 @@ public class LivestockManager : MonoBehaviour, ISaveable
         foreach (GoatState goat in dead)
         {
             MilkStand.Release(goat);
+            ProcessingStation.ReleaseGoat(goat);
             state.goats.Remove(goat);
             state.goatsLost++;
-            ToolStatus.Banner(GoatRules.Died(goat.buck), 8f, "goats");
+            string died = goat.ailment != VetRules.None ? VetRules.Died(GoatRules.GoatName(goat.buck, goat.ageDays), goat.ailment) : GoatRules.Died(goat.buck);
+            ToolStatus.Banner(died, 8f, "goats");
             if (JournalManager.Instance != null)
-                JournalManager.Instance.AddNote(goat.buck ? "A buck died" : "A doe died", GoatRules.Died(goat.buck));
+                JournalManager.Instance.AddNote(goat.buck ? "A buck died" : "A doe died", died);
             RedrawShed(goat.shedId);
         }
     }
@@ -383,7 +392,7 @@ public class LivestockManager : MonoBehaviour, ISaveable
             List<Vector2> cells = null;
             foreach (GoatState goat in goats)
             {
-                if (!GoatRules.MayEscape(pen, GoatShed.GoatProof(shed), GoatShed.DoorShut(shed), goat.onStand != 0, goat.escaped) || goat.health <= 0f)
+                if (!GoatRules.MayEscape(pen, GoatShed.GoatProof(shed), GoatShed.DoorShut(shed), goat.Away, goat.escaped) || goat.health <= 0f)
                     continue;
                 if (UnityEngine.Random.value >= GoatRules.EscapeChancePerDay)
                     continue;
@@ -408,6 +417,7 @@ public class LivestockManager : MonoBehaviour, ISaveable
             {
                 goat.escaped = false;
                 ToolStatus.Banner(GoatRules.CameHome, 6f, "goats");
+                MaybeHurtComingHome(goat);
                 RedrawShed(shed.id);
             }
             else if (hourOfDay > GoatRules.EscapeHour && hourOfDay < GoatRules.ComeHomeHour)
@@ -426,6 +436,7 @@ public class LivestockManager : MonoBehaviour, ISaveable
             return;
         goat.escaped = false;
         ToolStatus.Flash(GoatRules.LedHome, 3f);
+        MaybeHurtComingHome(goat);
         RedrawShed(goat.shedId);
         Changed?.Invoke();
     }
@@ -445,7 +456,7 @@ public class LivestockManager : MonoBehaviour, ISaveable
         shed.picksTaken = 0;
         if (!GoatRules.CoyoteGetsIn(GoatShed.DoorShut(shed), GoatShed.GoatProof(shed)))
             return;
-        List<GoatState> here = goats.FindAll(g => g.onStand == 0 && g.health > 0f && state.goats.Contains(g));
+        List<GoatState> here = goats.FindAll(g => !g.Away && g.health > 0f && state.goats.Contains(g));
         List<GoatState> kids = here.FindAll(g => GoatRules.IsKid(g.ageDays));
         GoatState taken = null;
         if (kids.Count > 0)
@@ -461,6 +472,12 @@ public class LivestockManager : MonoBehaviour, ISaveable
         if (taken == null)
             return;
         string name = GoatRules.GoatName(taken.buck, taken.ageDays);
+        if (taken.ailment != VetRules.Injured && UnityEngine.Random.value < VetRules.InjureInsteadChance) // driven off, but it hurt one (L2f)
+        {
+            Ail(taken, VetRules.Injured, VetRules.Hurt(name, "coyote"));
+            RedrawShed(shed.id);
+            return;
+        }
         state.goats.Remove(taken);
         state.goatsLost++;
         ToolStatus.Banner(GoatRules.CoyoteTook(name), 10f, "coyote");
@@ -472,25 +489,18 @@ public class LivestockManager : MonoBehaviour, ISaveable
         RedrawShed(shed.id);
     }
 
-    // She kids (L2b): 1 to 3, as many as the shed has room for (the rest sold to a neighbour), and she comes into milk.
+    // She kids (L2b): 1 to 3, and she comes into milk. Every kid is kept (L2e, Mike 2026-11-29: "Keep all kids"), even past the shed's 8; it is crowded then
+    // until goats are sold or butchered.
     void Kid(WoodPileState shed, GoatState doe)
     {
         int kids = GoatRules.LitterSize(UnityEngine.Random.value);
-        int room = Mathf.Max(0, GoatRules.Capacity - GoatCount(shed.id));
-        int kept = Mathf.Min(kids, room), sold = kids - kept;
-        for (int i = 0; i < kept; i++)
+        const int sold = 0;
+        for (int i = 0; i < kids; i++)
         {
             AddGoat(shed.id, UnityEngine.Random.value < 0.5f, true);
             state.goats[state.goats.Count - 1].motherId = doe.id;
         }
-        state.goatsBorn += kept;
-        if (sold > 0 && TradingPost.Instance != null)
-        {
-            long cents = sold * GoatRules.KidCents;
-            if (LedgerManager.Instance != null)
-                LedgerManager.Instance.Record(LedgerCategory.SalesFarm, cents); // before the cash changes
-            TradingPost.Instance.ResetMoney(Money.Add(TradingPost.Instance.Cents, cents));
-        }
+        state.goatsBorn += kids;
         doe.pregnantDays = 0f;
         doe.lactating = true;
         doe.daysInMilk = 0f;
@@ -514,7 +524,7 @@ public class LivestockManager : MonoBehaviour, ISaveable
             message = "That goat is gone.";
             return false;
         }
-        if ((doe.buck || !doe.lactating) && !GoatRules.MayTrim(doe.hoofDays))
+        if ((doe.buck || !doe.lactating) && !VetRules.GoatNeedsCare(doe.ailment, doe.vaxDays, doe.wormDays, doe.hoofDays))
         {
             message = GoatRules.NotInMilk;
             return false;
@@ -529,6 +539,11 @@ public class LivestockManager : MonoBehaviour, ISaveable
             message = "She's on the Milk Stand already.";
             return false;
         }
+        if (doe.atGambrel != 0)
+        {
+            message = "That goat is at the gambrel: E there leads her back.";
+            return false;
+        }
         WoodPileState shed = FindShed(doe.shedId);
         WoodPileState stand = MilkStand.FreeStand(shed != null ? shed.position : Vector3.zero);
         if (stand == null)
@@ -537,13 +552,224 @@ public class LivestockManager : MonoBehaviour, ISaveable
             return false;
         }
         MilkStand.Receive(stand, doe);
-        message = doe.lactating && !doe.buck ? $"She's on the Milk Stand with {doe.udderL:0.0} L to milk. Hold click on her with the Bucket." : "On the Milk Stand. With Hoof Trimmers in your pack, hold click on the goat with bare hands to trim.";
+        message = doe.lactating && !doe.buck ? $"She's on the Milk Stand with {doe.udderL:0.0} L to milk. Hold click on her with the Bucket." : "On the Milk Stand. With the supplies in your pack, hold click on the goat with bare hands to care for it.";
         RedrawShed(doe.shedId);
         Changed?.Invoke();
         return true;
     }
 
     public GoatState GoatById(int id) => state.goats.Find(g => g.id == id);
+
+    // --- The Vet and animal health (slice L2f) ---
+
+    void Ail(GoatState goat, int ailment, string said)
+    {
+        goat.ailment = ailment;
+        ToolStatus.Banner(said, 10f, "vet");
+        if (JournalManager.Instance != null)
+        {
+            JournalManager.Instance.AddNote(ailment == VetRules.Sick ? "A goat is sick" : "A goat is hurt", said);
+            JournalManager.Instance.NoteHappening(KnowHowRules.Happening.AnimalAiling);
+        }
+    }
+
+    void AilBird(BirdState bird, int ailment, string said)
+    {
+        bird.ailment = ailment;
+        ToolStatus.Banner(said, 10f, "vet");
+        if (JournalManager.Instance != null)
+        {
+            JournalManager.Instance.AddNote(ailment == VetRules.Sick ? "A bird is sick" : "A bird is hurt", said);
+            JournalManager.Instance.NoteHappening(KnowHowRules.Happening.AnimalAiling);
+        }
+    }
+
+    void MaybeHurtComingHome(GoatState goat)
+    {
+        if (goat.ailment == VetRules.None && UnityEngine.Random.value < VetRules.LooseInjuryChance)
+            Ail(goat, VetRules.Injured, VetRules.CameHomeHurt);
+    }
+
+    public List<VetCall> VetCalls => state.vetCalls;
+    public bool VetBooked(int kind, int buildingId) => state.vetCalls.Exists(c => c.kind == kind && c.buildingId == buildingId);
+
+    // The goats in a shed a routine visit would see (anything due within 30 days), and the sick or hurt animals an emergency call-out would treat.
+    public List<GoatState> GoatsForVisit(int shedId) =>
+        GoatsIn(shedId).FindAll(g => !g.escaped && g.atGambrel == 0 && VetRules.GoatNeedsVisit(g.vaxDays, g.wormDays, g.checkDays, g.hoofDays));
+
+    public int AilingCount() => state.goats.FindAll(g => g.ailment != VetRules.None && g.atGambrel == 0).Count + state.birds.FindAll(b => b.ailment != VetRules.None).Count;
+
+    // Books the Vet from the phone: paid now (the Ledger's Contractors line, before the cash changes).
+    public bool BookVet(int kind, int buildingId, out string message)
+    {
+        TradingPost post = TradingPost.Instance;
+        TimeManager time = TimeManager.Instance;
+        if (post == null || time == null)
+        {
+            message = "The Vet can't be reached.";
+            return false;
+        }
+        if (VetBooked(kind, kind == VetRules.EmergencyVisit ? 0 : buildingId))
+        {
+            message = VetRules.AlreadyBooked;
+            return false;
+        }
+        long cents = kind == VetRules.RoutineVisit ? VetRules.RoutineCents(GoatsForVisit(buildingId).Count)
+                   : kind == VetRules.FlockVisit ? VetRules.FlockCents(BirdsIn(buildingId).Count)
+                   : VetRules.EmergencyCents(AilingCount());
+        if (cents <= 0)
+        {
+            message = kind == VetRules.EmergencyVisit ? VetRules.NoneAiling : VetRules.NothingDue;
+            return false;
+        }
+        if (cents > post.Cents)
+        {
+            message = VetRules.NoMoney;
+            return false;
+        }
+        if (LedgerManager.Instance != null)
+            LedgerManager.Instance.Record(LedgerCategory.Contractors, cents);
+        post.TrySpend(cents);
+        double now = time.TotalHours;
+        double arrive = kind == VetRules.EmergencyVisit ? Math.Floor(now) + VetRules.EmergencyArriveHours
+            : Math.Floor(now / 24.0) * 24.0 + 24.0 + VetRules.RoutineArriveHour;
+        state.vetCalls.Add(new VetCall { kind = kind, buildingId = kind == VetRules.EmergencyVisit ? 0 : buildingId, arriveHour = arrive });
+        message = VetRules.Booked(kind, cents);
+        if (JournalManager.Instance != null)
+            JournalManager.Instance.NoteHappening(KnowHowRules.Happening.AnimalAiling);
+        Changed?.Invoke();
+        return true;
+    }
+
+    // The Vet arrives (RunHour): does the work booked.
+    void VetHour(long hour)
+    {
+        for (int i = state.vetCalls.Count - 1; i >= 0; i--)
+        {
+            VetCall call = state.vetCalls[i];
+            if (call.arriveHour > hour)
+                continue;
+            state.vetCalls.RemoveAt(i);
+            if (call.kind == VetRules.EmergencyVisit)
+            {
+                int treated = 0;
+                foreach (GoatState g in state.goats)
+                    if (g.ailment != VetRules.None && g.atGambrel == 0) { g.ailment = VetRules.None; treated++; RedrawShed(g.shedId); }
+                foreach (BirdState b in state.birds)
+                    if (b.ailment != VetRules.None) { b.ailment = VetRules.None; treated++; RedrawCoop(b.coopId); }
+                ToolStatus.Banner(VetRules.EmergencyDone(treated), 8f, "vet");
+            }
+            else if (call.kind == VetRules.RoutineVisit)
+            {
+                List<GoatState> seen = GoatsForVisit(call.buildingId);
+                foreach (GoatState g in seen)
+                {
+                    if (VetRules.DueSoon(g.vaxDays, VetRules.VaccineDays)) g.vaxDays = 0f;
+                    if (VetRules.DueSoon(g.wormDays, VetRules.WormDays)) g.wormDays = 0f;
+                    if (GoatRules.MayTrim(g.hoofDays)) g.hoofDays = 0f;
+                    g.checkDays = 0f;
+                    g.ailment = VetRules.None; // the checkup catches anything wrong
+                }
+                ToolStatus.Banner(VetRules.RoutineDone(seen.Count), 8f, "vet");
+                RedrawShed(call.buildingId);
+            }
+            else
+            {
+                List<BirdState> flock = BirdsIn(call.buildingId);
+                int treated = 0;
+                foreach (BirdState b in flock)
+                {
+                    b.checkDays = 0f;
+                    if (b.ailment != VetRules.None) { b.ailment = VetRules.None; treated++; }
+                }
+                ToolStatus.Banner(VetRules.FlockDone(flock.Count, treated), 8f, "vet");
+                RedrawCoop(call.buildingId);
+            }
+            if (JournalManager.Instance != null)
+                JournalManager.Instance.AddNote("The Vet", call.kind == VetRules.EmergencyVisit ? "The Vet came out for an emergency." : "The Vet made a routine visit.");
+            Changed?.Invoke();
+        }
+    }
+
+    // The coop screen's Treat button: a Wound Kit or Livestock Medicine from the pack treats a bird.
+    public bool TreatBird(BirdState bird, out string message)
+    {
+        string kit = bird != null ? VetRules.BirdKit(bird.ailment) : null;
+        InventoryManager inv = InventoryManager.Instance;
+        if (kit == null)
+        {
+            message = "That bird is well.";
+            return false;
+        }
+        if (inv == null || inv.Player.Count(kit) <= 0)
+        {
+            message = kit == VetRules.WoundKitId ? "You need a Wound Kit (Trading Post), or call the Vet." : "You need Livestock Medicine (Trading Post), or call the Vet.";
+            return false;
+        }
+        inv.RemoveFromPlayer(kit, 1);
+        bird.ailment = VetRules.None;
+        message = kit == VetRules.WoundKitId ? "Wound cleaned and dressed: it will mend now." : "Medicine given: it will mend now.";
+        if (JournalManager.Instance != null)
+            JournalManager.Instance.NoteHappening(KnowHowRules.Happening.AnimalAiling);
+        RedrawCoop(bird.coopId);
+        Changed?.Invoke();
+        return true;
+    }
+
+    // The shed screen's "To the Gambrel" (L2e): the chosen goat goes to the nearest free Processing Station with a Gambrel, and waits there.
+    public bool TakeToGambrel(GoatState goat, out string message)
+    {
+        if (goat == null || !state.goats.Contains(goat))
+        {
+            message = "That goat is gone.";
+            return false;
+        }
+        if (goat.escaped)
+        {
+            message = GoatButcherRules.NotWhileLoose;
+            return false;
+        }
+        if (goat.onStand != 0)
+        {
+            message = GoatButcherRules.NotWhileOnStand;
+            return false;
+        }
+        if (goat.atGambrel != 0)
+        {
+            message = "She's at the gambrel already.";
+            return false;
+        }
+        WoodPileState shed = FindShed(goat.shedId);
+        WoodPileState station = ProcessingStation.FreeGambrel(shed != null ? shed.position : Vector3.zero, out string refusal);
+        if (station == null)
+        {
+            message = refusal;
+            return false;
+        }
+        ProcessingStation.ReceiveGoat(station, goat);
+        message = GoatButcherRules.Sent(goat.buck, goat.ageDays);
+        RedrawShed(goat.shedId);
+        Changed?.Invoke();
+        return true;
+    }
+
+    // She is dispatched at the gambrel (ProcessingStation): she leaves the herd.
+    public void Butchered(GoatState goat)
+    {
+        if (goat == null)
+            return;
+        goat.atGambrel = 0;
+        state.goats.Remove(goat);
+        state.goatsButchered++;
+        RedrawShed(goat.shedId);
+        Changed?.Invoke();
+    }
+
+    public void RedrawShedOf(GoatState goat)
+    {
+        if (goat != null)
+            RedrawShed(goat.shedId);
+    }
 
     public void NotifyChanged() => Changed?.Invoke();
 
@@ -558,6 +784,7 @@ public class LivestockManager : MonoBehaviour, ISaveable
             ageDays = born ? 0f : GoatRules.StartAgeDays,
             health = 1f,
             born = born,
+            vaxDays = born ? VetRules.KidVaccineDays : 0f, // a bought goat comes with its records up to date (L2f)
         });
         state.goatsRaised++;
     }
@@ -606,6 +833,8 @@ public class LivestockManager : MonoBehaviour, ISaveable
         int hourOfDay = (int)(hour % 24);
         int season = TimeManager.Instance != null ? (int)TimeManager.Instance.CurrentSeason : 0;
 
+        VetHour(hour); // the Vet arrives (L2f)
+
         // Orders arrive the morning after they were placed.
         for (int i = state.orders.Count - 1; i >= 0; i--)
         {
@@ -650,7 +879,10 @@ public class LivestockManager : MonoBehaviour, ISaveable
             foreach (BirdState bird in birds)
             {
                 bird.ageDays = ChickenRules.AgeAfter(bird.ageDays, bird.hatched, 1f);
-                bird.health = ChickenRules.HealthAfter(bird.health, neglect, 1f);
+                bird.checkDays += 1f / 24f; // L2f
+                bird.health = VetRules.HealthAfter(bird.health, bird.ailment, true, ChickenRules.HealthAfter(bird.health, neglect, 1f));
+                if (hourOfDay == VetRules.SickRollHour && bird.ailment == VetRules.None && bird.health > 0f && UnityEngine.Random.value < VetRules.BirdSickChance(bird.checkDays))
+                    AilBird(bird, VetRules.Sick, VetRules.BirdFellIll(ChickenRules.BirdName(bird.rooster, bird.ageDays)));
                 if (bird.health <= 0f)
                 {
                     dead.Add(bird);
@@ -673,9 +905,10 @@ public class LivestockManager : MonoBehaviour, ISaveable
         {
             state.birds.Remove(bird);
             state.lost++;
-            ToolStatus.Banner(ChickenRules.Died(bird.rooster), 8f, "chickens");
+            string died = bird.ailment != VetRules.None ? VetRules.Died(ChickenRules.BirdName(bird.rooster, bird.ageDays), bird.ailment) : ChickenRules.Died(bird.rooster);
+            ToolStatus.Banner(died, 8f, "chickens");
             if (JournalManager.Instance != null)
-                JournalManager.Instance.AddNote(bird.rooster ? "A rooster died" : "A hen died", ChickenRules.Died(bird.rooster));
+                JournalManager.Instance.AddNote(bird.rooster ? "A rooster died" : "A hen died", died);
             RedrawCoop(bird.coopId);
         }
     }
@@ -794,6 +1027,13 @@ public class LivestockManager : MonoBehaviour, ISaveable
         }
         if (taken == null)
             return;
+        if (taken.ailment != VetRules.Injured && UnityEngine.Random.value < VetRules.InjureInsteadChance) // driven off, but it hurt one (L2f)
+        {
+            AilBird(taken, VetRules.Injured, VetRules.Hurt(ChickenRules.BirdName(taken.rooster, taken.ageDays), fox ? "fox" : "hawk"));
+            RedrawCoop(coop.id);
+            Changed?.Invoke();
+            return;
+        }
         state.birds.Remove(taken);
         state.lost++;
         string name = ChickenRules.BirdName(taken.rooster, taken.ageDays).ToLowerInvariant();
@@ -868,6 +1108,8 @@ public class LivestockManager : MonoBehaviour, ISaveable
             state.goats = new List<GoatState>();         // a save from before L2a
         if (state.goatOrders == null)
             state.goatOrders = new List<GoatOrder>();
+        if (state.vetCalls == null)
+            state.vetCalls = new List<VetCall>();         // a save from before L2f
         if (state.nextId < 1)
             state.nextId = 1;
         lastHour = -1;
@@ -892,6 +1134,17 @@ public class BirdState
     public bool hatched;      // hatched on the homestead: grows fast until grown (L1b)
     public int clutch;        // eggs she is sitting on; more than 0 means broody (L1b)
     public float sitDays;     // days she has sat
+    public int ailment;       // VetRules.None, Sick or Injured (L2f)
+    public float checkDays;   // days since the Vet's flock checkup (L2f)
+}
+
+// A visit booked with the Vet (L2f): a routine visit to a goat shed, a flock checkup at a coop, or an emergency call-out for every sick or hurt animal.
+[Serializable]
+public class VetCall
+{
+    public int kind;           // VetRules.RoutineVisit, FlockVisit or EmergencyVisit
+    public int buildingId;     // the shed or coop; 0 for an emergency
+    public double arriveHour;  // TimeManager.TotalHours it comes
 }
 
 [Serializable]
@@ -918,6 +1171,8 @@ public class LivestockState
     public int goatsRaised;
     public int goatsLost;
     public int goatsBorn;   // kids born on the homestead (L2b)
+    public int goatsButchered; // goats taken for the table at the gambrel (L2e)
+    public List<VetCall> vetCalls = new List<VetCall>(); // the Vet's bookings (L2f)
 }
 
 [Serializable]
@@ -938,7 +1193,13 @@ public class GoatState
     public float milkFactor = 1f; // falls while her udder is left full; below 0.25 she dries off
     public float fullHours;  // how long her udder has stayed full
     public int onStand;      // the Milk Stand pile she is on, 0 when with the herd
+    public int atGambrel;    // the Processing Station she is tied at, waiting to be butchered (L2e), 0 when with the herd
+    public bool Away => onStand != 0 || atGambrel != 0;
     public float hoofDays;   // days since her hooves were trimmed (L2d)
+    public int ailment;      // VetRules.None, Sick or Injured (L2f)
+    public float vaxDays;    // days since her CDT vaccination (L2f); a kid is born needing its first
+    public float wormDays;   // days since she was dewormed
+    public float checkDays;  // days since the Vet's checkup
     public bool escaped;     // loose outside the pen (L2d)
     public float escX, escZ; // where she is
 }

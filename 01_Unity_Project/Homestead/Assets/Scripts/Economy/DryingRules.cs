@@ -45,7 +45,8 @@ public static class DryingRules
     {
         switch (rawId)
         {
-            case "venison": return 400;
+            case "venison":
+            case "goat_meat": return 400; // slice L2e
             case "turkey_meat":
             case "waterfowl_meat":
             case "bass":
@@ -71,6 +72,7 @@ public static class DryingRules
             case "oyster_mushroom":
             case "dryads_saddle": driedId = DriedMushroomsId; hours = FruitHours; return true;
             case "venison":
+            case "goat_meat":
             case "turkey_meat":
             case "small_game_meat":
             case "waterfowl_meat":

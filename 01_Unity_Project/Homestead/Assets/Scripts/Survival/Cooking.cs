@@ -21,6 +21,7 @@ public static class Cooking
     static readonly string[,] Recipes =
     {
         { "venison", "cooked_venison" },
+        { "goat_meat", "cooked_goat" },      // slice L2e
         { "turkey_meat", "cooked_turkey" },
         { "waterfowl_meat", "cooked_waterfowl" },
         { "chicken_meat", "cooked_chicken" },

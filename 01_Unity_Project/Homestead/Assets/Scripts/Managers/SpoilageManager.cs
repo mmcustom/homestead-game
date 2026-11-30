@@ -323,12 +323,20 @@ public class SpoilageManager : MonoBehaviour, ISaveable
         vat.jobHours = TanningVatRules.AfterHour(vat.jobHours, out bool done);
         if (done)
         {
-            int hides = vat.Count(TanningVatRules.RawhideId);
-            vat.Take(TanningVatRules.RawhideId, hides);
-            vat.Add(TanningVatRules.LeatherId, hides, 0);
+            int hides = vat.Count(TanningVatRules.RawhideId), goat = vat.Count(TanningVatRules.GoatRawhideId);
+            if (hides > 0)
+            {
+                vat.Take(TanningVatRules.RawhideId, hides);
+                vat.Add(TanningVatRules.LeatherId, hides, 0);
+            }
+            if (goat > 0) // a goat's Rawhide tans into Goat Leather (L2e)
+            {
+                vat.Take(TanningVatRules.GoatRawhideId, goat);
+                vat.Add(TanningVatRules.GoatLeatherId, goat, 0);
+            }
             vat.jobItem = null;
             vat.jobHours = 0f;
-            ToolStatus.Banner(TanningVatRules.Finished(hides), 6f);
+            ToolStatus.Banner(TanningVatRules.Tanned(hides, goat), 6f);
         }
         if (WoodManager.Instance != null)
             WoodManager.Instance.NotifyChanged(vat);

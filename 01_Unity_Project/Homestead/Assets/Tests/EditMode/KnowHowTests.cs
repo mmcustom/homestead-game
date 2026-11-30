@@ -19,9 +19,9 @@ public class KnowHowTests
     [Test]
     public void ThereAreTwelveEntriesWithUniqueIdsTitlesAndBodies()
     {
-        Assert.That(KnowHowRules.Entries.Length, Is.EqualTo(50)); // the eleven chains, Hands M0e-3's "Fighting with your hands and a Knife" and "Food Spoils: Rot and Compost"
-        Assert.That(KnowHowRules.Entries.Select(e => e.id).Distinct().Count(), Is.EqualTo(50));
-        Assert.That(KnowHowRules.Entries.Select(e => e.title).Distinct().Count(), Is.EqualTo(50));
+        Assert.That(KnowHowRules.Entries.Length, Is.EqualTo(52)); // the eleven chains, Hands M0e-3's "Fighting with your hands and a Knife" and "Food Spoils: Rot and Compost"
+        Assert.That(KnowHowRules.Entries.Select(e => e.id).Distinct().Count(), Is.EqualTo(52));
+        Assert.That(KnowHowRules.Entries.Select(e => e.title).Distinct().Count(), Is.EqualTo(52));
         foreach (KnowHowRules.Entry e in KnowHowRules.Entries)
         {
             Assert.That(e.title, Is.Not.Empty);
@@ -43,7 +43,7 @@ public class KnowHowTests
             "Smelting Iron in the Bloomery", "The Smithy: Forging Iron Goods", "Fighting with your hands and a Knife",
             "Food Spoils: Rot and Compost", "Drying Food on a Rack", "Salting Meat and Fish", "Smoking Meat and Fish", "The Root Cellar", "Sawing Lumber in a Saw Pit", "Hides Spoil: Salt or Tan Them", "The Hide Frame: Scraping and Rawhide", "Brain Tanning: Buckskin and Furs", "Bark Tanning: Leather", "The Sawmill", "The Kitchen Garden",
             "Better Beds: Soil, Raised Beds and Frost", "Saving Your Own Seed", "Fences and Garden Raiders", "Cold Frames", "Hoop Houses",
-            "Glass Greenhouses and Seedling Benches", "Heating a Greenhouse", "Watering Without the Can", "Vent Openers", "Deliveries from the Trading Post", "The Pole Barn", "Your Phone", "The Drilled Well", "Power: Solar, Batteries and the Generator", "Powered Upgrades: Thermostat, Heater and Running Water", "Cordless Tools and Battery Packs", "Hiring an Electrician", "Keeping the Cabin Warm", "Keeping Chickens", "Broody Hens and Chicks", "Guarding the Flock", "Processing a Bird", "Keeping Goats", "Breeding and Milking Goats", "Cheese and Butter", "Guarding the Herd",
+            "Glass Greenhouses and Seedling Benches", "Heating a Greenhouse", "Watering Without the Can", "Vent Openers", "Deliveries from the Trading Post", "The Pole Barn", "Your Phone", "The Drilled Well", "Power: Solar, Batteries and the Generator", "Powered Upgrades: Thermostat, Heater and Running Water", "Cordless Tools and Battery Packs", "Hiring an Electrician", "Keeping the Cabin Warm", "Keeping Chickens", "Broody Hens and Chicks", "Guarding the Flock", "Processing a Bird", "Keeping Goats", "Breeding and Milking Goats", "Cheese and Butter", "Guarding the Herd", "Butchering a Goat", "Animal Health and the Vet",
         }));
         Assert.That(KnowHowRules.Entries.Select(e => e.id), Is.EqualTo(new[]
         {
@@ -51,7 +51,7 @@ public class KnowHowTests
             KnowHowRules.Charcoal, KnowHowRules.IronOre, KnowHowRules.Smelting, KnowHowRules.Smithy, KnowHowRules.Melee,
             KnowHowRules.Spoilage, KnowHowRules.Drying, KnowHowRules.Salting, KnowHowRules.Smoking, KnowHowRules.Cellar, KnowHowRules.Sawing, KnowHowRules.Hides, KnowHowRules.HideFrame, KnowHowRules.BrainTanning, KnowHowRules.BarkTanning, KnowHowRules.Sawmill, KnowHowRules.Garden,
             KnowHowRules.BetterBeds, KnowHowRules.SeedSaving, KnowHowRules.Fences, KnowHowRules.ColdFrames, KnowHowRules.HoopHouses,
-            KnowHowRules.GlassHouses, KnowHowRules.GreenhouseHeat, KnowHowRules.Watering, KnowHowRules.Venting, KnowHowRules.Deliveries, KnowHowRules.Barn, KnowHowRules.Phone, KnowHowRules.DrilledWell, KnowHowRules.Power, KnowHowRules.Powered, KnowHowRules.Cordless, KnowHowRules.Electrician, KnowHowRules.Hearth, KnowHowRules.Chickens, KnowHowRules.Chicks, KnowHowRules.Predators, KnowHowRules.Processing, KnowHowRules.Goats, KnowHowRules.Milking, KnowHowRules.Dairy, KnowHowRules.Herd,
+            KnowHowRules.GlassHouses, KnowHowRules.GreenhouseHeat, KnowHowRules.Watering, KnowHowRules.Venting, KnowHowRules.Deliveries, KnowHowRules.Barn, KnowHowRules.Phone, KnowHowRules.DrilledWell, KnowHowRules.Power, KnowHowRules.Powered, KnowHowRules.Cordless, KnowHowRules.Electrician, KnowHowRules.Hearth, KnowHowRules.Chickens, KnowHowRules.Chicks, KnowHowRules.Predators, KnowHowRules.Processing, KnowHowRules.Goats, KnowHowRules.Milking, KnowHowRules.Dairy, KnowHowRules.Herd, KnowHowRules.Butchering, KnowHowRules.VetCare,
         }));
     }
 
@@ -117,7 +117,7 @@ public class KnowHowTests
         Assert.That(ids, Is.Not.Empty);
         foreach (string id in ids)
             Assert.That(KnowHowRules.TryGet(id, out _), Is.True, id);
-        Assert.That(ids.Distinct().Count(), Is.EqualTo(50), "and every entry has a way to unlock");
+        Assert.That(ids.Distinct().Count(), Is.EqualTo(52), "and every entry has a way to unlock");
     }
 
     [Test]

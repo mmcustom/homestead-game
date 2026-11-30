@@ -17,6 +17,8 @@ public static class ProcessingStation
     public static bool Busy(WoodPileState s) => s != null && !string.IsNullOrEmpty(s.jobItem);
     public static bool Rooster(WoodPileState s) => s.jobCount == 1;
     public static bool HasPlucker(WoodPileState s) => (s.cropFlags & ProcessingRules.PluckerFlag) != 0;
+    public static bool HasGambrel(WoodPileState s) => (s.cropFlags & GoatButcherRules.GambrelFlag) != 0; // L2e
+    public static bool HasGoat(WoodPileState s) => s != null && GoatButcherRules.IsGoatMarker(s.jobItem);
     public static int Firewood(WoodPileState s) => s.Count(ProcessingRules.FirewoodId);
 
     static int WaterCarried()
@@ -59,6 +61,86 @@ public static class ProcessingStation
         return false;
     }
 
+    // --- The shed screen sends a goat (L2e): to the nearest free station with a Gambrel fitted ---
+
+    public static WoodPileState FreeGambrel(Vector3 near, out string refusal)
+    {
+        refusal = GoatButcherRules.NoStation;
+        if (WoodManager.Instance == null)
+            return null;
+        WoodPileState best = null;
+        float bestD = float.MaxValue;
+        foreach (WoodPileState pile in WoodManager.Instance.Piles)
+        {
+            if (pile.kind != PileKind.ProcessingStation)
+                continue;
+            if (!HasGambrel(pile))
+            {
+                if (best == null && refusal == GoatButcherRules.NoStation)
+                    refusal = GoatButcherRules.NoGambrel;
+                continue;
+            }
+            if (Busy(pile))
+            {
+                refusal = GoatButcherRules.StationBusy;
+                continue;
+            }
+            float d = Vector3.Distance(pile.position, near);
+            if (d < bestD)
+            {
+                bestD = d;
+                best = pile;
+            }
+        }
+        if (best != null)
+            refusal = null;
+        return best;
+    }
+
+    // She waits at the station, still one of the herd (atGambrel is the station's id), until she is dispatched or led back.
+    public static void ReceiveGoat(WoodPileState station, GoatState goat)
+    {
+        station.jobItem = GoatButcherRules.WaitingMarker;
+        station.jobCount = goat.id;
+        station.jobHours = 0f;
+        station.digProgress = goat.ageDays;
+        goat.atGambrel = station.id;
+        if (WoodManager.Instance != null)
+            WoodManager.Instance.NotifyChanged(station);
+    }
+
+    // A waiting goat goes back to the herd (E at the station; or she was sold or died). Nothing happens once she is hung.
+    public static void ReleaseGoat(GoatState goat)
+    {
+        if (goat == null || goat.atGambrel == 0)
+            return;
+        WoodPileState s = null;
+        if (WoodManager.Instance != null)
+            foreach (WoodPileState pile in WoodManager.Instance.Piles)
+                if (pile.id == goat.atGambrel)
+                    s = pile;
+        goat.atGambrel = 0;
+        if (s != null && s.jobItem == GoatButcherRules.WaitingMarker && s.jobCount == goat.id)
+        {
+            s.jobItem = null;
+            s.jobCount = 0;
+            s.jobHours = 0f;
+            s.digProgress = 0f;
+            WoodManager.Instance.NotifyChanged(s);
+        }
+    }
+
+    static GoatState WaitingGoat(WoodPileState s) =>
+        s.jobItem == GoatButcherRules.WaitingMarker && LivestockManager.Instance != null ? LivestockManager.Instance.GoatById(s.jobCount) : null;
+
+    static bool GoatBuck(WoodPileState s)
+    {
+        if (s.jobItem == GoatButcherRules.HungMarker)
+            return GoatButcherRules.BuckOf(s.jobCount);
+        GoatState g = WaitingGoat(s);
+        return g != null && g.buck;
+    }
+
     public static void Receive(WoodPileState station, bool rooster)
     {
         station.jobItem = ProcessingRules.LiveMarker;
@@ -70,15 +152,39 @@ public static class ProcessingStation
 
     // --- Prompts and keys ---
 
-    public static string Header(WoodPileState s) => ProcessingRules.Header(s.jobItem, Rooster(s), s.litres, Firewood(s), HasPlucker(s));
-    public static string Prompt(WoodPileState s) => ProcessingRules.Prompt(s.jobItem, s.litres, Firewood(s));
+    public static string Header(WoodPileState s) =>
+        HasGoat(s) ? GoatButcherRules.Header(s.jobItem, GoatBuck(s), s.digProgress, s.jobHours)
+                   : ProcessingRules.Header(s.jobItem, Rooster(s), s.litres, Firewood(s), HasPlucker(s)) + (HasGambrel(s) ? "  Gambrel" : "");
+    public static string Prompt(WoodPileState s) => HasGoat(s) ? GoatButcherRules.Prompt(s.jobItem) : ProcessingRules.Prompt(s.jobItem, s.litres, Firewood(s));
 
-    public static string SecondaryPrompt(WoodPileState s) =>
-        ProcessingRules.SecondaryPrompt(WoodManager.HammerEquipped, Busy(s), Carried(ProcessingRules.PluckerId) > 0, HasPlucker(s), Carried(ProcessingRules.FirewoodId), Firewood(s), WaterCarried(), s.litres);
+    public static string SecondaryPrompt(WoodPileState s)
+    {
+        if (!WoodManager.HammerEquipped && Carried(GoatButcherRules.GambrelId) > 0 && !HasGambrel(s) && !(Carried(ProcessingRules.PluckerId) > 0 && !HasPlucker(s)))
+            return "Fit the Gambrel";
+        return ProcessingRules.SecondaryPrompt(WoodManager.HammerEquipped, Busy(s), Carried(ProcessingRules.PluckerId) > 0, HasPlucker(s), Carried(ProcessingRules.FirewoodId), Firewood(s), WaterCarried(), s.litres);
+    }
 
-    // E: scald a dispatched bird; otherwise say what to do.
+    // E: scald a dispatched bird; lead a waiting goat back; otherwise say what to do.
     public static void Interact(WoodPileState s)
     {
+        if (s.jobItem == GoatButcherRules.WaitingMarker)
+        {
+            GoatState goat = WaitingGoat(s);
+            if (goat != null)
+                ReleaseGoat(goat);
+            else
+            {
+                s.jobItem = null;
+                s.jobCount = 0;
+                WoodManager.Instance.NotifyChanged(s);
+            }
+            if (LivestockManager.Instance != null)
+                LivestockManager.Instance.NotifyChanged();
+            if (goat != null)
+                LivestockManager.Instance.RedrawShedOf(goat);
+            ToolStatus.Flash(GoatButcherRules.LedBack, 3f);
+            return;
+        }
         if (s.jobItem != ProcessingRules.DispatchedMarker)
         {
             ToolStatus.Flash(Prompt(s), 4f);
@@ -111,6 +217,13 @@ public static class ProcessingStation
             s.cropFlags |= ProcessingRules.PluckerFlag;
             WoodManager.Instance.NotifyChanged(s);
             return ProcessingRules.PluckerFitted;
+        }
+        if (Carried(GoatButcherRules.GambrelId) > 0 && !HasGambrel(s))
+        {
+            Inventory.RemoveFromPlayer(GoatButcherRules.GambrelId, 1);
+            s.cropFlags |= GoatButcherRules.GambrelFlag;
+            WoodManager.Instance.NotifyChanged(s);
+            return GoatButcherRules.GambrelFitted;
         }
         int room = ProcessingRules.PotCapL - s.litres;
         if (WaterCarried() > 0 && room > 0)
@@ -173,6 +286,18 @@ public static class ProcessingStation
             return null;
         if (s.kind == PileKind.ProcessingStation)
         {
+            if (knife && s.jobItem == GoatButcherRules.WaitingMarker)
+            {
+                progress = s.jobHours / GoatButcherRules.DispatchStrokes;
+                return GoatButcherRules.DispatchAim(s.jobHours);
+            }
+            if (knife && s.jobItem == GoatButcherRules.HungMarker)
+            {
+                progress = s.jobHours / GoatButcherRules.DressStrokesFor(s.digProgress);
+                return GoatButcherRules.DressAim(s.jobHours, s.digProgress);
+            }
+            if (s.jobItem == GoatButcherRules.WaitingMarker)
+                return GoatButcherRules.WaitingAimHint;
             if (knife && s.jobItem == ProcessingRules.LiveMarker)
             {
                 progress = s.jobHours / ProcessingRules.DispatchStrokes;
@@ -201,6 +326,11 @@ public static class ProcessingStation
         WoodPileState s = aimed != null ? aimed.State : null;
         if (s == null)
             return false;
+        if (s.kind == PileKind.ProcessingStation && HasGoat(s))
+        {
+            GoatStroke(s);
+            return true;
+        }
         if (s.kind == PileKind.ProcessingStation && s.jobItem == ProcessingRules.LiveMarker)
         {
             s.jobHours += 1f;
@@ -244,6 +374,57 @@ public static class ProcessingStation
             return true;
         }
         return false;
+    }
+
+    // A Knife stroke on a goat at the station (L2e): dispatch her, then skin and dress her on the gambrel.
+    static void GoatStroke(WoodPileState s)
+    {
+        if (s.jobItem == GoatButcherRules.WaitingMarker)
+        {
+            GoatState goat = WaitingGoat(s);
+            if (goat == null)
+            {
+                s.jobItem = null;
+                s.jobCount = 0;
+                WoodManager.Instance.NotifyChanged(s);
+                return;
+            }
+            s.jobHours += 1f;
+            if (s.jobHours >= GoatButcherRules.DispatchStrokes)
+            {
+                s.jobItem = GoatButcherRules.HungMarker;
+                s.jobCount = GoatButcherRules.KindCode(goat.buck);
+                s.digProgress = goat.ageDays;
+                s.jobHours = 0f;
+                if (LivestockManager.Instance != null)
+                    LivestockManager.Instance.Butchered(goat);
+                ToolStatus.Banner(GoatButcherRules.Thanks(goat.buck) + " " + GoatButcherRules.Hung, 6f);
+                if (JournalManager.Instance != null)
+                    JournalManager.Instance.NoteHappening(KnowHowRules.Happening.GoatButchered);
+                ToolEvents.JobFinished();
+            }
+            WoodManager.Instance.NotifyChanged(s);
+            return;
+        }
+        s.jobHours += 1f;
+        if (s.jobHours >= GoatButcherRules.DressStrokesFor(s.digProgress))
+        {
+            bool buck = GoatButcherRules.BuckOf(s.jobCount);
+            float age = s.digProgress;
+            s.jobItem = null;
+            s.jobCount = 0;
+            s.jobHours = 0f;
+            s.digProgress = 0f;
+            if (AudioManager.Instance != null)
+                AudioManager.Instance.SilenceNextRemoval();
+            foreach ((string item, int count) in GoatButcherRules.Yield(buck, age))
+                Give(item, count, s);
+            ToolStatus.Banner(GoatButcherRules.Dressed(buck, age), 7f);
+            if (JournalManager.Instance != null)
+                JournalManager.Instance.NoteHappening(KnowHowRules.Happening.GoatButchered);
+            ToolEvents.JobFinished();
+        }
+        WoodManager.Instance.NotifyChanged(s);
     }
 
     // One bare-handed stroke (MeleeAttack's punch). True when it was plucking here.
@@ -342,6 +523,21 @@ public static class ProcessingStation
             Piece(parent, pieces, new Vector3(0.75f, 1.1f, 0.05f), new Vector3(0.4f, 0.4f, 0.4f), new Color(0.7f, 0.72f, 0.74f));
             Piece(parent, pieces, new Vector3(0.98f, 1.1f, 0.05f), new Vector3(0.04f, 0.2f, 0.04f), Dark);
         }
+        // The Gambrel (L2e): a tall post at the back left, an arm and the steel spreader; a goat tied beside it, then hanging from it.
+        if (HasGambrel(state))
+        {
+            Piece(parent, pieces, new Vector3(-0.95f, 1.15f, 0.32f), new Vector3(0.1f, 2.3f, 0.1f), Wood);
+            Piece(parent, pieces, new Vector3(-0.7f, 2.25f, 0.32f), new Vector3(0.6f, 0.08f, 0.08f), Wood);
+            Piece(parent, pieces, new Vector3(-0.45f, 2.05f, 0.32f), new Vector3(0.02f, 0.35f, 0.02f), Steel);
+            Piece(parent, pieces, new Vector3(-0.45f, 1.88f, 0.32f), new Vector3(0.45f, 0.03f, 0.03f), Steel);
+        }
+        if (state.jobItem == GoatButcherRules.WaitingMarker)
+            Goat(parent, pieces, state);
+        else if (state.jobItem == GoatButcherRules.HungMarker)
+        {
+            float size = GoatRules.IsKid(state.digProgress) ? 0.55f : GoatRules.IsGrown(state.digProgress) ? 1f : 0.8f;
+            Piece(parent, pieces, new Vector3(-0.45f, 1.88f - 0.5f * size, 0.32f), new Vector3(0.32f * size, 0.95f * size, 0.26f * size), GoatCarcass);
+        }
         // The bird: head-down in the cone, then on the table to scald and pluck.
         if (state.jobItem == ProcessingRules.LiveMarker || state.jobItem == ProcessingRules.DispatchedMarker)
             Piece(parent, pieces, new Vector3(-0.8f, 1.22f, -0.12f), new Vector3(0.2f, 0.26f, 0.3f), Bird);
@@ -349,6 +545,28 @@ public static class ProcessingStation
             Piece(parent, pieces, new Vector3(0.45f, 0.95f, 0f), new Vector3(0.24f, 0.18f, 0.34f), Bird);
         if (state.contents.Exists(st => st.itemId == ProcessingRules.PluckedId))
             Piece(parent, pieces, new Vector3(0.45f, 0.93f, 0f), new Vector3(0.2f, 0.14f, 0.3f), Plucked);
+    }
+
+    static readonly Color GoatCarcass = new Color(0.62f, 0.3f, 0.25f), GoatCoat = new Color(0.78f, 0.72f, 0.62f);
+
+    // The waiting goat, standing tied in front of the gambrel post: the herd's goat art if it is in, or a box.
+    static void Goat(Transform parent, List<GameObject> pieces, WoodPileState state)
+    {
+        float scale = GoatRules.IsKid(state.digProgress) ? 0.55f : GoatRules.IsGrown(state.digProgress) ? 1f : 0.8f;
+        GameObject prefab = Resources.Load<GameObject>("Art/livestock_goat");
+        if (prefab != null)
+        {
+            GameObject art = Object.Instantiate(prefab, parent, false);
+            art.name = "Goat";
+            foreach (Collider c in art.GetComponentsInChildren<Collider>())
+                Object.DestroyImmediate(c);
+            art.transform.localPosition = new Vector3(-0.95f, 0f, 0.85f);
+            art.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+            art.transform.localScale = art.transform.localScale * scale;
+            pieces?.Add(art);
+            return;
+        }
+        Piece(parent, pieces, new Vector3(-0.95f, 0.55f * scale, 0.85f), new Vector3(0.8f * scale, 0.45f * scale, 0.3f * scale), GoatCoat);
     }
 
     static GameObject Piece(Transform parent, List<GameObject> pieces, Vector3 position, Vector3 scale, Color color)
