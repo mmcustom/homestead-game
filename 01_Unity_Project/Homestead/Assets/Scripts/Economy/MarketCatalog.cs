@@ -155,6 +155,13 @@ public static class MarketCatalog
         Row("dryads_saddle", MarketGroup.Forage, 100, MarketKind.Bought),
         Row("wild_onion", MarketGroup.Forage, 100, MarketKind.Bought),
         Row("cattail", MarketGroup.Forage, 100, MarketKind.Bought),
+        Row(BeechRules.NutsId, MarketGroup.Forage, BeechRules.NutsCents, MarketKind.Bought), // Forest F2
+        Row(BeechRules.RoastedId, MarketGroup.Forage, BeechRules.RoastedCents, MarketKind.Bought, pool: BeechRules.NutsId),
+        Row(MushroomRules.HoneyId, MarketGroup.Forage, MushroomRules.HoneyCents, MarketKind.Bought), // Forest F3
+        Row(MushroomRules.BeechId, MarketGroup.Forage, MushroomRules.BeechCents, MarketKind.Bought),
+        Row(MushroomRules.RussulaId, MarketGroup.Forage, MushroomRules.RussulaCents, MarketKind.Bought),
+        Row(MushroomRules.MilkCapId, MarketGroup.Forage, MushroomRules.MilkCapCents, MarketKind.Bought),
+        Row(MushroomRules.CookedId, MarketGroup.Forage, MushroomRules.CookedCents, MarketKind.Bought),
         Row("chicken_eggs", MarketGroup.Farm, 100, MarketKind.Bought),
         Row(ProcessingRules.WholeId, MarketGroup.Farm, ProcessingRules.WholeChickenCents, MarketKind.Bought), // slice L1d: a dressed bird
         Row("goat_milk", MarketGroup.Farm, 100, MarketKind.Bought),

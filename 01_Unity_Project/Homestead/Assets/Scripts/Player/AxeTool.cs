@@ -706,7 +706,7 @@ public class AxeTool : MonoBehaviour
     void WorkTree(WoodManager wood, int tree, Vector3 point)
     {
         float needed = BlowsToFell(wood, tree);
-        string name = WoodManager.TreeName(wood.Prototype(tree));
+        string name = wood.NameOf(tree);
         ToolStatus.Report(blows > 0f ? $"Chopping {name} — keep swinging" : $"{name} — hold click to chop it down",
                           blows > 0f ? blows / needed : -1f);
 

@@ -52,6 +52,8 @@ public static class KnowHowRules
     public const string Chickens = "keeping_chickens";
     public const string Chicks = "broody_hens";
     public const string Predators = "guarding_flock";
+    public const string Mushrooms = "wild_mushrooms"; // Forest F3 (2026-11-30): Claude's draft text, for Mike to change as he likes
+    public const string Beech = "beech_trees"; // Forest F2 (2026-11-30): Claude's draft text, for Mike to change as he likes
     public const string VetCare = "animal_health"; // slice L2f (2026-11-29): Claude's draft text, for Mike to change as he likes
     public const string Butchering = "butchering_goat"; // slice L2e (2026-11-29): Claude's draft text, for Mike to change as he likes
     public const string Herd = "guarding_herd"; // slice L2d (2026-11-29): Claude's draft text, for Mike to change as he likes
@@ -131,6 +133,8 @@ public static class KnowHowRules
         new Entry(Herd, "Guarding the Herd", "Goats are climbers and jumpers. A pen of wattle won't hold them: now and then a goat hops out in the morning and wanders off to eat whatever it finds, garden crops first. A pen of deer fence and gates keeps them in. The shed screen says which you have.\n\nA loose goat stays near where it got out. Walk up to it and press E to lead it home; if you don't, it comes home on its own at dusk, after a day in your garden.\n\nCoyotes hunt at night and go for kids first. Shut the shed door at dusk (R at the shed with nothing to pour, or the door button on the shed screen) and open it in the morning so the goats can graze. A deer-fence pen keeps coyotes out too.\n\nGoats' hooves keep growing and need trimming about every two months. The shed screen says when they're due; left three months, the goat goes lame, hobbles and gives a third less milk. Buy Hoof Trimmers at the Trading Post, send the goat to the Milk Stand from the shed screen, and hold click on her with bare hands to trim. The Vet will also do it, once the Vet is on your phone."),
         new Entry(Butchering, "Butchering a Goat", "A goat for the table is taken the way a deer is, but at home, with care, and nothing wasted. Buy a Gambrel at the Trading Post and fit it to your Processing Station with R: a tall post with a steel spreader bar to hang her from.\n\nOn the shed screen, choose the goat and press Butcher. She is led to the station and tied there. If you change your mind, press E at the station and she goes back to the herd.\n\nWith the Knife in hand, hold click on her to dispatch her quickly. She is hung on the gambrel. Keep holding click to skin and dress her. A grown goat gives 5 or 6 Goat Meat, a young goat 3 and a kid 2. Every goat gives a Goat Hide, Soup Bones, and Blood and Offal for the compost, and a grown or young goat gives Sinew too. A kid's stomach gives 2 Rennet for cheese.\n\nGoat Meat cooks at a fire, and salts, dries and smokes like venison. A Goat Hide spoils in about 6 days: salt it (1 Salt), or lace it into the Hide Frame and scrape it. It dries into Goat Rawhide, and the Tanning Vat tans that into Goat Leather with the same bark and water as a deer's.\n\nEvery kid born now stays with the herd, even past the shed's 8. A crowded shed eats more hay. Sell or butcher goats to bring the herd down."),
         new Entry(VetCare, "Animal Health and the Vet", "Open the Vet app on your phone to see every goat's and bird's health, and when each one's care is next due.\n\nGoats need a CDT vaccination once a year (a kid needs its first), deworming every 3 months and their hooves trimmed every 2 months, and the Vet gives them a yearly checkup. Skip it and a goat is far likelier to fall sick, and a wormy doe gives less milk. Chickens need a flock checkup once a year.\n\nA sick or hurt animal gets weaker every hour until it is treated, and dies in a few days if it isn't. A coyote, fox or hawk sometimes hurts an animal instead of taking it, and a loose goat can come home hurt.\n\nThe Vet: book a routine visit for a goat shed (tomorrow at 9 a.m., $40 and $10 a goat) and it does everything due within the month; a flock checkup is $40 and $2 a bird. When an animal is sick or hurt, Call the Vet: it comes within the hour and treats every one, $120 and $25 each.\n\nOr do it yourself. The Trading Post sells Wound Kits, Livestock Medicine, CDT Vaccine and Dewormer. Send the goat to the Milk Stand from the shed screen and hold click on her with bare hands: an injury or sickness is treated first, then whatever is due. Treat a sick or hurt bird from the coop screen. Only the Vet does a checkup."),
+        new Entry(Beech, "Beech Trees and Beechnuts", "Beech grow all through the woods. You can tell them by their smooth, pale grey bark, which no other tree here has. Fell one with the Axe like any hardwood: it gives the same Logs, Branches and Sticks.\n\nBeech leaves turn copper and gold in the Fall. The young ones keep their dead leaves, pale tan and rustling, all Winter, and drop them only as the new leaves come out in Spring.\n\nIn the Fall, look under the big beech for Beech Mast: small three-sided nuts and their spiny husks on the ground. Eat a few raw, roast them at a fire to make them more filling, or sell them at the Trading Post. A picked patch bears again next Fall."),
+        new Entry(Mushrooms, "More Wild Mushrooms", "Four more mushrooms grow in these woods. Honey Mushrooms come up in clumps around old stumps and roots in the Fall. Beech Mushrooms grow in clusters on beech logs and trunks, from Fall into early Winter. Russulas, with their brittle red or yellow caps, stand on the woods floor through Summer and early Fall, and the pale Milk Caps from late Summer through the Fall.\n\nYou'll find patches of them, which go on your map, and single ones scattered through the woods that you just come across. Press E to pick them.\n\nNone of these is safe raw: eat one uncooked and you may fall sick. Cook them at a fire and they become Cooked Mushrooms, safe and more filling, or dry them on the Drying Rack. The Trading Post buys them, raw or cooked."),
     };
 
     public static bool TryGet(string id, out Entry entry)
@@ -253,6 +257,13 @@ public static class KnowHowRules
             case VetRules.DewormerId:
             case VetRules.WoundKitId:
             case VetRules.MedicineId: return new[] { VetCare }; // slice L2f
+            case BeechRules.NutsId:
+            case BeechRules.RoastedId: return new[] { Beech }; // Forest F2
+            case MushroomRules.HoneyId:
+            case MushroomRules.BeechId:
+            case MushroomRules.RussulaId:
+            case MushroomRules.MilkCapId:
+            case MushroomRules.CookedId: return new[] { Mushrooms }; // Forest F3
             default:
                 // The first crop harvested (anything the garden grows, but not the bought seed potatoes) opens seed saving.
                 if (itemId != GardenRules.PotatoesId && Array.IndexOf(GardenRules.ProduceIds, itemId) >= 0)
@@ -489,6 +500,15 @@ public static class KnowHowRules
             case VetRules.DewormerId: return "Deworms one goat for 3 months: hold click on her on the Milk Stand.";
             case VetRules.WoundKitId: return "Treats a hurt goat on the Milk Stand, or a bird from the coop screen.";
             case VetRules.MedicineId: return "Treats a sick goat on the Milk Stand, or a bird from the coop screen.";
+            // Beech (Forest F2).
+            case BeechRules.NutsId: return "Eat a few raw, roast them at a fire, or sell them at the Trading Post.";
+            case BeechRules.RoastedId: return "Toasty and filling. A good snack to carry.";
+            // More wild mushrooms (Forest F3).
+            case MushroomRules.HoneyId:
+            case MushroomRules.BeechId:
+            case MushroomRules.RussulaId:
+            case MushroomRules.MilkCapId: return "Risky raw. Cook it at a fire or dry it on the rack. Spoils fast.";
+            case MushroomRules.CookedId: return "Safe and tasty. Eat them within a few days.";
             case PoweredRules.SinkId: return "Builds an Outdoor Sink on open ground. Pipe it from a pumped well.";
             // The garden and the greenhouses (2026-11-27).
             case GardenRules.HoeId: return "E plants a dug bed (R picks the seed); R saves a growing square for seed.";

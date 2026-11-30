@@ -1469,3 +1469,22 @@ Made by Art/Blender_Work/hearth.py; Unity +Z is Blender -Y; the origin is the fi
 - Four items from Art/Blender_Work/vet_items/vet_items.blend (one FBX each in item_<id>, 512 baked maps; colour bands by height in one material each): item_cdt_vaccine (a small glass vial with a red cap, 180 tris), item_dewormer (a white bottle with a blue label and cap, 216), item_livestock_medicine (an amber bottle, cream label, black cap, 216) and item_wound_kit (a white box with a red band and a raised red cross, 66). Icons rendered.
 - Resources/Phone/app_vet.png: the Vet app icon, a white cross and paw print on green (drawn in code, 256 px, like the other app icons).
 - Still wanted: the Vet's truck and the Vet at the shed or coop for visits (only banners now), a syringe in the hands when vaccinating, and a sick or hurt pose for goats and chickens.
+
+## Dressing the woods (slice F1, 2026-11-29) - in game, OK'd by Mike
+- No new Blender art. Uses NatureManufacture Forest Environment (Mike's PC only, not in Git): the four terrain ferns as ground cover (ForestFloor) and logs, stumps, roots, boughs, rocks, pebbles, leaf and moss patches and black cherry bushes as clutter under World > Forest Floor (Homestead > Dress the Woods). See Forest_Environment.md.
+- Still wanted: grasses and woodland flowers for the ground cover. The pack's grass, ivy, lily and leafy plants render magenta when backlit in our HDRP, so they're left out.
+
+## Beech trees and beechnuts (slice F2, 2026-11-30) - in Unity, awaiting in-game check
+- world_tree_beech (the pack's beech_tree_04 at 0.6, 12 m, 25,236 tris at LOD0) and world_tree_beech_young (beech_tree_01 at 0.75, 7.4 m), reworked in Art/Blender_Work/world_tree_beech/world_tree_beech.blend (text block beech_build) into bark, leaves, crown snow and branch snow slots with each leaf card's drop value in UV1.x. Prefabs built by Homestead > Art > Build Beech Trees on the pack's bark maps and world_tree_beech_leaves_basecolor.png (a pale copy of the pack's leaf atlas, made in Unity).
+- item_beechnuts (a pile of three-sided nuts and two open husks, 1,056 tris) and item_roasted_beechnuts (a darker pile, 1,080), from Art/Blender_Work/beech_items/beech_items.blend, 512 baked maps. Icons rendered.
+- The Beech Mast forage patch (copper leaf litter, nuts and husks) is drawn by ForagePlacer from primitives.
+- Still wanted: beech stumps and beech logs (felled beech use the Hardwood bark), and husks with real spines.
+
+## More wild mushrooms (slice F3, 2026-11-30) - in Unity, awaiting in-game check
+- No new Blender art. The Honey Mushroom, Beech Mushroom, Russula and Milk Cap patches (ForagePlacer, ForageLook.PackMushroom) and the 126 scattered wild finds (Homestead > Place Wild Mushrooms) use the NatureManufacture pack's mushroom, stump and bracket models.
+- Item prefabs item_honey_mushroom, item_beech_mushroom, item_russula, item_milk_cap and item_cooked_mushrooms in Resources/Art are built from the pack's LOD0 meshes; Cooked Mushrooms use item_cooked_mushrooms_main.mat, a browned copy of the pack's mushroom material. Icons rendered.
+- Still wanted: Beech Mushrooms as real white clustered caps (the pack's are bracket shelves), and a proper cooked-mushroom pan or skewer.
+
+## The horizon (slice F4, 2026-11-30) - in Unity, awaiting in-game check
+- No new Blender art. Foothills: a generated mesh, canopy texture and material in Assets/Art/Horizon (in Git). The range: seven Winter Background Mountains pack prefabs, with two snow-line looks of each texture generated into Resources/Art (horizon_mountain_<n>_mid.png, _peaks.png) by Homestead > Build the Horizon.
+- Still wanted: real tree shapes along the foothills' near edge (they read flat from a high spot close to the property line), and a summer mountain texture painted rather than generated if the generated one looks off.

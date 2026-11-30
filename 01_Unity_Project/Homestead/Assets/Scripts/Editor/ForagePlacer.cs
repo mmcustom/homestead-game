@@ -62,6 +62,22 @@ public static class ForagePlacer
         S("hickory_nuts", "Hickory Stand", "nut", ForageLook.NutTree, Season.Fall, 5, ForageRegrowth.Annual, 0, Habitat.Forest, new Vector2(150f, -60f), suffix: "_2"),
         S("walnuts", "Black Walnut Trees", "nut", ForageLook.NutTree, Season.Fall, 5, ForageRegrowth.Annual, 0, Habitat.Forest, new Vector2(-130f, 60f), suffix: "_2"),
         S("chestnuts", "Chestnut Tree", "nut", ForageLook.NutTree, Season.Fall, 4, ForageRegrowth.Annual, 0, Habitat.Forest, new Vector2(20f, 60f), suffix: "_2"),
+
+        // Forest F2 (Mike, 2026-11-30): beechnuts on the ground under a full-grown beech of the woods (BeechRules), placed last so every
+        // patch above keeps its draws. The anchor is where the search for a beech starts.
+        S(BeechRules.NutsId, "Beech Mast", "nut", ForageLook.GroundNuts, Season.Fall, 4, ForageRegrowth.Annual, 0, Habitat.Forest, new Vector2(100f, 100f)),
+        S(BeechRules.NutsId, "Beech Mast", "nut", ForageLook.GroundNuts, Season.Fall, 4, ForageRegrowth.Annual, 0, Habitat.Forest, new Vector2(-150f, -30f), suffix: "_2"),
+        S(BeechRules.NutsId, "Beech Mast", "nut", ForageLook.GroundNuts, Season.Fall, 4, ForageRegrowth.Annual, 0, Habitat.Forest, new Vector2(40f, -120f), suffix: "_3"),
+
+        // Forest F3 (Mike, 2026-11-30): the pack's four mushrooms, two patches each, after everything above so it all keeps its draws.
+        S(MushroomRules.HoneyId, "Honey Mushroom Stump", "mushroom", ForageLook.PackMushroom, Season.Fall, 3, ForageRegrowth.Days, 4, Habitat.Forest, new Vector2(-60f, 80f)),
+        S(MushroomRules.HoneyId, "Honey Mushroom Stump", "mushroom", ForageLook.PackMushroom, Season.Fall, 3, ForageRegrowth.Days, 4, Habitat.Forest, new Vector2(150f, -100f), suffix: "_2"),
+        S(MushroomRules.BeechId, "Beech Mushroom Log", "mushroom", ForageLook.PackMushroom, Season.Fall, 3, ForageRegrowth.Days, 5, Habitat.Forest, new Vector2(60f, 140f)),
+        S(MushroomRules.BeechId, "Beech Mushroom Log", "mushroom", ForageLook.PackMushroom, Season.Fall, 3, ForageRegrowth.Days, 5, Habitat.Forest, new Vector2(-130f, -110f), suffix: "_2"),
+        S(MushroomRules.RussulaId, "Russula Ground", "mushroom", ForageLook.PackMushroom, Season.Summer, 2, ForageRegrowth.Days, 3, Habitat.Forest, new Vector2(-100f, -120f)),
+        S(MushroomRules.RussulaId, "Russula Ground", "mushroom", ForageLook.PackMushroom, Season.Summer, 2, ForageRegrowth.Days, 3, Habitat.Forest, new Vector2(120f, 40f), suffix: "_2"),
+        S(MushroomRules.MilkCapId, "Milk Cap Ground", "mushroom", ForageLook.PackMushroom, Season.Summer, 2, ForageRegrowth.Days, 3, Habitat.Forest, new Vector2(-20f, -160f)),
+        S(MushroomRules.MilkCapId, "Milk Cap Ground", "mushroom", ForageLook.PackMushroom, Season.Summer, 2, ForageRegrowth.Days, 3, Habitat.Forest, new Vector2(-170f, 60f), suffix: "_2"),
     };
 
     static Spec S(string item, string patch, string icon, ForageLook look, Season season, int yield, ForageRegrowth regrowth,
@@ -115,7 +131,9 @@ public static class ForagePlacer
             }
             else
             {
-                if (!FindSpot(terrain, spec, taken, out Vector3 position))
+                bool found = spec.look == ForageLook.GroundNuts ? FindBeechSpot(terrain, spec, taken, out Vector3 position)
+                                                                : FindSpot(terrain, spec, taken, out position);
+                if (!found)
                 {
                     Debug.LogWarning($"[ForagePlacer] No spot found for {spec.patch}.");
                     continue;
@@ -236,6 +254,55 @@ public static class ForagePlacer
         return false;
     }
 
+    // Beechnuts: beside the trunk of the full-grown beech nearest the anchor that has room (the same terrain tree list, in the same
+    // order, that WoodManager reads at play time, so the beech here is a beech in the game).
+    static bool FindBeechSpot(Terrain terrain, Spec spec, List<Vector3> taken, out Vector3 position)
+    {
+        TerrainData data = terrain.terrainData;
+        Vector3 origin = terrain.transform.position;
+        TreeInstance[] trees = data.treeInstances;
+        var positions = new List<Vector2>(trees.Length);
+        var beech = new List<int>();
+        for (int i = 0; i < trees.Length; i++)
+        {
+            positions.Add(new Vector2(origin.x + trees[i].position.x * data.size.x, origin.z + trees[i].position.z * data.size.z));
+            if (BeechRules.IsBeech(i, trees[i].prototypeIndex, trees[i].heightScale) && !BeechRules.IsYoung(trees[i].heightScale))
+                beech.Add(i);
+        }
+        beech.Sort((a, b) => Vector2.Distance(positions[a], spec.anchor).CompareTo(Vector2.Distance(positions[b], spec.anchor)));
+
+        foreach (int i in beech)
+        {
+            for (int s = 0; s < 8; s++)
+            {
+                float angle = s * Mathf.PI / 4f;
+                Vector2 p = positions[i] + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 1.8f;
+                if (!BeechSpotFits(terrain, p, i, positions, taken))
+                    continue;
+                position = new Vector3(p.x, Height(terrain, p), p.y);
+                return true;
+            }
+        }
+        position = Vector3.zero;
+        return false;
+    }
+
+    static bool BeechSpotFits(Terrain terrain, Vector2 p, int beech, List<Vector2> trees, List<Vector3> taken)
+    {
+        TerrainData data = terrain.terrainData;
+        Vector3 origin = terrain.transform.position;
+        float u = (p.x - origin.x) / data.size.x, v = (p.y - origin.z) / data.size.z;
+        if (u < 0.06f || u > 0.94f || v < 0.06f || v > 0.94f || data.GetSteepness(u, v) > 16f)
+            return false;
+        foreach (Vector3 other in taken)
+            if (Vector2.Distance(new Vector2(other.x, other.z), p) < 25f)
+                return false;
+        for (int i = 0; i < trees.Count; i++)
+            if (i != beech && Vector2.Distance(trees[i], p) < 1.5f)
+                return false;
+        return !Animal.IsOverWater(new Vector3(p.x, Height(terrain, p), p.y), out _);
+    }
+
     static bool Fits(Terrain terrain, Spec spec, Vector2 p, List<Vector2> trees, List<Vector3> taken)
     {
         TerrainData data = terrain.terrainData;
@@ -347,6 +414,28 @@ public static class ForagePlacer
                       new Color(0.3f, 0.22f, 0.14f));
                 AddBox(plant, new Vector3(0f, 0.1f, 0f), new Vector3(1.8f, 0.2f, 1.8f));
                 break;
+            case ForageLook.GroundNuts:
+                // A drift of the beech's fallen leaves (its own trunk stands beside the patch, part of the woods).
+                Shape(PrimitiveType.Cylinder, plant.transform, Vector3.up * 0.01f, new Vector3(2.4f, 0.01f, 2.4f), "Beech Litter",
+                      new Color(0.5f, 0.33f, 0.16f));
+                AddBox(plant, new Vector3(0f, 0.1f, 0f), new Vector3(2.6f, 0.2f, 2.6f));
+                break;
+            case ForageLook.PackMushroom:
+                if (spec.item == MushroomRules.HoneyId)
+                {
+                    // An old stump, the Honey Mushrooms' home.
+                    PackPrefab("Stumps Roots and Branches", "prefab_beech_forest_stump_01_1_Moss", plant.transform, Vector3.zero, 1f);
+                    AddBox(plant, new Vector3(0f, 0.3f, 0f), new Vector3(1.6f, 0.6f, 1.6f));
+                }
+                else if (spec.item == MushroomRules.BeechId)
+                {
+                    Shape(PrimitiveType.Cylinder, plant.transform, Vector3.up * 0.28f, new Vector3(0.55f, 1.6f, 0.55f), "Fallen Log",
+                          new Color(0.42f, 0.4f, 0.37f), Quaternion.Euler(0f, 0f, 90f)); // beech: smooth grey bark
+                    AddBox(plant, new Vector3(0f, 0.28f, 0f), new Vector3(3.2f, 0.56f, 0.6f));
+                }
+                else
+                    AddBox(plant, new Vector3(0f, 0.1f, 0f), new Vector3(2f, 0.2f, 2f)); // just the caps on the woods floor
+                break;
             case ForageLook.LogMushroom:
                 Shape(PrimitiveType.Cylinder, plant.transform, Vector3.up * 0.28f, new Vector3(0.55f, 1.6f, 0.55f), "Fallen Log",
                       new Color(0.27f, 0.2f, 0.14f), Quaternion.Euler(0f, 0f, 90f));
@@ -392,6 +481,17 @@ public static class ForagePlacer
                     Shape(PrimitiveType.Sphere, crop.transform, RingOnGround(0.7f, 2.8f) + Vector3.up * 0.05f, Vector3.one * 0.11f, spec.item, nut);
                 break;
             }
+            case ForageLook.GroundNuts:
+            {
+                // Small three-sided nuts, glossy brown, and some of the open bristly husks they fall from.
+                for (int i = 0; i < 36; i++)
+                    Shape(PrimitiveType.Sphere, crop.transform, Scatter(1.1f) + Vector3.up * 0.03f, new Vector3(0.06f, 0.05f, 0.08f), spec.item,
+                          new Color(0.52f, 0.32f, 0.16f));
+                for (int i = 0; i < 10; i++)
+                    Shape(PrimitiveType.Sphere, crop.transform, Scatter(1.1f) + Vector3.up * 0.04f, Vector3.one * 0.09f, "Beechnut Husk",
+                          new Color(0.42f, 0.33f, 0.2f));
+                break;
+            }
             case ForageLook.GroundGreens:
             {
                 bool onion = spec.item == "wild_onion";
@@ -422,6 +522,40 @@ public static class ForagePlacer
                           new Color(0.45f, 0.35f, 0.22f));
                 }
                 break;
+            case ForageLook.PackMushroom:
+            {
+                const string folder = "Mushrooms/Prefabs";
+                if (spec.item == MushroomRules.HoneyId)
+                {
+                    string[] clumps = { "prefab_Mushroom_Armillaria_01", "prefab_Mushroom_Armillaria_02" };
+                    for (int i = 0; i < 6; i++)
+                    {
+                        float angle = i * Mathf.PI / 3f + Rand(-0.3f, 0.3f), r = Rand(0.5f, 0.75f);
+                        PackPrefab(folder, clumps[random.Next(2)], crop.transform, new Vector3(Mathf.Cos(angle) * r, 0f, Mathf.Sin(angle) * r), Rand(2f, 2.6f));
+                    }
+                }
+                else if (spec.item == MushroomRules.BeechId)
+                {
+                    string[] shelves = { "prefab_Beech_mushroom_01", "prefab_Beech_mushroom_02A", "prefab_Beech_mushroom_03B" };
+                    for (int i = 0; i < 7; i++)
+                    {
+                        float side = random.NextDouble() < 0.5 ? -1f : 1f;
+                        GameObject shelf = PackPrefab(folder, shelves[random.Next(shelves.Length)], crop.transform,
+                                                      new Vector3(Rand(-1.3f, 1.3f), Rand(0.3f, 0.45f), side * 0.27f), Rand(0.9f, 1.2f));
+                        if (shelf != null)
+                            shelf.transform.localRotation = Quaternion.Euler(0f, side > 0f ? 0f : 180f, 0f);
+                    }
+                }
+                else
+                {
+                    string[] caps = spec.item == MushroomRules.RussulaId
+                        ? new[] { "prefab_Mushroom_Russula_01", "prefab_Mushroom_Russula_02" }
+                        : new[] { "prefab_Mushroom_Lactarius_01", "prefab_Mushroom_Lactarius_02", "prefab_Mushroom_Lactarius_03" };
+                    for (int i = 0; i < 8; i++)
+                        PackPrefab(folder, caps[random.Next(caps.Length)], crop.transform, Scatter(0.8f), Rand(1f, 1.4f));
+                }
+                break;
+            }
             case ForageLook.LogMushroom:
             {
                 Color cap = spec.item == "dryads_saddle" ? new Color(0.75f, 0.6f, 0.4f) : new Color(0.78f, 0.76f, 0.72f);
@@ -438,7 +572,7 @@ public static class ForagePlacer
         }
 
         if (spec.look != ForageLook.FruitTree && spec.look != ForageLook.LogMushroom && spec.look != ForageLook.Cattail &&
-            spec.look != ForageLook.BerryBush)
+            spec.look != ForageLook.BerryBush && !(spec.look == ForageLook.PackMushroom && spec.item == MushroomRules.BeechId))
             SnapChildrenToGround(crop.transform, terrain);
         return crop;
     }
@@ -564,6 +698,22 @@ public static class ForagePlacer
             world.y += ground - baseY;
             child.position = world;
         }
+    }
+
+    // A NatureManufacture pack model (Forest F3), as a prefab instance under parent, turned at random. Null without the pack.
+    static GameObject PackPrefab(string folder, string name, Transform parent, Vector3 localPosition, float scale)
+    {
+        GameObject prefab = ForestFloorPlacer.Load(folder, name);
+        if (prefab == null)
+        {
+            Debug.LogWarning($"[ForagePlacer] The pack's {name} wasn't found.");
+            return null;
+        }
+        var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+        instance.transform.localPosition = localPosition;
+        instance.transform.localRotation = Quaternion.Euler(0f, Rand(0f, 360f), 0f);
+        instance.transform.localScale = Vector3.one * scale;
+        return instance;
     }
 
     static void Prefab(string name, Transform parent, float scale)

@@ -136,12 +136,12 @@ public class SeasonalTrees : MonoBehaviour
         Season season = time != null ? time.CurrentSeason : Season.Summer;
         float progress = time != null ? time.SeasonProgress : 0.5f;
         float snow = ground != null ? ground.Amount : 0f;
-        LeafAmount = LeavesFor(season, progress);
+        LeafAmount = LeavesFor(season, progress, 0f);
 
         foreach (Prototype prototype in prototypes)
         {
             SeasonalFoliage foliage = prototype.foliage;
-            float leaves = foliage.deciduous ? LeavesFor(season, progress) : 1f;
+            float leaves = foliage.deciduous ? LeavesFor(season, progress, foliage.winterKeep) : 1f;
             Color colour = ColourFor(foliage, season, progress);
 
             // Alpha values run 0.02–0.98, so a cutoff of 0 shows every face and 1 hides them all.
@@ -169,29 +169,35 @@ public class SeasonalTrees : MonoBehaviour
     float FallMixFor(Season season, float progress) =>
         season == Season.Fall ? Smooth(colourChangeInFall.x, colourChangeInFall.y, progress) : 0f;
 
-    float LeavesFor(Season season, float progress)
+    // keep: the share of dead leaves a marcescent tree holds through Winter (SeasonalFoliage.winterKeep); they drop as the new ones grow.
+    float LeavesFor(Season season, float progress, float keep)
     {
         switch (season)
         {
-            case Season.Fall: return 1f - Smooth(leafDropInFall.x, leafDropInFall.y, progress);
-            case Season.Winter: return 0f;
-            case Season.Spring: return Smooth(leafOutInSpring.x, leafOutInSpring.y, progress);
+            case Season.Fall: return Mathf.Lerp(1f, keep, Smooth(leafDropInFall.x, leafDropInFall.y, progress));
+            case Season.Winter: return keep;
+            case Season.Spring:
+                float fresh = Smooth(leafOutInSpring.x, leafOutInSpring.y, progress);
+                return Mathf.Max(fresh, keep * (1f - Smooth(leafOutInSpring.x, leafOutInSpring.y * 0.5f, progress)));
             default: return 1f;
         }
     }
 
     Color ColourFor(SeasonalFoliage foliage, Season season, float progress)
     {
+        bool marcescent = foliage.winterKeep > 0f;
         switch (season)
         {
             case Season.Spring:
-                return Color.Lerp(foliage.springColor, foliage.summerColor, Smooth(0.3f, 1f, progress));
+                Color spring = Color.Lerp(foliage.springColor, foliage.summerColor, Smooth(0.3f, 1f, progress));
+                // A marcescent tree's dead leaves give way to the new ones over early Spring.
+                return marcescent ? Color.Lerp(foliage.winterColor, spring, Smooth(leafOutInSpring.x, leafOutInSpring.y * 0.5f, progress)) : spring;
             case Season.Fall:
                 Color turning = Color.Lerp(foliage.summerColor, foliage.fallColor,
                                            Smooth(colourChangeInFall.x, colourChangeInFall.y, progress));
-                return Color.Lerp(turning, brownLeaf, lateFallBrowning * Smooth(0.7f, 1f, progress));
+                return Color.Lerp(turning, marcescent ? foliage.winterColor : brownLeaf, (marcescent ? 1f : lateFallBrowning) * Smooth(0.7f, 1f, progress));
             case Season.Winter:
-                return brownLeaf;
+                return marcescent ? foliage.winterColor : brownLeaf;
             default:
                 return foliage.summerColor;
         }

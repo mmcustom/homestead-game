@@ -60,10 +60,10 @@ public class ForagingManager : MonoBehaviour, ISaveable
     {
         Row(ForageType.EdiblePlants, 2, 1.5f, 1.0f, 0.4f, 0f),
         Row(ForageType.Cattail, 1, 1.0f, 1.0f, 1.0f, 0.5f),
-        Row(ForageType.Mushrooms, 3, 1.2f, 0.5f, 1.5f, 0f),
+        Row(ForageType.Mushrooms, 4, 1.2f, 0.5f, 1.5f, 0f), // base 4 from Forest F3's eight patches: 2 in Summer, all in Spring and Fall
         Row(ForageType.Berries, 2, 0.1f, 2.0f, 0.5f, 0f),
         Row(ForageType.Fruit, 2, 0f, 0.3f, 1.5f, 0.1f),
-        Row(ForageType.Nuts, 3, 0f, 0f, 2.0f, 0.4f),
+        Row(ForageType.Nuts, 4, 0f, 0f, 2.0f, 0.4f), // base 4 from Forest F2's three Beech Mast patches: 8 of the 9 nut patches in Fall
     };
 
     static ForageSeasonRow Row(ForageType type, int baseCount, float spring, float summer, float fall, float winter) =>
