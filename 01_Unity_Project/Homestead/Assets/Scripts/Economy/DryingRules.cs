@@ -70,7 +70,11 @@ public static class DryingRules
             case "pawpaw": driedId = DriedApplesId; hours = FruitHours; return true;
             case "morel":
             case "oyster_mushroom":
-            case "dryads_saddle": driedId = DriedMushroomsId; hours = FruitHours; return true;
+            case "dryads_saddle":
+            case MushroomRules.HoneyId: // Forest F3
+            case MushroomRules.BeechId:
+            case MushroomRules.RussulaId:
+            case MushroomRules.MilkCapId: driedId = DriedMushroomsId; hours = FruitHours; return true;
             case "venison":
             case "goat_meat":
             case "turkey_meat":

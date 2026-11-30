@@ -468,6 +468,55 @@ MonoBehaviour:
     kind: 1
     seasonalBuy: 0
     sellCents: 0
+  - itemId: beechnuts
+    group: 4
+    pool: beechnuts
+    baseCents: 100
+    kind: 1
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: roasted_beechnuts
+    group: 4
+    pool: beechnuts
+    baseCents: 150
+    kind: 1
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: honey_mushroom
+    group: 4
+    pool: honey_mushroom
+    baseCents: 100
+    kind: 1
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: beech_mushroom
+    group: 4
+    pool: beech_mushroom
+    baseCents: 200
+    kind: 1
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: russula
+    group: 4
+    pool: russula
+    baseCents: 100
+    kind: 1
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: milk_cap
+    group: 4
+    pool: milk_cap
+    baseCents: 100
+    kind: 1
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: cooked_mushrooms
+    group: 4
+    pool: cooked_mushrooms
+    baseCents: 200
+    kind: 1
+    seasonalBuy: 0
+    sellCents: 0
   - itemId: chicken_eggs
     group: 6
     pool: chicken_eggs

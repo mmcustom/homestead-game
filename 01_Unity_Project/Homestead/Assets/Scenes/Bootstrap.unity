@@ -1332,7 +1332,7 @@ MonoBehaviour:
     fall: 1
     winter: 0.5
   - type: 2
-    baseCount: 3
+    baseCount: 4
     spring: 1.2
     summer: 0.5
     fall: 1.5
@@ -1350,7 +1350,7 @@ MonoBehaviour:
     fall: 1.5
     winter: 0.1
   - type: 5
-    baseCount: 3
+    baseCount: 4
     spring: 0
     summer: 0
     fall: 2

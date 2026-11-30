@@ -842,6 +842,90 @@ public static class PropertyTerrainBuilder
         return material;
     }
 
+    // --- Beech (Forest Environment F2, Forest_Environment.md) ------------------------------------------------------
+    // The NatureManufacture pack's beech_tree_06 (mature, scaled to 12 m) and beech_tree_01 (young, 7.4 m), reworked in Blender
+    // (Art/Blender_Work/world_tree_beech) into the tree art's four slots: bark, leaves, crown snow (copies of the upward leaf cards) and
+    // branch snow, with each leaf card's drop value in UV1.x. Their materials are the game's own wind shader (not the pack's, whose
+    // foliage shows magenta here) on the pack's bark textures and a pale copy of its leaf atlas, so SeasonalTrees can tint them through
+    // the year. The prefabs go in Resources/Art, and BeechPrototypes adds them to the terrain at play time; the terrain asset is untouched.
+    const string BeechPackTextures = "Assets/NatureManufacture Assets/Forest Environment Dynamic Nature/Beech Trees/Models/Textures/";
+
+    [MenuItem("Homestead/Art/Build Beech Trees")]
+    public static void BuildBeechTrees()
+    {
+        var foliageMask = AssetDatabase.LoadAssetAtPath<Texture2D>(ArtFolder + "/Textures/Foliage Mask.png");
+        int built = 0;
+        if (BuildBeech("world_tree_beech", "T_beech_trunk_06", 0.3f, 6.5f, 0f, new[] { 0.25f, 0.08f, 0.004f }, foliageMask))
+            built++;
+        if (BuildBeech("world_tree_beech_young", "T_beech_bark_02", 0.12f, 4f, 0.7f, new[] { 0.16f, 0.05f, 0.005f }, foliageMask))
+            built++;
+        AssetDatabase.SaveAssets();
+        Debug.Log($"[PropertyTerrainBuilder] Built {built} of 2 beech tree prefab(s).");
+    }
+
+    static bool BuildBeech(string species, string barkTextures, float trunkRadius, float trunkHeight, float winterKeep, float[] lodHeights,
+                           Texture2D foliageMask)
+    {
+        string prefix = $"{TreeArtFolder}/{species}";
+        var art = AssetDatabase.LoadAssetAtPath<GameObject>(prefix + "_model.fbx");
+        var barkMap = AssetDatabase.LoadAssetAtPath<Texture2D>(BeechPackTextures + barkTextures + "_BC.tga");
+        if (art == null || barkMap == null)
+        {
+            Debug.LogWarning($"[PropertyTerrainBuilder] {species}: the model or the pack's bark is missing, skipped.");
+            return false;
+        }
+
+        // Summer as the other art trees; Fall copper-gold with a bronze share; the young ones' dead leaves pale tan all Winter.
+        Color summer = Brighter(new Color(0.19f, 0.33f, 0.12f), ArtLeafTintBoost);
+        Material bark = ArtTreeMaterial(species + "_bark", Color.white, 0.2f, -1f, false, 0f, barkMap,
+            AssetDatabase.LoadAssetAtPath<Texture2D>(BeechPackTextures + barkTextures + "_N.tga"),
+            AssetDatabase.LoadAssetAtPath<Texture2D>(BeechPackTextures + barkTextures + "_MaskMap.tga"));
+        var leafMap = AssetDatabase.LoadAssetAtPath<Texture2D>(TreeArtFolder + "/world_tree_beech_leaves_basecolor.png");
+        var leafNormal = AssetDatabase.LoadAssetAtPath<Texture2D>(BeechPackTextures + "T_beech_atlas_N.tga");
+        Material leaves = ArtTreeMaterial(species + "_leaves", summer, 0.25f, 0f, true, TreeLeafFlutter, leafMap, leafNormal, null);
+        Material crownSnow = ArtTreeMaterial(species + "_snow_leaves", new Color(0.95f, 0.96f, 1f), 0.3f, 1f, true, TreeLeafFlutter, leafMap, leafNormal, null);
+        Material branchSnow = UseWind(LitMaterial("Tree Snow", new Color(0.9f, 0.92f, 0.95f), 0.3f, foliageMask, alphaCutoff: 1f), TreeLeafFlutter);
+
+        var go = new GameObject(species);
+        var parts = new List<Transform>();
+        foreach (Transform part in art.transform)
+            if (part.GetComponent<MeshFilter>() != null)
+                parts.Add(part);
+        parts.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+        var lods = new List<LOD>();
+        for (int i = 0; i < parts.Count; i++)
+        {
+            var child = new GameObject("LOD" + i);
+            child.transform.SetParent(go.transform, false);
+            child.AddComponent<MeshFilter>().sharedMesh = parts[i].GetComponent<MeshFilter>().sharedMesh;
+            var renderer = child.AddComponent<MeshRenderer>();
+            renderer.sharedMaterials = new[] { bark, leaves, crownSnow, branchSnow };
+            lods.Add(new LOD(lodHeights[Mathf.Min(i, lodHeights.Length - 1)], new Renderer[] { renderer }));
+        }
+        var group = go.AddComponent<LODGroup>();
+        group.SetLODs(lods.ToArray());
+        group.RecalculateBounds();
+
+        var foliage = go.AddComponent<SeasonalFoliage>();
+        foliage.springColor = Brighter(new Color(0.34f, 0.48f, 0.16f), ArtLeafTintBoost); // beech leaves come out a bright, fresh green
+        foliage.summerColor = summer;
+        foliage.fallColor = Brighter(new Color(0.7f, 0.42f, 0.1f), ArtLeafTintBoost);
+        foliage.fallAltColor = Brighter(new Color(0.56f, 0.28f, 0.08f), ArtLeafTintBoost);
+        foliage.winterKeep = winterKeep;
+        foliage.winterColor = Brighter(new Color(0.6f, 0.46f, 0.28f), ArtLeafTintBoost);
+
+        var trunk = go.AddComponent<CapsuleCollider>();
+        trunk.radius = trunkRadius;
+        trunk.height = trunkHeight;
+        trunk.center = new Vector3(0f, trunkHeight / 2f, 0f);
+
+        string path = prefix + ".prefab";
+        PrefabUtility.SaveAsPrefabAsset(go, path);
+        Object.DestroyImmediate(go);
+        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+        return true;
+    }
+
     // The tree art onto the existing tree prefabs, in place (same prefab files, so every placed tree swaps over).
     [MenuItem("Homestead/Art/Apply Tree Art")]
     public static void ApplyTreeArt()

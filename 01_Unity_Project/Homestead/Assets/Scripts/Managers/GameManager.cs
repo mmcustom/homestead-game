@@ -168,6 +168,8 @@ public class GameManager : MonoBehaviour, ISaveable
             GrassManager.Instance.ResetGrass();
         if (GroundWoodManager.Instance != null)
             GroundWoodManager.Instance.ResetGroundWood();
+        if (WildMushroomManager.Instance != null)
+            WildMushroomManager.Instance.ResetMushrooms(); // Forest F3
         if (TapManager.Instance != null)
             TapManager.Instance.ResetTaps();
         if (PortableLight.Instance != null)

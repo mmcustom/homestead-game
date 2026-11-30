@@ -2,7 +2,9 @@ using System;
 using UnityEngine;
 
 // How a forage patch looks in the world, built from simple shapes by ForageVisuals.
-public enum ForageLook { BerryBush, FruitTree, NutTree, GroundGreens, Cattail, GroundMushroom, LogMushroom }
+// GroundNuts (Forest F2): nuts on the ground under a beech of the terrain's own woods, with no plant of its own.
+// PackMushroom (Forest F3): the NatureManufacture pack's mushroom models, on a stump, a log or the woods floor by species.
+public enum ForageLook { BerryBush, FruitTree, NutTree, GroundGreens, Cattail, GroundMushroom, LogMushroom, GroundNuts, PackMushroom }
 
 // Regrowth after a patch is picked (Plants docs): Annual comes back the same season next year (Berries, Fruit, Nuts,
 // Morel); Days comes back after a few in-game days within the same season (Dandelion, Wild Onion, Cattail, and the
@@ -53,10 +55,12 @@ public class ForageSpecies : ScriptableObject
             {
                 case ForageLook.BerryBush: return ForageType.Berries;
                 case ForageLook.FruitTree: return ForageType.Fruit;
-                case ForageLook.NutTree: return ForageType.Nuts;
+                case ForageLook.NutTree:
+                case ForageLook.GroundNuts: return ForageType.Nuts;
                 case ForageLook.Cattail: return ForageType.Cattail;
                 case ForageLook.GroundMushroom:
-                case ForageLook.LogMushroom: return ForageType.Mushrooms;
+                case ForageLook.LogMushroom:
+                case ForageLook.PackMushroom: return ForageType.Mushrooms;
                 default: return ForageType.EdiblePlants;
             }
         }

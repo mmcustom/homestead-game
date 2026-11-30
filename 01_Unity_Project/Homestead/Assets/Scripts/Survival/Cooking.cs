@@ -34,6 +34,11 @@ public static class Cooking
         { "crappie", "cooked_crappie" },
         { "bass", "cooked_bass" },
         { "catfish", "cooked_catfish" },
+        { BeechRules.NutsId, BeechRules.RoastedId }, // Forest F2
+        { MushroomRules.HoneyId, MushroomRules.CookedId }, // Forest F3: all four new mushrooms cook into Cooked Mushrooms
+        { MushroomRules.BeechId, MushroomRules.CookedId },
+        { MushroomRules.RussulaId, MushroomRules.CookedId },
+        { MushroomRules.MilkCapId, MushroomRules.CookedId },
     };
 
     // The cooked version of a raw item, or null if it isn't cooked.

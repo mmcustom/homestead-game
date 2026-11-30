@@ -628,6 +628,9 @@ public class WoodManager : MonoBehaviour, ISaveable
     public event Action<WoodPileState> PileChanged;
 
     public IReadOnlyList<WoodPileState> Piles => piles;
+
+    // The view built for a pile (its WoodPile or PlacedStructure), or null (slice F1: the forest floor is cleared under it).
+    public GameObject ViewOf(int id) => pileViews.TryGetValue(id, out GameObject view) ? view : null;
     public int WoodPileSticks => woodPileSticks;
     public int BarrelLitres => barrelLitres;
 
@@ -791,6 +794,7 @@ public class WoodManager : MonoBehaviour, ISaveable
                 instance.heightScale *= scale;
                 instance.widthScale *= scale;
             }
+            instance.prototypeIndex = DrawnPrototype(i); // a beech is drawn as one (F2); everything else about it is a Hardwood's
             live.Add(instance);
             Vector3 world = WorldPosition(i);
             var cell = new Vector2Int(Mathf.FloorToInt(world.x / CellSize), Mathf.FloorToInt(world.z / CellSize));
@@ -821,6 +825,18 @@ public class WoodManager : MonoBehaviour, ISaveable
     }
 
     public int Prototype(int index) => originalTrees[index].prototypeIndex;
+
+    // Forest F2: whether a tree is a beech (BeechRules), and the terrain prototype it is drawn with (the beech or young beech art, when the
+    // art is there). Felling, yields and every other rule still go by Prototype.
+    public bool IsBeech(int index) =>
+        WorldLoaded && index >= 0 && index < originalTrees.Length && BeechRules.IsBeech(index, Prototype(index), originalTrees[index].heightScale);
+
+    public int DrawnPrototype(int index) =>
+        BeechRules.DrawnPrototype(index, Prototype(index), originalTrees[index].heightScale, HeightScale(index), data.treePrototypes.Length);
+
+    // What the player sees a tree called: Beech or Young Beech, else its kind (TreeName).
+    public string NameOf(int index) =>
+        IsBeech(index) ? BeechRules.Name(BeechRules.IsYoung(HeightScale(index))) : TreeName(Prototype(index));
     // A tree's scales as it stands now: the original's, times the growth scale while it regrows (so blows, Logs, trunk, height and whether it is a Maple all
     // follow how grown it is). Full-grown trees and every tree of an old save are exactly the original's.
     public float HeightScale(int index) => originalTrees[index].heightScale * GrowthScale(index);
@@ -997,7 +1013,8 @@ public class WoodManager : MonoBehaviour, ISaveable
         float scale = GrowthScale(index);
         instance.heightScale *= scale;
         instance.widthScale *= scale;
-        GameObject prefab = prototype < data.treePrototypes.Length ? data.treePrototypes[prototype].prefab : null;
+        int drawn = DrawnPrototype(index);
+        GameObject prefab = drawn < data.treePrototypes.Length ? data.treePrototypes[drawn].prefab : null;
         float trunk = TrunkRadius(index);
         List<WoodStack> yield = YieldOf(index);
 

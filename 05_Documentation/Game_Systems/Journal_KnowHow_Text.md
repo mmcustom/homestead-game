@@ -618,3 +618,23 @@ A sick or hurt animal gets weaker every hour until it is treated, and dies in a 
 The Vet: book a routine visit for a goat shed (tomorrow at 9 a.m., $40 and $10 a goat) and it does everything due within the month; a flock checkup is $40 and $2 a bird. When an animal is sick or hurt, Call the Vet: it comes within the hour and treats every one, $120 and $25 each.
 
 Or do it yourself. The Trading Post sells Wound Kits, Livestock Medicine, CDT Vaccine and Dewormer. Send the goat to the Milk Stand from the shed screen and hold click on her with bare hands: an injury or sickness is treated first, then whatever is due. Treat a sick or hurt bird from the coop screen. Only the Vet does a checkup.
+
+## 53. Beech Trees and Beechnuts
+
+Trigger: Beechnuts or Roasted Beechnuts first held.
+
+Beech grow all through the woods. You can tell them by their smooth, pale grey bark, which no other tree here has. Fell one with the Axe like any hardwood: it gives the same Logs, Branches and Sticks.
+
+Beech leaves turn copper and gold in the Fall. The young ones keep their dead leaves, pale tan and rustling, all Winter, and drop them only as the new leaves come out in Spring.
+
+In the Fall, look under the big beech for Beech Mast: small three-sided nuts and their spiny husks on the ground. Eat a few raw, roast them at a fire to make them more filling, or sell them at the Trading Post. A picked patch bears again next Fall.
+
+## 54. More Wild Mushrooms
+
+Trigger: Honey Mushrooms, Beech Mushrooms, Russula, Milk Cap or Cooked Mushrooms first held.
+
+Four more mushrooms grow in these woods. Honey Mushrooms come up in clumps around old stumps and roots in the Fall. Beech Mushrooms grow in clusters on beech logs and trunks, from Fall into early Winter. Russulas, with their brittle red or yellow caps, stand on the woods floor through Summer and early Fall, and the pale Milk Caps from late Summer through the Fall.
+
+You'll find patches of them, which go on your map, and single ones scattered through the woods that you just come across. Press E to pick them.
+
+None of these is safe raw: eat one uncooked and you may fall sick. Cook them at a fire and they become Cooked Mushrooms, safe and more filling, or dry them on the Drying Rack. The Trading Post buys them, raw or cooked.

@@ -15,4 +15,8 @@ public class SeasonalFoliage : MonoBehaviour
     // stands, turns this second colour instead of fallColor (yellow-orange maples among red ones, without extra prototypes).
     public Color fallAltColor = new Color(0.8f, 0.52f, 0.08f);
     [Range(0f, 1f)] public float fallVariety = 1f;
+    // Marcescence (Forest F2, young beech): this share of the leaves stays on through Winter, dead and winterColor, and drops as the new
+    // leaves come out in Spring. 0 (every other tree) drops them all in late Fall.
+    [Range(0f, 1f)] public float winterKeep = 0f;
+    public Color winterColor = new Color(0.62f, 0.48f, 0.3f);
 }
