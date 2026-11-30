@@ -52,6 +52,8 @@ public static class KnowHowRules
     public const string Chickens = "keeping_chickens";
     public const string Chicks = "broody_hens";
     public const string Predators = "guarding_flock";
+    public const string VetCare = "animal_health"; // slice L2f (2026-11-29): Claude's draft text, for Mike to change as he likes
+    public const string Butchering = "butchering_goat"; // slice L2e (2026-11-29): Claude's draft text, for Mike to change as he likes
     public const string Herd = "guarding_herd"; // slice L2d (2026-11-29): Claude's draft text, for Mike to change as he likes
     public const string Dairy = "cheese_butter"; // slice L2c (2026-11-29): Claude's draft text, for Mike to change as he likes
     public const string Milking = "milking_goats"; // slice L2b (2026-11-29): Claude's draft text, for Mike to change as he likes
@@ -127,6 +129,8 @@ public static class KnowHowRules
         new Entry(Milking, "Breeding and Milking Goats", "Goats breed in the fall. From September to January, a grown doe that shares her shed with a grown buck comes into season, and most are bred within a few weeks. The shed screen shows when her kids are due: about five months later, in the spring. She has one to three, twins most often. Kids count toward the shed's 8 goats; any with no room are sold to a neighbour.\n\nKidding brings her into milk for about ten months: about 2 L a day at first, 3 L at her peak, then less as the months go by. Her kids drink part of it for their first two months, until they are weaned. A hungry or sick doe makes no milk.\n\nBuild a Milk Stand (Build tab, Farming and Livestock: 3 Lumber and a Box of Nails, with the Hammer). On the shed screen, choose a doe in milk and press Take her to the Milk Stand. Equip the Bucket and hold click on her to milk: every litre is a Goat Milk in your pack. She goes back to the herd when she is milked out, or press E at the stand.\n\nMilk her morning and evening. Her udder holds about three quarters of a day's milk, so milked only once a day she gives about three quarters as much. Left unmilked for about five days, she dries off until she kids again. Goat Milk keeps two days: drink it, sell it, or keep it for the cheese and butter to come."),
         new Entry(Dairy, "Cheese and Butter", "Goat Milk becomes cheese and butter at a Countertop in the Covered Outdoor Kitchen, and both keep far longer than the milk and sell for more.\n\nSoft goat cheese: carry 4 Goat Milk, 1 Salt and 1 Rennet (Trading Post) and press E at a Countertop. The milk is warmed, salted and set with the rennet, and in 12 hours E takes a soft Goat Cheese off the counter. It keeps two weeks, longer in the Root Cellar, and the Trading Post pays about $8 for it.\n\nCream and butter: carry 4 Goat Milk without Rennet and press E. The milk settles for a day while the cream rises; then E skims 1 Goat Cream and gives the 3 Goat Milk back. Fit a Butter Churn (Trading Post) to the counter with R. With 2 Goat Cream in your pack, hold click on the counter with bare hands to churn: you get 1 Goat Butter and 1 Buttermilk to drink. Butter keeps a month.\n\nOne batch sits on a counter at a time. With the Hammer, R first takes the churn and any batch back, then takes the counter down."),
         new Entry(Herd, "Guarding the Herd", "Goats are climbers and jumpers. A pen of wattle won't hold them: now and then a goat hops out in the morning and wanders off to eat whatever it finds, garden crops first. A pen of deer fence and gates keeps them in. The shed screen says which you have.\n\nA loose goat stays near where it got out. Walk up to it and press E to lead it home; if you don't, it comes home on its own at dusk, after a day in your garden.\n\nCoyotes hunt at night and go for kids first. Shut the shed door at dusk (R at the shed with nothing to pour, or the door button on the shed screen) and open it in the morning so the goats can graze. A deer-fence pen keeps coyotes out too.\n\nGoats' hooves keep growing and need trimming about every two months. The shed screen says when they're due; left three months, the goat goes lame, hobbles and gives a third less milk. Buy Hoof Trimmers at the Trading Post, send the goat to the Milk Stand from the shed screen, and hold click on her with bare hands to trim. The Vet will also do it, once the Vet is on your phone."),
+        new Entry(Butchering, "Butchering a Goat", "A goat for the table is taken the way a deer is, but at home, with care, and nothing wasted. Buy a Gambrel at the Trading Post and fit it to your Processing Station with R: a tall post with a steel spreader bar to hang her from.\n\nOn the shed screen, choose the goat and press Butcher. She is led to the station and tied there. If you change your mind, press E at the station and she goes back to the herd.\n\nWith the Knife in hand, hold click on her to dispatch her quickly. She is hung on the gambrel. Keep holding click to skin and dress her. A grown goat gives 5 or 6 Goat Meat, a young goat 3 and a kid 2. Every goat gives a Goat Hide, Soup Bones, and Blood and Offal for the compost, and a grown or young goat gives Sinew too. A kid's stomach gives 2 Rennet for cheese.\n\nGoat Meat cooks at a fire, and salts, dries and smokes like venison. A Goat Hide spoils in about 6 days: salt it (1 Salt), or lace it into the Hide Frame and scrape it. It dries into Goat Rawhide, and the Tanning Vat tans that into Goat Leather with the same bark and water as a deer's.\n\nEvery kid born now stays with the herd, even past the shed's 8. A crowded shed eats more hay. Sell or butcher goats to bring the herd down."),
+        new Entry(VetCare, "Animal Health and the Vet", "Open the Vet app on your phone to see every goat's and bird's health, and when each one's care is next due.\n\nGoats need a CDT vaccination once a year (a kid needs its first), deworming every 3 months and their hooves trimmed every 2 months, and the Vet gives them a yearly checkup. Skip it and a goat is far likelier to fall sick, and a wormy doe gives less milk. Chickens need a flock checkup once a year.\n\nA sick or hurt animal gets weaker every hour until it is treated, and dies in a few days if it isn't. A coyote, fox or hawk sometimes hurts an animal instead of taking it, and a loose goat can come home hurt.\n\nThe Vet: book a routine visit for a goat shed (tomorrow at 9 a.m., $40 and $10 a goat) and it does everything due within the month; a flock checkup is $40 and $2 a bird. When an animal is sick or hurt, Call the Vet: it comes within the hour and treats every one, $120 and $25 each.\n\nOr do it yourself. The Trading Post sells Wound Kits, Livestock Medicine, CDT Vaccine and Dewormer. Send the goat to the Milk Stand from the shed screen and hold click on her with bare hands: an injury or sickness is treated first, then whatever is due. Treat a sick or hurt bird from the coop screen. Only the Vet does a checkup."),
     };
 
     public static bool TryGet(string id, out Entry entry)
@@ -146,7 +150,7 @@ public static class KnowHowRules
     // --- Triggers ---
 
     // Things that happen in the world, besides an item entering the pack.
-    public enum Happening { PotHung, HopperSitePlaced, PitSitePlaced, BloomerySitePlaced, SmithySitePlaced, Punched, SmokehouseSitePlaced, RootCellarSitePlaced, SawPitSitePlaced, HideFramePlaced, TanningVatPlaced, SawmillSitePlaced, GardenBedPlaced, RaisedBedPlaced, FencePlaced, ColdFramePlaced, HoopSitePlaced, GlassSitePlaced, HeatPlaced, WateringPlaced, VentOpenerPlaced, DeliveryPadPlaced, BarnPlaced, DrilledWellPlaced, PowerShedPlaced, PoweredPlaced, CordlessPlaced, ElectricianHired, HearthUpgraded, ChickensKept, ChicksHatched, FlockGuarded, BirdProcessed, GoatsKept, GoatsMilked, DairyMade, GoatsGuarded }
+    public enum Happening { PotHung, HopperSitePlaced, PitSitePlaced, BloomerySitePlaced, SmithySitePlaced, Punched, SmokehouseSitePlaced, RootCellarSitePlaced, SawPitSitePlaced, HideFramePlaced, TanningVatPlaced, SawmillSitePlaced, GardenBedPlaced, RaisedBedPlaced, FencePlaced, ColdFramePlaced, HoopSitePlaced, GlassSitePlaced, HeatPlaced, WateringPlaced, VentOpenerPlaced, DeliveryPadPlaced, BarnPlaced, DrilledWellPlaced, PowerShedPlaced, PoweredPlaced, CordlessPlaced, ElectricianHired, HearthUpgraded, ChickensKept, ChicksHatched, FlockGuarded, BirdProcessed, GoatsKept, GoatsMilked, DairyMade, GoatsGuarded, GoatButchered, AnimalAiling }
 
     // Entries a first-held item unlocks (none for most items). Ash opens both "Ash" and "From Ash to Potash".
     public static string[] ForItem(string itemId)
@@ -238,6 +242,17 @@ public static class KnowHowRules
             case DairyRules.ButterId:
             case DairyRules.ChurnId: return new[] { Dairy }; // slice L2c
             case GoatRules.TrimmersId: return new[] { Herd }; // slice L2d
+            case GoatButcherRules.GambrelId:
+            case GoatButcherRules.MeatId:
+            case GoatButcherRules.CookedId:
+            case HideRules.GoatHideId:
+            case HideRules.SaltedGoatHideId:
+            case HideFrameRules.GoatRawhideId:
+            case TanningVatRules.GoatLeatherId: return new[] { Butchering }; // slice L2e
+            case VetRules.VaccineId:
+            case VetRules.DewormerId:
+            case VetRules.WoundKitId:
+            case VetRules.MedicineId: return new[] { VetCare }; // slice L2f
             default:
                 // The first crop harvested (anything the garden grows, but not the bought seed potatoes) opens seed saving.
                 if (itemId != GardenRules.PotatoesId && Array.IndexOf(GardenRules.ProduceIds, itemId) >= 0)
@@ -287,6 +302,8 @@ public static class KnowHowRules
             case Happening.GoatsMilked: return new[] { Milking }; // slice L2b
             case Happening.DairyMade: return new[] { Dairy }; // slice L2c
             case Happening.GoatsGuarded: return new[] { Herd }; // slice L2d
+            case Happening.GoatButchered: return new[] { Butchering }; // slice L2e
+            case Happening.AnimalAiling: return new[] { VetCare }; // slice L2f
             default: return Array.Empty<string>();
         }
     }
@@ -459,6 +476,19 @@ public static class KnowHowRules
             case DairyRules.ButtermilkId: return "Drink it: good for thirst and a little filling.";
             case DairyRules.ChurnId: return "Fit it on a Countertop with R, then churn Goat Cream (bare hands).";
             case GoatRules.TrimmersId: return "Carry them: hold click on a goat on the Milk Stand to trim its hooves.";
+            // Butchering a goat (L2e).
+            case GoatButcherRules.GambrelId: return "Fit it at a Processing Station with R to hang and dress a goat.";
+            case GoatButcherRules.MeatId: return "Cook it at a fire, or salt, dry or smoke it. Spoils fast.";
+            case GoatButcherRules.CookedId: return "A hearty meal. Eat it within a few days.";
+            case HideRules.GoatHideId: return "Spoils in about 6 days. Salt it, or scrape it on the Hide Frame.";
+            case HideRules.SaltedGoatHideId: return "Keeps about a year. Scrape it on the Hide Frame when you're ready.";
+            case HideFrameRules.GoatRawhideId: return "Tan it in the Tanning Vat with Tanbark and water: Goat Leather.";
+            case TanningVatRules.GoatLeatherId: return "Soft, strong leather. Sells at the Trading Post.";
+            // Animal health (L2f).
+            case VetRules.VaccineId: return "One yearly CDT shot: hold click on a goat on the Milk Stand.";
+            case VetRules.DewormerId: return "Deworms one goat for 3 months: hold click on her on the Milk Stand.";
+            case VetRules.WoundKitId: return "Treats a hurt goat on the Milk Stand, or a bird from the coop screen.";
+            case VetRules.MedicineId: return "Treats a sick goat on the Milk Stand, or a bird from the coop screen.";
             case PoweredRules.SinkId: return "Builds an Outdoor Sink on open ground. Pipe it from a pumped well.";
             // The garden and the greenhouses (2026-11-27).
             case GardenRules.HoeId: return "E plants a dug bed (R picks the seed); R saves a growing square for seed.";

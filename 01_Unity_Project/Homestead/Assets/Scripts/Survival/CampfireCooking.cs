@@ -59,7 +59,8 @@ public class CampfireCooking : MonoBehaviour
         if (Cooking.IsBoilable(item.Id)) return boilSeconds;
         switch (item.Id)
         {
-            case "venison": return venisonSeconds;
+            case "venison":
+            case "goat_meat": return venisonSeconds;
             case "turkey_meat":
             case "waterfowl_meat": return birdSeconds;
             case "small_game_meat":

@@ -14,24 +14,29 @@ public static class HideRules
     public const string SmallFursId = "small_furs";
     public const string SaltedDeerHideId = "salted_deer_hide";
     public const string SaltedFursId = "salted_furs";
+    public const string GoatHideId = "goat_hide";               // slice L2e: from a goat butchered at the gambrel
+    public const string SaltedGoatHideId = "salted_goat_hide";
     public const string SaltId = SaltRules.SaltId;
 
     // Shelf lives in days at a mild 10 to 20 C (the item assets carry them; kept here so tests can check the assets).
     public const float DeerHideShelfDays = 7f;
     public const float SmallFursShelfDays = 5f;
+    public const float GoatHideShelfDays = 6f;
     public const float SaltedShelfDays = 360f;
 
     // Salt each raw hide takes.
     public const int DeerHideSalt = 2;
     public const int SmallFursSalt = 1;
+    public const int GoatHideSalt = 1;
 
     // Trading Post prices (cents): salted hides sell for what the raw ones do.
     public const long SaltedDeerHideCents = 800;
     public const long SaltedFursCents = 300;
+    public const long GoatHideCents = 500;      // a Goat Hide, raw or salted
 
-    public static readonly string[] RawIds = { DeerHideId, SmallFursId };
+    public static readonly string[] RawIds = { DeerHideId, SmallFursId, GoatHideId };
 
-    public static bool IsRawHide(string itemId) => itemId == DeerHideId || itemId == SmallFursId;
+    public static bool IsRawHide(string itemId) => itemId == DeerHideId || itemId == SmallFursId || itemId == GoatHideId;
 
     // What a raw hide salts into, and the Salt it takes. False for anything else.
     public static bool TryFind(string itemId, out string saltedId, out int salt)
@@ -40,6 +45,7 @@ public static class HideRules
         {
             case DeerHideId: saltedId = SaltedDeerHideId; salt = DeerHideSalt; return true;
             case SmallFursId: saltedId = SaltedFursId; salt = SmallFursSalt; return true;
+            case GoatHideId: saltedId = SaltedGoatHideId; salt = GoatHideSalt; return true;
             default: saltedId = null; salt = 0; return false;
         }
     }

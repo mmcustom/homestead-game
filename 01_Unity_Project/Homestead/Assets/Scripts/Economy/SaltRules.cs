@@ -32,6 +32,7 @@ public static class SaltRules
         switch (itemId)
         {
             case "venison":
+            case "goat_meat":
             case "turkey_meat":
             case "small_game_meat":
             case "waterfowl_meat":

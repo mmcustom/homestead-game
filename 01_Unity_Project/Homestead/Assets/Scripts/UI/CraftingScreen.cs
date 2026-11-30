@@ -1103,7 +1103,7 @@ public class CraftingScreen : GameScreen
             case PileKind.ChickenCoopSite: return ChickenRules.SiteHelp(false);   // slice L1a
             case PileKind.ChickenCoopKitSite: return ChickenRules.SiteHelp(true);
             case PileKind.ChickenCoop: return ChickenRules.CoopHelp;
-            case PileKind.ProcessingStation: return ProcessingRules.Help; // slice L1d
+            case PileKind.ProcessingStation: return ProcessingRules.Help + GoatButcherRules.Help; // slice L1d, the Gambrel L2e
             case PileKind.GoatShedSite: return GoatRules.SiteHelp();      // slice L2a
             case PileKind.GoatShed: return GoatRules.ShedHelp;
             case PileKind.MilkStand: return GoatRules.StandHelp;          // slice L2b

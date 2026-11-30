@@ -132,7 +132,7 @@ public static class GoatRules
     //     she dries up; the kids share her milk until they are weaned) ---
     //   Each morning from September to January, a grown, healthy, fed doe that is neither carrying nor lately kidded has about a 1 in 30 chance to be bred, if a
     //   grown, healthy buck shares her shed (a heat every 21 days, and most take). 150 days later she kids: 1 kid a quarter of the time, twins half, triplets a
-    //   quarter, half bucklings. Kids with no room in the shed are sold to a neighbour at once.
+    //   quarter, half bucklings. Since L2e every kid is kept, even past the shed's 8 (GoatButcherRules).
     //   Kidding brings her into milk for about 10 months: 2 L a day at first, 3 L at her peak about 40 days in, falling to 1 L by the end. The milk gathers in her
     //   udder hour by hour; each kid still on her (its first 60 days) drinks 0.75 L a day of it. Her udder holds about 0.75 of a day's milk, so she needs milking
     //   morning and evening: milked once a day she gives about three quarters as much, and left unmilked for about five days she dries off. A hungry or sick doe makes no milk.
@@ -143,7 +143,7 @@ public static class GoatRules
     public const float BreedChancePerDay = 1f / 30f;
     public const float GestationDays = 150f;
     public const float NoBreedAfterKiddingDays = 60f;
-    public const long KidCents = 7500;                 // what a neighbour pays for a kid with no room
+    public const long KidCents = 7500;                 // what a neighbour paid for a kid with no room (until L2e, when every kid is kept)
 
     // The months goats come into season (MonthOfYear: 0 March .. 11 February): September to January.
     public static bool BreedingMonth(int monthOfYear) => monthOfYear >= 6 && monthOfYear <= 10;
@@ -221,7 +221,7 @@ public static class GoatRules
     public const string NoStand = "Build a Milk Stand first (Build tab, Farming and Livestock).";
     public const string StandBusy = "The Milk Stand has a doe on it already.";
     public const string NotInMilk = "She isn't in milk: a doe gives milk after she kids.";
-    public const string StandHelp = "a raised platform with a head stanchion and a feed box, where a doe stands to be milked. Built in one go with the Hammer: 3 Lumber and a Box of Nails. Send a doe in milk to it from the goat shed screen, then hold click on her with the Bucket in hand: every litre is a Goat Milk. E sends her back to the herd.";
+    public const string StandHelp = "a raised platform with a head stanchion and a feed box, where a doe stands to be milked. Built in one go with the Hammer: 3 Lumber and a Box of Nails. Send a doe in milk to it from the goat shed screen, then hold click on her with the Bucket in hand: every litre is a Goat Milk. E sends her back to the herd. A goat needing care goes here too: hold click on it with bare hands, with a Wound Kit, Livestock Medicine, CDT Vaccine, Dewormer or Hoof Trimmers in your pack.";
     public static string Bred(string doe) => $"Your {doe.ToLowerInvariant()} has been bred. Kids are due in about {(int)GestationDays} days.";
     public static string Kidded(int kids, int sold) =>
         (kids == 1 ? "A doe has kidded: 1 kid" : $"A doe has kidded: {kids} kids") + (sold > 0 ? $". No room in the shed: {sold} sold to a neighbour for {Money.Format(sold * KidCents)}." : "! She's in milk now.");

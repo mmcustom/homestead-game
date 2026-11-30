@@ -143,6 +143,7 @@ public static class PhoneRules
         ("bills", "Bills & Plan", false),
         ("market", "Market", true),
         ("power", "Power", true),
+        ("vet", "Vet", true),  // slice L2f: the Vet's records, routine visits and emergency call-outs
         ("brandys_bakery", "Brandy's Bakery", true),
         ("sweet_swap", "Sweet Swap", true),
         ("fast_food_frenzy", "Fast Food Frenzy", true),

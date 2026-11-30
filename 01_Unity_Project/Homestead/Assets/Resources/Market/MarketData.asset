@@ -503,6 +503,20 @@ MonoBehaviour:
     kind: 1
     seasonalBuy: 0
     sellCents: 0
+  - itemId: goat_meat
+    group: 6
+    pool: goat_meat
+    baseCents: 300
+    kind: 1
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: cooked_goat
+    group: 6
+    pool: goat_meat
+    baseCents: 400
+    kind: 1
+    seasonalBuy: 0
+    sellCents: 0
   - itemId: firewood
     group: 0
     pool: firewood
@@ -881,6 +895,34 @@ MonoBehaviour:
     kind: 0
     seasonalBuy: 0
     sellCents: 3000
+  - itemId: goat_hide
+    group: 3
+    pool: goat_hide
+    baseCents: 500
+    kind: 1
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: salted_goat_hide
+    group: 3
+    pool: salted_goat_hide
+    baseCents: 500
+    kind: 1
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: goat_rawhide
+    group: 3
+    pool: goat_rawhide
+    baseCents: 800
+    kind: 1
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: goat_leather
+    group: 3
+    pool: goat_leather
+    baseCents: 2000
+    kind: 1
+    seasonalBuy: 0
+    sellCents: 0
   - itemId: hoe
     group: 7
     pool: hoe
@@ -1354,6 +1396,41 @@ MonoBehaviour:
     group: 7
     pool: hoof_trimmers
     baseCents: 1800
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: gambrel
+    group: 7
+    pool: gambrel
+    baseCents: 2500
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: cdt_vaccine
+    group: 7
+    pool: cdt_vaccine
+    baseCents: 600
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: dewormer
+    group: 7
+    pool: dewormer
+    baseCents: 500
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: wound_kit
+    group: 7
+    pool: wound_kit
+    baseCents: 800
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: livestock_medicine
+    group: 7
+    pool: livestock_medicine
+    baseCents: 1000
     kind: 0
     seasonalBuy: 0
     sellCents: 0
