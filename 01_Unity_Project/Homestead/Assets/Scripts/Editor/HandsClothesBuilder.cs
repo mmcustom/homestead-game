@@ -62,7 +62,7 @@ public static class HandsClothesBuilder
         smr.bones = arm.bones;
         smr.rootBone = arm.rootBone;
         smr.sharedMaterial = material;
-        smr.updateWhenOffscreen = true;
+        smr.updateWhenOffscreen = false; // keep ArtSwap.SetViewLayer's huge bounds (see HandsArmsBuilder)
         smr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         go.SetActive(name == Flannel); // the everyday shirt by default; PlayerHands decides in play
     }
