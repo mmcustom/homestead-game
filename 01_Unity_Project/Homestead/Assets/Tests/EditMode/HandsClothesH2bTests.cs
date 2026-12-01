@@ -42,6 +42,13 @@ public class HandsClothesH2bTests
                 }
             }
         }
+        // Playtest: the Viewmodel pass culls with the main camera, whose near plane is beyond the hands; the arms and the phone keep the huge bounds
+        // ArtSwap.SetViewLayer gives them (a skinned mesh updating its own bounds lost the rifle's right hand now and then; the phone was never drawn).
+        foreach (string id in new[] { "hands_player", "hands_player_grip", "hands_player_female", "hands_player_female_grip" })
+            foreach (SkinnedMeshRenderer r in Resources.Load<GameObject>("Art/" + id).GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                Assert.That(r.updateWhenOffscreen, Is.False, id + "/" + r.name);
+        StringAssert.Contains("ArtSwap.SetViewLayer(phone, PlayerHands.Instance.Layer);", Source("Scripts/UI/PhoneView.cs"));
+
         string hands = Source("Scripts/Player/PlayerHands.cs");
         StringAssert.Contains("UpdateClothes(InventoryManager.Instance.IsWorn(ClothingRules.CoatId), InventoryManager.Instance.IsWorn(ClothingRules.MittensId))", hands);
         StringAssert.Contains("if (!HandsClothes.IsGarment(r.name))", hands);

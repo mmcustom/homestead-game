@@ -172,7 +172,9 @@ public class PhoneView : MonoBehaviour
         }
         foreach (Collider c in phone.GetComponentsInChildren<Collider>())
             Destroy(c);
-        SetLayer(phone.transform, PlayerHands.Instance.Layer);
+        // Playtest (Mike, 2026-11-30): the Viewmodel pass culls with the main camera's frustum, whose near plane (0.3 m) is beyond the phone, so with its own
+        // small bounds the phone was never drawn. SetViewLayer gives it the hands' huge bounds (and the layer, and no shadows).
+        ArtSwap.SetViewLayer(phone, PlayerHands.Instance.Layer);
         phone.transform.localScale = Vector3.one * HandPoseRules.PhoneScale;
         MeshFilter mf = screenQuad.GetComponent<MeshFilter>();
         screenMesh = mf != null ? mf.sharedMesh : null;

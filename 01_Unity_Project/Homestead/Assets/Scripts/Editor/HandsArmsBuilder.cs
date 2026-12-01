@@ -99,7 +99,7 @@ public static class HandsArmsBuilder
         var smr = arm.GetComponentInChildren<SkinnedMeshRenderer>(true);
         smr.sharedMesh = mesh;
         smr.sharedMaterial = skin;
-        smr.updateWhenOffscreen = true;
+        smr.updateWhenOffscreen = false; // playtest: keep the huge bounds ArtSwap.SetViewLayer gives viewmodel renderers (live bounds got the hand culled by the main camera's near plane)
         HandsClothesBuilder.Add(smr, sex); // new hands H2b: the sleeves and mittens on the same bones
 
         // Aligned at the scene's origin first, then parented without moving, so the same local pose works under the mirrored left hand.
