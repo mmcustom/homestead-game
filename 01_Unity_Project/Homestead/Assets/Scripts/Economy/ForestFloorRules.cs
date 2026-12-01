@@ -25,7 +25,9 @@ public static class ForestFloorRules
 
     // --- The ground cover's kinds (the order of the detail layers) ---
 
-    public enum Cover { Fern, Grass, Ivy, Lily, Plant }
+    // Heather and DryGrass added with the ground-cover mix (Mike, 2026-11-30). DryGrass is not placed on its own: it is the Fall and Winter look of the
+    // Grass cells (ForestFloor swaps them over, GrassIsDry).
+    public enum Cover { Fern, Grass, Ivy, Lily, Plant, Heather, DryGrass }
 
     // How many of a cover kind grow in one cell (0 for none), from how wooded it is and that kind's noise there (0 to 1).
     public static int CoverCount(Cover cover, float wooded, float noise)
@@ -33,9 +35,11 @@ public static class ForestFloorRules
         switch (cover)
         {
             case Cover.Fern: return wooded < 0.3f || noise < 0.42f ? 0 : noise > 0.68f ? 3 : noise > 0.55f ? 2 : 1;
-            case Cover.Grass: return wooded < 0.1f || wooded > 0.85f || noise < 0.5f ? 0 : noise > 0.72f ? 3 : noise > 0.6f ? 2 : 1;
+            case Cover.Grass: return wooded < 0.05f || wooded > 0.9f || noise < 0.4f ? 0 : noise > 0.7f ? 3 : noise > 0.55f ? 2 : 1;
             case Cover.Ivy: return wooded < 0.5f || noise < 0.74f ? 0 : 1;
             case Cover.Lily: return wooded < 0.4f || noise < 0.8f ? 0 : 1;
+            case Cover.Heather: return wooded < 0.1f || wooded > 0.6f || noise < 0.76f ? 0 : noise > 0.86f ? 2 : 1;   // patches at the edges and in clearings
+            case Cover.DryGrass: return CoverCount(Cover.Grass, wooded, noise);
             default: return wooded < 0.2f || noise < 0.76f ? 0 : 1;
         }
     }
@@ -57,6 +61,9 @@ public static class ForestFloorRules
         }
         return d * (1f - Clamp01(snow / 0.6f));                                       // buried by snow
     }
+
+    // The grass at the woods' edge turns straw-coloured from a third of the way into Fall, stays dry through Winter, and is green again in Spring.
+    public static bool GrassIsDry(int season, float progress) => (season == 2 && progress >= 0.3f) || season == 3;
 
     static float Clamp01(float v) => v < 0f ? 0f : v > 1f ? 1f : v;
 
