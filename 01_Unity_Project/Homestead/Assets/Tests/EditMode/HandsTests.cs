@@ -741,7 +741,7 @@ public class HandsTests
         foreach (GameObject prefab in new[] { idle, grip })
         {
             Assert.That(prefab, Is.Not.Null);
-            SkinnedMeshRenderer[] arms = prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            SkinnedMeshRenderer[] arms = prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true).Where(r => !HandsClothes.IsGarment(r.name)).ToArray(); // not the sleeves and mittens (H2b)
             Assert.That(arms.Length, Is.EqualTo(2), prefab.name + ": a right arm and a mirrored left");
             Assert.That(arms[0].bones.Any(b => b.name == "index_dist"), Is.True, "with finger bones");
             Assert.That(arms[0].sharedMesh != null && UnityEditor.AssetDatabase.GetAssetPath(arms[0].sharedMesh).StartsWith("Assets/Resources/Art/"), Is.True, "the mesh is a copy in Resources/Art, not the pack's");

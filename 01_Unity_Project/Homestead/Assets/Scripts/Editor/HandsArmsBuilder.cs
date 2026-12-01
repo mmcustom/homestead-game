@@ -22,7 +22,7 @@ public static class HandsArmsBuilder
     public static readonly Vector3 PalmR = new Vector3(-0.025f, 0.005f, 0.075f);
 
     [MenuItem("Homestead/Art/Build Hands From Arms Pack")]
-    public static void BuildMenu() => Debug.Log(Build("male", 1));
+    public static void BuildMenu() => Debug.Log(Build("male", 1) + "\n" + Build("female", 1));
 
     public static string Build(string sex, int tone)
     {
@@ -32,18 +32,27 @@ public static class HandsArmsBuilder
             return "[HandsArmsBuilder] Needs the VR Hands and FP Arms Pack (" + fbx + ").";
 
         string id = "hands_arm_" + sex;
-        Material skin = BuildMaterial(sex, tone, id);
+        HandsClothesBuilder.BeginBuild();
+        // New hands H2a: all three skin tones' materials (PlayerHands puts the chosen one on); the prefab carries the given tone.
+        Material skin = null;
+        for (int t = 1; t <= HandsLookRules.Tones; t++)
+        {
+            Material m = BuildMaterial(sex, t, id);
+            if (t == tone)
+                skin = m;
+        }
         Mesh mesh = CopyMesh(source, id);
 
-        string idle = BuildPrefab(source, mesh, skin, IdleClip, ArtSwap.HandsId);
-        string grip = BuildPrefab(source, mesh, skin, GripClip, ArtSwap.HandsGripId);
+        ArmsKind kind = sex == "female" ? ArmsKind.Female : ArmsKind.Male;
+        string idle = BuildPrefab(source, mesh, skin, IdleClip, HandsLookRules.IdlePrefab(kind), sex);
+        string grip = BuildPrefab(source, mesh, skin, GripClip, HandsLookRules.GripPrefab(kind), sex);
         AssetDatabase.SaveAssets();
         return "[HandsArmsBuilder] " + idle + "; " + grip;
     }
 
     // --- The prefabs ---
 
-    static string BuildPrefab(GameObject source, Mesh mesh, Material skin, string clipName, string prefabId)
+    static string BuildPrefab(GameObject source, Mesh mesh, Material skin, string clipName, string prefabId, string sex)
     {
         Scene scene = EditorSceneManager.NewPreviewScene();
         try
@@ -53,10 +62,10 @@ public static class HandsArmsBuilder
             Transform handR = Child(root.transform, ArtSwap.HandRName);
             Transform handL = Child(root.transform, ArtSwap.HandLName);
 
-            AddArm(source, mesh, skin, clipName, handR, "Arm_R", false);
+            AddArm(source, mesh, skin, clipName, handR, "Arm_R", false, sex);
             Transform mirror = Child(handL, "Mirror_L");
             mirror.localScale = new Vector3(-1f, 1f, 1f);
-            AddArm(source, mesh, skin, clipName, mirror, "Arm_L", true);
+            AddArm(source, mesh, skin, clipName, mirror, "Arm_L", true, sex);
 
             Child(handR, ArtSwap.AnchorHandR).localPosition = PalmR;
             Child(handL, ArtSwap.AnchorHandL).localPosition = new Vector3(-PalmR.x, PalmR.y, PalmR.z);
@@ -74,7 +83,7 @@ public static class HandsArmsBuilder
     static void SceneManager_Move(GameObject go, Scene scene) => UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go, scene);
 
     // One arm under parent: posed by the clip, then turned and moved so its wrist is at the parent's origin with the fingers along +z and the thumb up.
-    static void AddArm(GameObject source, Mesh mesh, Material skin, string clipName, Transform parent, string name, bool left)
+    static void AddArm(GameObject source, Mesh mesh, Material skin, string clipName, Transform parent, string name, bool left, string sex)
     {
         var arm = (GameObject)PrefabUtility.InstantiatePrefab(source);
         PrefabUtility.UnpackPrefabInstance(arm, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
@@ -91,6 +100,7 @@ public static class HandsArmsBuilder
         smr.sharedMesh = mesh;
         smr.sharedMaterial = skin;
         smr.updateWhenOffscreen = true;
+        HandsClothesBuilder.Add(smr, sex); // new hands H2b: the sleeves and mittens on the same bones
 
         // Aligned at the scene's origin first, then parented without moving, so the same local pose works under the mirrored left hand.
         Transform wrist = Find(arm.transform, "hand_joint");

@@ -318,14 +318,95 @@ public class PlayerHands : MonoBehaviour
         rig.transform.SetParent(cameraTransform, false);
         rig.transform.localScale = Vector3.one * viewScale; // a prefab is authored at normal size; this brings it in to the eye (see viewScale)
 
-        Transform prefab = ArtSwap.TryAttachHands(rig.transform, layer);
+        AttachArt();
+        Apply(null, 1f, 0f, 0f, HandMotion.Idle);
+    }
+
+    // The arms for the player's look (new hands H2a: HandsLookManager): the female prefabs when chosen and present, the male hands_player otherwise, and the
+    // skin tone's material on every arm. The primitive hands when there is no prefab at all.
+    HandsLook shownLook;
+
+    void AttachArt()
+    {
+        shownLook = HandsLookManager.Look;
+        Transform prefab = null, grip = null;
+        if (shownLook.arms != ArmsKind.Male)
+        {
+            prefab = ArtSwap.TryAttachHandsById(rig.transform, layer, HandsLookRules.IdlePrefab(shownLook.arms));
+            grip = prefab != null ? ArtSwap.TryAttachHandsById(rig.transform, layer, HandsLookRules.GripPrefab(shownLook.arms)) : null;
+        }
+        if (prefab == null)
+        {
+            prefab = ArtSwap.TryAttachHands(rig.transform, layer);
+            // Hands v3: a second pose with the fingers wrapped round a handle, shown whenever a tool is in hand. Only next to a real hands_player prefab; the primitives have one pose.
+            grip = prefab != null ? ArtSwap.TryAttachHandsGrip(rig.transform, layer) : null;
+        }
         art = artIdle = prefab != null ? prefab : BuildPrimitiveHands(rig.transform);
-        // Hands v3: a second pose with the fingers wrapped round a handle, shown whenever a tool is in hand. Only next to a real hands_player prefab; the primitives have one pose.
-        artGrip = prefab != null ? ArtSwap.TryAttachHandsGrip(rig.transform, layer) : null;
+        artGrip = grip;
         if (artGrip != null)
             artGrip.gameObject.SetActive(false);
+        ApplySkin(artIdle);
+        ApplySkin(artGrip);
+        garments.Clear();
+        foreach (Transform arms in new[] { artIdle, artGrip })
+            if (arms != null)
+                foreach (Transform t in arms.GetComponentsInChildren<Transform>(true))
+                    if (HandsClothes.IsGarment(t.name))
+                        garments.Add(t.gameObject);
+        wornShown = -1;
+        armBones.Clear();
+        fingerSets.Clear();
         BindHands();
-        Apply(null, 1f, 0f, 0f, HandMotion.Idle);
+    }
+
+    // New hands H2b: the sleeves and mittens on the arms (HandsClothes), shown for what is worn. Checked every frame, applied only on a change.
+    readonly List<GameObject> garments = new List<GameObject>();
+    int wornShown = -1;
+
+    public void UpdateClothes(bool coatWorn, bool mittensWorn)
+    {
+        int worn = (coatWorn ? 1 : 0) | (mittensWorn ? 2 : 0);
+        if (worn == wornShown)
+            return;
+        wornShown = worn;
+        foreach (GameObject g in garments)
+            if (g != null)
+                g.SetActive(HandsClothes.Shown(g.name, coatWorn, mittensWorn));
+    }
+
+    void ApplySkin(Transform arms)
+    {
+        if (arms == null)
+            return;
+        Material skin = Resources.Load<Material>("Art/" + HandsLookRules.SkinMaterial(shownLook));
+        if (skin == null)
+            return;
+        foreach (SkinnedMeshRenderer r in arms.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            if (!HandsClothes.IsGarment(r.name)) // the sleeves and mittens (H2b) keep their own
+                r.sharedMaterial = skin;
+    }
+
+    // The look was changed (the pause menu's Arms panel, or a save loaded): the arms are swapped at once and the tool in hand is put back in the new ones.
+    public void RefreshLook()
+    {
+        if (rig == null)
+            return;
+        HandsLook wanted = HandsLookManager.Look;
+        if (wanted.arms == shownLook.arms && wanted.tone == shownLook.tone)
+            return;
+        ShowHeld(null);
+        foreach (Transform old in new[] { artIdle, artGrip })
+        {
+            if (old == null)
+                continue;
+            old.name += " (old)";   // so the new prefab of the same name is attached, not found
+            old.gameObject.SetActive(false);
+            if (Application.isPlaying)
+                Destroy(old.gameObject);
+            else
+                DestroyImmediate(old.gameObject);
+        }
+        AttachArt();
     }
 
     void BindHands()
@@ -668,6 +749,10 @@ public class PlayerHands : MonoBehaviour
                 return;
         }
 
+        RefreshLook(); // new hands H2a: a changed look swaps the arms (a cheap compare when nothing changed)
+        if (InventoryManager.Instance != null) // new hands H2b: the sleeves and mittens follow what is worn
+            UpdateClothes(InventoryManager.Instance.IsWorn(ClothingRules.CoatId), InventoryManager.Instance.IsWorn(ClothingRules.MittensId));
+
         if (inventory == null && InventoryManager.Instance != null)
         {
             inventory = InventoryManager.Instance;
@@ -980,7 +1065,11 @@ public class PlayerHands : MonoBehaviour
         handR.gameObject.SetActive(!emptyHands || upR > 0f);
         handL.gameObject.SetActive(leftShown && (!emptyHands || upL > 0f));
         if (leftShown && heldTwoHanded && gripL != null && heldRoot != null)
+        {
+            if (HeldTools.LeftCradle(shownTool, out HandPose cradle))
+                handL.localRotation = Quaternion.Euler(cradle.Pitch, cradle.Yaw, cradle.Roll);
             PlaceLeftOnGrip(); // on a two-handed tool the left hand follows the tool's left grip
+        }
     }
 
     // A bow in hand (M0c-2 fix): the LEFT hand holds the bow and it does not move with the draw or the release. The RIGHT hand goes to the nock on the string, pulls back toward the face as the draw

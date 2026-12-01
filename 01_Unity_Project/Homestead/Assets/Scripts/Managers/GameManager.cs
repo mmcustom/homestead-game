@@ -170,6 +170,8 @@ public class GameManager : MonoBehaviour, ISaveable
             GroundWoodManager.Instance.ResetGroundWood();
         if (WildMushroomManager.Instance != null)
             WildMushroomManager.Instance.ResetMushrooms(); // Forest F3
+        if (HandsLookManager.Instance != null)
+            HandsLookManager.Instance.ResetForNewGame(); // new hands H2a: the arms chosen on the New Game screen (a load then restores its own)
         if (TapManager.Instance != null)
             TapManager.Instance.ResetTaps();
         if (PortableLight.Instance != null)

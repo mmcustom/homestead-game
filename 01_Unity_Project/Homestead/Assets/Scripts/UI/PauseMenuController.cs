@@ -14,6 +14,9 @@ public class PauseMenuController : MonoBehaviour
     [SerializeField] Button quitButton;
     Button slotsButton; // "Save / Load..." — built in code beside Save to Slot N, which writes the active slot (shown only when there is one)
     float columnHeight, columnStep;
+    Button armsButton;          // new hands H2a: "Arms..." opens the arms panel (HandsLookPicker), built in code like Save / Load
+    GameObject armsPanel;
+    HandsLookPicker armsPicker;
 
     [Tooltip("Current in-game date, time and weather.")]
     [SerializeField] Text dateLabel;
@@ -28,6 +31,7 @@ public class PauseMenuController : MonoBehaviour
     void Awake()
     {
         BuildSlotsButton();
+        BuildArmsButton();
         resumeButton.onClick.AddListener(() => GameManager.Instance?.ResumeGame());
         saveButton.onClick.AddListener(OnSave);
         mainMenuButton.onClick.AddListener(() => GameManager.Instance?.ReturnToMainMenu());
@@ -89,6 +93,8 @@ public class PauseMenuController : MonoBehaviour
     void Show(bool visible)
     {
         menuRoot.SetActive(visible);
+        if (armsPanel != null)
+            armsPanel.SetActive(false);
         if (!visible)
             return;
 
@@ -138,6 +144,66 @@ public class PauseMenuController : MonoBehaviour
         var layout = column.GetComponent<VerticalLayoutGroup>();
         columnStep = ((RectTransform)slotsButton.transform).sizeDelta.y + (layout != null ? layout.spacing : 0f);
         columnHeight = column.sizeDelta.y; // the prefab's, with Save to Slot N but not this button
+    }
+
+    // New hands H2a: "Arms..." under Save / Load, cloned the same way, and the panel it opens: the arms row and Done. A pick changes the arms at once
+    // (HandsLookManager.Set; PlayerHands swaps them) and is saved with the game.
+    void BuildArmsButton()
+    {
+        armsButton = Instantiate(saveButton, saveButton.transform.parent);
+        armsButton.name = "Arms";
+        armsButton.onClick.RemoveAllListeners();
+        armsButton.GetComponentInChildren<Text>().text = "Arms...";
+        armsButton.transform.SetSiblingIndex(slotsButton.transform.GetSiblingIndex() + 1);
+        columnHeight += columnStep; // room for it in the column, as for Save / Load
+        var column = (RectTransform)saveButton.transform.parent;
+        column.sizeDelta = new Vector2(column.sizeDelta.x, column.sizeDelta.y + columnStep);
+        armsButton.onClick.AddListener(() => { PlaySound(SoundCue.UiClick); OpenArmsPanel(); });
+    }
+
+    void OpenArmsPanel()
+    {
+        if (armsPanel == null)
+        {
+            var root = (RectTransform)menuRoot.transform;
+            Image shade = UiKit.Image(root, "Arms Panel", new Color(0f, 0f, 0f, 0.6f));
+            shade.rectTransform.Fill();
+            shade.raycastTarget = true;
+            armsPanel = shade.gameObject;
+            Color solid = UiKit.PanelColor;
+            solid.a = 1f;
+            Image panel = UiKit.Image(shade.rectTransform, "Panel", solid);
+            RectTransform p = panel.rectTransform;
+            p.anchorMin = p.anchorMax = new Vector2(0.5f, 0.5f);
+            p.sizeDelta = new Vector2(884f, 250f);
+            Text title = UiKit.Heading(p, "Title", "Your arms", 30, TextAnchor.MiddleLeft);
+            PlaceTopLeft(title.rectTransform, 32f, 20f, 600f, 46f);
+            armsPicker = HandsLookPicker.Build(p, 32f, 86f, HandsLookManager.Look, look =>
+            {
+                if (HandsLookManager.Instance != null)
+                    HandsLookManager.Instance.Set(look);
+            });
+            Button done = UiKit.Button(p, "Done", "Done", 24, () => { PlaySound(SoundCue.UiBack); CloseArmsPanel(); });
+            PlaceTopLeft((RectTransform)done.transform, 652f, 172f, 200f, 56f);
+        }
+        armsPicker.Show(HandsLookManager.Look);
+        armsPanel.transform.SetAsLastSibling();
+        armsPanel.SetActive(true);
+    }
+
+    void CloseArmsPanel()
+    {
+        if (armsPanel != null)
+            armsPanel.SetActive(false);
+        if (EventSystem.current != null)
+            EventSystem.current.SetSelectedGameObject(armsButton.gameObject);
+    }
+
+    static void PlaceTopLeft(RectTransform rt, float x, float y, float width, float height)
+    {
+        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
+        rt.sizeDelta = new Vector2(width, height);
+        rt.anchoredPosition = new Vector2(x, -y);
     }
 
     // Save_System.md: manual save, player-initiated at any time. Writes the active slot; with none (a new game not yet

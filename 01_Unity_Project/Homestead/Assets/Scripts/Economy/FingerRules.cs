@@ -14,7 +14,7 @@ public static class FingerRules
         switch (toolId)
         {
             case "flint_and_steel": return new[] { 0.6f, 0.8f, 1f, 1f, 1f };       // the steel in the fist, the flint pinched on top between thumb and first finger
-            case "bolt_action_rifle": return new[] { 1f, 0.35f, 1f, 1f, 1f };      // the first finger out along the trigger
+            case "bolt_action_rifle": return new[] { 1f, 0.6f, 1f, 1f, 1f };       // the first finger crooked round the trigger (playtest 2: further in than 0.35)
             default: return null;
         }
     }

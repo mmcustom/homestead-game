@@ -1488,3 +1488,15 @@ Made by Art/Blender_Work/hearth.py; Unity +Z is Blender -Y; the origin is the fi
 ## The horizon (slice F4, 2026-11-30) - in Unity, awaiting in-game check
 - No new Blender art. Foothills: a generated mesh, canopy texture and material in Assets/Art/Horizon (in Git). The range: seven Winter Background Mountains pack prefabs, with two snow-line looks of each texture generated into Resources/Art (horizon_mountain_<n>_mid.png, _peaks.png) by Homestead > Build the Horizon.
 - Still wanted: real tree shapes along the foothills' near edge (they read flat from a high spot close to the property line), and a summer mountain texture painted rather than generated if the generated one looks off.
+
+
+## animal_squirrel: replaced by the Furry Squirrel pack (2026-11-30, awaiting in-game check)
+- Source: Rip Vertices Studio's free "Furry Squirrel - FurBrush Showcase" (Asset Store; `Assets/Furry Squirrel`, gitignored, so the prefab needs the pack like the beech). Its two URP shaders were deleted (no URP in the project; they only filled the console with errors).
+- Built by **Homestead > Art > Build Squirrel From Fur Pack** (`SquirrelArtBuilder`):
+  - Pose_Alive is the pack's HDRP squirrel: about 6,500 triangles body, a 60,000-triangle shell fur and 12,500-triangle fur cards up close; a plain LOD1 at a distance.
+  - Its Animator uses `animal_squirrel_controller`: idle, walk (Running at 0.45 speed), run, eat (Idle2).
+  - Pose_Dead is posed at the end of the Dying clip.
+  - The red squirrel's ear-tuft cards are removed (`animal_squirrel_furcards.asset`).
+  - Each pose has a still Body mesh for Animal.FitBody's capsule.
+- The Blender squirrel is kept as `animal_squirrel_blender.prefab`.
+- The coat is still the pack's russet red, close to a fox squirrel. A grey squirrel recolour can come later.
