@@ -11,13 +11,13 @@ Using NatureManufacture's **Forest Environment Dynamic Nature** and **Winter Bac
 # F1 as built (2026-11-29): dressing the woods
 
 ## Ground cover
-- The pack's four terrain ferns, grown by `ForestFloor` on the property's terrain when the world loads. It paints them onto RuntimeTerrain's copy, so `PropertyTerrainData.asset` in Git never changes.
+- The pack's four terrain ferns (the full mix since 2026-11-30, below), grown by `ForestFloor` on the property's terrain when the world loads. It paints them onto RuntimeTerrain's copy, so `PropertyTerrainData.asset` in Git never changes.
 - **Where:** by how wooded a spot is (trees within 8 m; 7 or more is full forest), in patches. Never on a path or yard (the dirt and gravel painting), in water, or on slopes over 36 degrees.
 - **Detail grid:** 384 cells over the 480 m property (1.25 m cells), drawn to 80 m. Up to 3 ferns a cell.
 - The terrain's detail mode is set to **instance count** on the runtime copy. Its default, coverage mode, read our counts as near-zero coverage, so nothing showed at first.
 - **Seasons:** full in summer, dying back through late fall, about a third in winter, back over spring; buried by snow.
 - **Anything built:** ferns are cleared under every structure and site (plus 0.6 m), and redone when buildings change or a save loads.
-- **Ferns only, for now:** the pack's grasses, ivy, lily of the valley and leafy plants render with magenta leaves where light comes through them from behind, in this HDRP version. Their textures are green and they use the same shader and diffusion profile as the fern, which is right. Not solved; they're left out.
+- **Ferns only, at first:** the pack's grasses, ivy, lily of the valley and leafy plants rendered magenta where lit from behind. Solved 2026-11-30 (see the ground-cover mix below).
 
 ## Clutter
 - Placed once in the World scene under **Forest Floor** by **Homestead > Dress the Woods** (`ForestFloorPlacer`, fixed seed, rerunnable):
@@ -63,7 +63,7 @@ Using NatureManufacture's **Forest Environment Dynamic Nature** and **Winter Bac
   - Bark: the pack's trunk_04 maps (mature) and bark_02 maps (young).
   - Leaves: `world_tree_beech_leaves_basecolor.png`, a pale copy of the pack's leaf atlas so the season tint shows true, with the pack's leaf normal map.
   - Trunk colliders: 0.3 m and 0.12 m.
-- `BeechPrototypes.Add` puts the two prefabs on the runtime terrain copy as prototypes 3 and 4. The terrain asset is untouched, and without the art (the pack isn't in Git) beech are simply drawn as Hardwoods.
+- `BeechPrototypes.Add` puts the two prefabs on the runtime terrain copy as prototypes 3 and 4. The terrain asset is untouched, and the prefabs are in Resources/Art (in Git), but their meshes and textures come from the pack, which isn't; without the pack, beech are simply drawn as Hardwoods.
 - **Seasons:**
   - Spring: fresh bright green.
   - Fall: copper-gold, with a bronze share.
@@ -162,4 +162,25 @@ Using NatureManufacture's **Forest Environment Dynamic Nature** and **Winter Bac
 
 ## Not in F4 (next)
 - Haze is from the existing sky and fog; the mountains read fairly crisp. Tune the fog if they should fade more.
-- Later: the grasses and flowers, if the magenta can be solved.
+- The grasses and flowers: done, see the ground-cover mix below.
+
+# The ground-cover mix (2026-11-30)
+
+## The magenta leaves, solved
+- Cause: HDRP draws a material's leaf transmission magenta when its diffusion profile isn't in the active profile list. The active list is the **Diffusion Profile List override in `Assets/Settings/HDRPDefaultResources/DefaultSettingsVolumeProfile.asset`**, which overrides the Global Settings list.
+- Both lists now hold 12 profiles: Skin, Foliage; the NatureManufacture four (Skin_Foliage, NM Foliage Trees, NM Foliage, Water_Forest); and the HDRP terrain sample's six (Dead_Grass, Details, Foliage 1, Grass, Leaves, Red_Bush_A).
+- HDRP allows 15 profiles in total. New packs with foliage need their profiles added there too.
+
+## What grows where
+- **Under the trees:** ferns (up to 3 a cell), ivy and leafy plants in patches, lily of the valley in small patches.
+- **The woods' edge and clearings** (1 to 6 trees within 8 m): grass in clumps (up to 3 a cell), heather patches (1 to 2).
+- 25 detail layers: NM ferns 4, grasses 6, ivy 3, lily of the valley 3, plants 3; the terrain sample's Heather_A/B and GrassDry_A to D.
+- The terrain sample lives in `Assets/TerrainDemoScene_HDRP` (gitignored, like the NM pack). Without it, there's no heather or dry grass; the rest still grows.
+
+## Dry grass in fall
+- `ForestFloorRules.GrassIsDry`: from a third of the way into Fall, and all Winter. Green again in Spring.
+- `ForestFloor.SetGrassDry` moves the grass cells' plants to the dry-grass layers (and back), so cells cleared under buildings stay clear.
+- The usual season thinning and snow still apply on top.
+
+## Tests
+- `ForestFloorF1Tests.TheMixHasHeatherPatchesAndGrassThatDriesInFall` (with the F1 tests, 4 pass).

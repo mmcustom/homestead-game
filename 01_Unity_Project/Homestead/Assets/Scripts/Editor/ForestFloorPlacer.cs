@@ -53,13 +53,26 @@ public static class ForestFloorPlacer
                               "Prefab_Forest_black_cherry_04", "Prefab_Forest_black_cherry_05" } },
     };
 
-    // Ferns only (Mike, 2026-11-29): the pack's grasses, ivy, lily of the valley and leafy plants render with magenta leaves where they are lit from
-    // behind in this HDRP version (their leaf transmission; the fern, with the same shader and diffusion profile, is right). Out until that is solved.
+    // The ground-cover mix (Mike, 2026-11-30, once the magenta leaves were fixed by listing the packs' diffusion profiles in HDRP's settings):
+    // NatureManufacture ferns, grasses, ivy, lily of the valley and leafy plants, plus heather and dry grass from Unity's HDRP terrain sample.
     static readonly (string prefab, ForestFloorRules.Cover cover)[] Covers =
     {
         ("prefab_Unity_Terrain_fern_01_1", ForestFloorRules.Cover.Fern), ("prefab_Unity_Terrain_fern_01_2", ForestFloorRules.Cover.Fern),
         ("prefab_Unity_Terrain_fern_01_3", ForestFloorRules.Cover.Fern), ("prefab_Unity_Terrain_fern_01_4", ForestFloorRules.Cover.Fern),
+        ("prefab_Unity_Terrain_grass_01_1", ForestFloorRules.Cover.Grass), ("prefab_Unity_Terrain_grass_01_3", ForestFloorRules.Cover.Grass),
+        ("prefab_Unity_Terrain_grass_02_1", ForestFloorRules.Cover.Grass), ("prefab_Unity_Terrain_grass_02_3", ForestFloorRules.Cover.Grass),
+        ("prefab_Unity_Terrain_grass_03_1", ForestFloorRules.Cover.Grass), ("prefab_Unity_Terrain_grass_03_2", ForestFloorRules.Cover.Grass),
+        ("prefab_Unity_Terrain_ivy_01_1", ForestFloorRules.Cover.Ivy), ("prefab_Unity_Terrain_ivy_01_2", ForestFloorRules.Cover.Ivy),
+        ("prefab_Unity_Terrain_ivy_01_3", ForestFloorRules.Cover.Ivy),
+        ("prefab_Unity_Terrain_lily_valley_01_1", ForestFloorRules.Cover.Lily), ("prefab_Unity_Terrain_lily_valley_01_2", ForestFloorRules.Cover.Lily),
+        ("prefab_Unity_Terrain_lily_valley_01_3", ForestFloorRules.Cover.Lily),
+        ("prefab_Unity_Terrain_plant_01_1", ForestFloorRules.Cover.Plant), ("prefab_Unity_Terrain_plant_02_1", ForestFloorRules.Cover.Plant),
+        ("prefab_Unity_Terrain_plant_03_1", ForestFloorRules.Cover.Plant),
+        ("sample:Heather_A", ForestFloorRules.Cover.Heather), ("sample:Heather_B", ForestFloorRules.Cover.Heather),
+        ("sample:GrassDry_A", ForestFloorRules.Cover.DryGrass), ("sample:GrassDry_B", ForestFloorRules.Cover.DryGrass),
+        ("sample:GrassDry_C", ForestFloorRules.Cover.DryGrass), ("sample:GrassDry_D", ForestFloorRules.Cover.DryGrass),
     };
+    const string SampleDetails = "Assets/TerrainDemoScene_HDRP/Prefabs/Details/";
 
     internal static GameObject Load(string folder, string name)
     {
@@ -97,7 +110,9 @@ public static class ForestFloorPlacer
         int missing = 0;
         foreach (var (name, cover) in Covers)
         {
-            GameObject prefab = Load("Foliage and Grass", name);
+            GameObject prefab = name.StartsWith("sample:")
+                ? AssetDatabase.LoadAssetAtPath<GameObject>(SampleDetails + name.Substring(7) + ".prefab")
+                : Load("Foliage and Grass", name);
             if (prefab == null) { missing++; continue; }
             covers.Add(new ForestFloor.CoverPrefab { prefab = prefab, cover = cover });
         }

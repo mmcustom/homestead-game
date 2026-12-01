@@ -30,6 +30,8 @@ public class ForestFloor : MonoBehaviour
     int lastPileCount = -1;
     float nextSeasonCheck;
     bool painted;
+    readonly List<int> grassLayers = new List<int>(), dryLayers = new List<int>();
+    bool grassDry;
 
     public static ForestFloor Instance { get; private set; }
 
@@ -85,7 +87,10 @@ public class ForestFloor : MonoBehaviour
             TimeManager time = TimeManager.Instance;
             float snow = ground != null ? ground.Amount : 0f;
             if (time != null)
+            {
                 terrain.detailObjectDensity = baseDensity * ForestFloorRules.SeasonDensity((int)time.CurrentSeason, time.SeasonProgress, snow);
+                SetGrassDry(ForestFloorRules.GrassIsDry((int)time.CurrentSeason, time.SeasonProgress));
+            }
         }
     }
 
@@ -134,14 +139,19 @@ public class ForestFloor : MonoBehaviour
         for (int i = 0; i < layerMaps.Length; i++)
             layerMaps[i] = new int[res, res];
         var byKind = new Dictionary<ForestFloorRules.Cover, List<int>>();
+        grassLayers.Clear();
+        dryLayers.Clear();
         int li = 0;
         foreach (CoverPrefab c in covers)
         {
             if (c.prefab == null)
                 continue;
+            int layer = li++;
+            if (c.cover == ForestFloorRules.Cover.Grass) grassLayers.Add(layer);
+            if (c.cover == ForestFloorRules.Cover.DryGrass) { dryLayers.Add(layer); continue; }   // filled from the grass in Fall (SetGrassDry)
             if (!byKind.TryGetValue(c.cover, out List<int> list))
                 byKind[c.cover] = list = new List<int>();
-            list.Add(li++);
+            list.Add(layer);
         }
 
         var random = new System.Random(seed);
@@ -178,7 +188,33 @@ public class ForestFloor : MonoBehaviour
         }
         for (int i = 0; i < layerMaps.Length; i++)
             data.SetDetailLayer(0, 0, i, layerMaps[i]);
+        grassDry = false;
         painted = true;
+    }
+
+    // Fall and Winter: the grass cells' plants move over to the dry-grass layers (and back in Spring), keeping any cells cleared under building.
+    void SetGrassDry(bool dry)
+    {
+        if (dry == grassDry || grassLayers.Count == 0 || dryLayers.Count == 0)
+            return;
+        grassDry = dry;
+        List<int> from = dry ? grassLayers : dryLayers, to = dry ? dryLayers : grassLayers;
+        int res = data.detailWidth;
+        var sums = new int[to.Count][,];
+        for (int t = 0; t < to.Count; t++)
+            sums[t] = new int[res, res];
+        var empty = new int[res, res];
+        for (int f = 0; f < from.Count; f++)
+        {
+            int[,] m = data.GetDetailLayer(0, 0, res, res, from[f]);
+            int[,] into = sums[f % to.Count];
+            for (int y = 0; y < res; y++)
+                for (int x = 0; x < res; x++)
+                    into[y, x] += m[y, x];
+            data.SetDetailLayer(0, 0, from[f], empty);
+        }
+        for (int t = 0; t < to.Count; t++)
+            data.SetDetailLayer(0, 0, to[t], sums[t]);
     }
 
     // How many trees stand within reach of each detail cell, from a coarse grid of the terrain's tree instances.

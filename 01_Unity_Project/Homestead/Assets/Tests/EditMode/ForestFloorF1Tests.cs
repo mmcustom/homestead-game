@@ -25,6 +25,24 @@ public class ForestFloorF1Tests
     }
 
     [Test]
+    public void TheMixHasHeatherPatchesAndGrassThatDriesInFall()
+    {
+        Assert.That(ForestFloorRules.CoverCount(ForestFloorRules.Cover.Heather, 0.3f, 0.9f), Is.EqualTo(2), "heather in a clearing");
+        Assert.That(ForestFloorRules.CoverCount(ForestFloorRules.Cover.Heather, 1f, 0.9f), Is.EqualTo(0), "no heather in the deep shade");
+        Assert.That(ForestFloorRules.CoverCount(ForestFloorRules.Cover.Heather, 0.3f, 0.6f), Is.EqualTo(0), "only in patches");
+        Assert.That(ForestFloorRules.CoverCount(ForestFloorRules.Cover.DryGrass, 0.4f, 0.9f), Is.EqualTo(ForestFloorRules.CoverCount(ForestFloorRules.Cover.Grass, 0.4f, 0.9f)));
+        Assert.That(ForestFloorRules.GrassIsDry(0, 0.9f), Is.False, "green in Spring");
+        Assert.That(ForestFloorRules.GrassIsDry(1, 0.9f), Is.False, "green in Summer");
+        Assert.That(ForestFloorRules.GrassIsDry(2, 0.1f), Is.False, "still green early in Fall");
+        Assert.That(ForestFloorRules.GrassIsDry(2, 0.5f), Is.True, "straw-coloured by mid-Fall");
+        Assert.That(ForestFloorRules.GrassIsDry(3, 0.5f), Is.True, "dry through Winter");
+        string placer = SourceText("Scripts/Editor/ForestFloorPlacer.cs");
+        foreach (string kind in new[] { "Cover.Grass", "Cover.Ivy", "Cover.Lily", "Cover.Plant", "Cover.Heather", "Cover.DryGrass" })
+            Assert.That(placer, Does.Contain(kind), kind + " is in the mix");
+        Assert.That(SourceText("Scripts/World/ForestFloor.cs"), Does.Contain("SetGrassDry(ForestFloorRules.GrassIsDry("));
+    }
+
+    [Test]
     public void ItThinsWithTheSeasonAndUnderSnow()
     {
         Assert.That(ForestFloorRules.SeasonDensity(1, 0.5f, 0f), Is.EqualTo(1f), "full in Summer");
