@@ -26,6 +26,7 @@ public class MainMenuController : MonoBehaviour
     readonly Button[] tierButtons = new Button[3];
     Button startButton, backButton;
     Text blurbLabel, noteLabel;
+    HandsLookPicker armsPicker; // new hands H2a: the player's arms, on the same screen
     Difficulty chosenTier = Difficulty.Settler;
     LandChoice? chosenLand; // the parcel and savings split from the land purchase step (LandPurchasePanel)
 
@@ -155,6 +156,7 @@ public class MainMenuController : MonoBehaviour
     // Backing out of the slot pick returns to the loan summary; backing out of the land purchase returns to the difficulty panel.
     void StartNewGame()
     {
+        HandsLookManager.PendingNewGame = armsPicker != null ? armsPicker.Look : HandsLookRules.Default;
         difficultyPanel.SetActive(false);
         confirmPanel.SetActive(false);
         chosenLand = null;
@@ -223,10 +225,13 @@ public class MainMenuController : MonoBehaviour
         }
 
         blurbLabel = UiKit.Text(p, "Blurb", "", 22, UiKit.Ink, TextAnchor.UpperLeft);
-        Place(blurbLabel.rectTransform, 364f, 104f, 700f, 290f);
+        Place(blurbLabel.rectTransform, 364f, 104f, 700f, 230f);
+
+        // New hands H2a: the arms (changeable later in the pause menu, so not locked in like the tier).
+        armsPicker = HandsLookPicker.Build(p, 32f, 420f, HandsLookRules.Default, null);
 
         noteLabel = UiKit.Text(p, "Note", "", 22, UiKit.InkAccent, TextAnchor.MiddleLeft);
-        Place(noteLabel.rectTransform, 32f, 440f, 1036f, 56f);
+        Place(noteLabel.rectTransform, 32f, 350f, 1036f, 56f);
 
         backButton = UiKit.Button(p, "Back", "Back", 24, () => { HideDifficulty(); PlaySound(SoundCue.UiBack); });
         Place((RectTransform)backButton.transform, 32f, 520f, 200f, 56f);

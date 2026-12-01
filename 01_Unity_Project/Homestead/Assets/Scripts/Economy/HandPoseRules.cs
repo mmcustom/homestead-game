@@ -225,6 +225,17 @@ public static class HeldTools
 
     // The left hand is on the tool (steadying it) rather than at rest.
     public static bool LeftHandHolds(string toolId) => IsTwoHanded(toolId);
+
+    // New hands H2 playtest (Mike, 2026-11-30): the rifle's left hand cradles the fore-end from below, palm up, its arm coming up from the bottom of the view,
+    // instead of the usual two-handed steadying pose (which with the new arms gripped the barrel from above). The turn of the hand in the rig's space.
+    public static bool LeftCradle(string toolId, out HandPose turn)
+    {
+        turn = default;
+        if (toolId != "bolt_action_rifle")
+            return false;
+        turn = new HandPose { Pitch = -30f, Yaw = 40f, Roll = 100f };
+        return true;
+    }
 }
 
 // What the hands are showing and how far up they are. Tick it every frame with the tool that should be in hand: when that differs from what is shown, the hands go down first (the way a put-away

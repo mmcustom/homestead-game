@@ -571,6 +571,9 @@ public static class ArtSwap
     // renderer goes on the given layer and stops casting shadows.
     public static Transform TryAttachHands(Transform parent, int layer) => AttachHandsPrefab(parent, layer, HandsId);
 
+    // New hands H2a: another hands prefab by id (the female arms, HandsLookRules), with the same names and anchors as hands_player.
+    public static Transform TryAttachHandsById(Transform parent, int layer, string id) => AttachHandsPrefab(parent, layer, id);
+
     // Hands v3: the second pose of the same swap point, Resources/Art/hands_player_grip.prefab (fingers wrapped round a handle). Same names and anchors as hands_player; PlayerHands shows it
     // whenever a tool is in hand and the thumb-up hands_player otherwise. Null when there is no such prefab, and then hands_player is shown for both.
     public const string HandsGripId = "hands_player_grip";

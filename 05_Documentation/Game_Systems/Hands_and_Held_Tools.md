@@ -231,3 +231,32 @@ Planned phases (one commit each, playtest after each):
 - `HandsPreview` (Editor) renders the hands holding any tool, or the phone, to Temp/McpShots without Play mode, for checking art.
 - **Mike's look-check, tool by tool:** draw knife, knife, mallet, wood saw and the unlit torch were right first time; the rest were fixed as above.
 - Tests: HandsTests, PhoneP1Tests, ArtSwapTests and the four hands-in-hand suites, 277 of 277 pass.
+
+# New hands H2: decisions (Mike, 2026-11-30)
+
+- The male/female arms and skin tone (1 to 3) are chosen at New Game and can be changed any time in Settings (looks only), saved with the game.
+- With nothing on the Upper Body: a plaid flannel work shirt, sleeves rolled to mid-forearm.
+- Buckskin Coat worn: its buckskin sleeve to the wrist.
+- Fur Mittens worn: fur mittens over the hands, fingers hidden; tools are held the same way.
+- Split in two: **H2a** the choice at New Game and in Settings; **H2b** the sleeves and mittens (skinned to the arm's bones, made in Blender).
+
+# BUILT (awaiting playtest): New hands H2a, choosing the arms (2026-11-30)
+
+- `HandsLookRules` (Economy): Male or Female arms, skin tone 1 to 3 (Light, Medium, Dark: the pack's colour variants, checked by their average colour). The prefabs are hands_player / hands_player_grip (male, the original swap point) and hands_player_female / hands_player_female_grip. The materials are hands_arm_<sex>_skin_0<tone>.
+- `HandsLookManager`: self-installing, saved in the player file under "handslook". GameManager.ResetManagers resets it for a new game from `PendingNewGame` (or the default), and a load then restores its own. A save from before H2a keeps the default (male, light).
+- **New Game screen:** a "Your arms" row (`HandsLookPicker`) on the difficulty screen, under the tier text. The note line moved up to make room.
+- **Pause menu:** "Arms..." under Save / Load opens a panel with the same row and Done. A pick changes the arms at once.
+- `PlayerHands.AttachArt` / `RefreshLook`: the female prefabs when chosen (the male ones if missing), the tone's material on every arm. A change swaps the arms and puts the tool in hand back.
+- `HandsArmsBuilder` builds both sexes and all six skin materials (menu builds both).
+- Tests: HandsLookH2aTests (2), with HandsTests, PhoneP1Tests and ArtSwapTests: 115 of 115 pass.
+
+# BUILT (awaiting playtest): New hands H2b, sleeves and mittens (2026-11-30)
+
+- `HandsClothesBuilder` (Editor, run by HandsArmsBuilder for every arm) makes the garments from the arm mesh itself, so they bend with the same bones. No Blender round trip: it copies the arm's triangles over a stretch of the arm, pushes them out along the welded surface normal, and gives them wrap-around UVs (u around the arm, v along it, one repeat per 10 cm).
+  - **Sleeve_Flannel:** shoulder to mid-forearm, 6 mm out, with a 14 mm rolled cuff over its last 3.5 cm. Generated red and black buffalo check with a thin gold line.
+  - **Sleeve_Buckskin:** to just past the wrist, 9 mm out. Generated smoked-tan leather.
+  - **Mittens:** from 1.2 cm above the wrist over the hand, swollen 16 mm and smoothed 12 times (the open wrist edge pinned) so the fingers merge into a mitten. Generated brown fur.
+  - Meshes `hands_sleeve_flannel_<sex>`, `hands_sleeve_buckskin_<sex>`, `hands_mittens_<sex>`; textures and double-sided materials `hands_sleeve_flannel`, `hands_sleeve_buckskin`, `hands_mittens_fur`, all in Resources/Art.
+- `HandsClothes` (Economy): Flannel unless the Buckskin Coat is worn, Buckskin while it is, Mittens while the Fur Mittens are. `PlayerHands.UpdateClothes` checks InventoryManager.IsWorn each frame and switches only on a change. The skin material is no longer put on the garments.
+- Tests: HandsClothesH2bTests (2); HandsTests updated to count only the arms. 68 of 68 pass, and the earlier hands, phone and art suites still pass.
+- Later: grey squirrels and any new Upper Body or Hands clothing need a garment here too.
