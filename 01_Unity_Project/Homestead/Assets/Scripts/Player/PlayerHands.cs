@@ -99,6 +99,11 @@ public class PlayerHands : MonoBehaviour
     readonly HandRaise raise = new HandRaise();
     string wanted;
     float breathTime, stepPhase;
+    float upR, upL, punchHold, reachTime = -1f;   // new hands H1: how far up the empty hands are (0 = out of view), the fists' hold after a punch, and the reach in progress
+
+    public float EmptyUpRight => upR;
+    public float EmptyUpLeft => upL;
+    public float ReachTime => reachTime;
 
     // For tests and the editor: the hands as built.
     public bool IsBuilt => rig != null;
@@ -137,6 +142,7 @@ public class PlayerHands : MonoBehaviour
         ToolEvents.Swung += OnSwung;
         ToolEvents.Tired += OnTired;
         ToolEvents.Punched += OnPunched;
+        ToolEvents.Reached += OnReached;
         ToolEvents.Knifed += OnKnifed;
         ToolEvents.Cast += OnCast; ToolEvents.Bite += OnBite; ToolEvents.Landed += OnLanded; ToolEvents.Failed += OnFailed;
         ToolEvents.ReelStart += OnReelStart; ToolEvents.ReelStop += OnReelStop; ToolEvents.LineIn += OnLineIn;
@@ -154,6 +160,7 @@ public class PlayerHands : MonoBehaviour
         ToolEvents.Swung -= OnSwung;
         ToolEvents.Tired -= OnTired;
         ToolEvents.Punched -= OnPunched;
+        ToolEvents.Reached -= OnReached;
         ToolEvents.Knifed -= OnKnifed;
         ToolEvents.Cast -= OnCast; ToolEvents.Bite -= OnBite; ToolEvents.Landed -= OnLanded; ToolEvents.Failed -= OnFailed;
         ToolEvents.ReelStart -= OnReelStart; ToolEvents.ReelStop -= OnReelStop; ToolEvents.LineIn -= OnLineIn;
@@ -214,6 +221,27 @@ public class PlayerHands : MonoBehaviour
             punch.StartTired(rightHand);
         else
             punch.Start(rightHand);
+    }
+
+    // Something picked up or used (ToolEvents, new hands H1): with empty hands the right hand reaches for it.
+    public void OnReached()
+    {
+        if (raise.Shown == null && !pushing && !phoning)
+            reachTime = 0f;
+    }
+
+    // Moves the empty hands' "up" on by dt: up while punching (and a moment after) or reaching, down otherwise.
+    public void TickEmpty(float dt)
+    {
+        punchHold = punch.Any ? HandPoseRules.PunchHoldSeconds : Mathf.Max(0f, punchHold - dt);
+        if (reachTime >= 0f)
+        {
+            reachTime += dt;
+            if (reachTime >= HandPoseRules.ReachSeconds)
+                reachTime = -1f;
+        }
+        upR = HandPoseRules.EmptyUp(upR, punchHold > 0f || reachTime >= 0f, dt);
+        upL = HandPoseRules.EmptyUp(upL, punchHold > 0f, dt);
     }
 
     // A Knife blow (ToolEvents, M0e-2): the right hand slashes or stabs, or droops when too tired. Ignored unless the Knife is what the hands are showing.
@@ -688,6 +716,7 @@ public class PlayerHands : MonoBehaviour
             punch.Tick(dt);
             knife.Tick(dt);
         }
+        TickEmpty(dt);
         breathTime += dt;
         shownFor += dt;
 
@@ -779,6 +808,109 @@ public class PlayerHands : MonoBehaviour
     {
         if (!IsBuilt)
             return;
+        ApplyPose(shownTool, raiseAmount, breath, steps, motion);
+        AimUpperArms();
+        PoseFingers(phoning && shownTool == null ? FingerRules.Phone : FingerRules.RightCurl(shownTool), phoning && shownTool == null ? FingerRules.Phone : null);
+    }
+
+    // --- New hands H1: the fingers ---
+    //
+    // Playtest 1: a tool that isn't held in a plain fist (the flint's pinch, the rifle's trigger finger, the phone) sets each finger between its relaxed pose (the
+    // hands_player prefab's) and its wrapped one (hands_player_grip's) by FingerRules. Only while the gripping hands are shown; null puts every finger back as wrapped.
+    sealed class FingerSet
+    {
+        public Transform[] bones;
+        public Quaternion[] open, closed;
+        public int[] finger;
+    }
+    readonly Dictionary<Transform, FingerSet> fingerSets = new Dictionary<Transform, FingerSet>();
+
+    void PoseFingers(float[] right, float[] left)
+    {
+        if (art == null || art != artGrip || artIdle == null)
+            return;
+        PoseHandFingers(handR, ArtSwap.HandRoot(artIdle, HandSide.Right), right);
+        PoseHandFingers(handL, ArtSwap.HandRoot(artIdle, HandSide.Left), left);
+    }
+
+    void PoseHandFingers(Transform hand, Transform idleHand, float[] curl)
+    {
+        if (hand == null || idleHand == null)
+            return;
+        if (!fingerSets.TryGetValue(hand, out FingerSet set))
+        {
+            var open = new Dictionary<string, Quaternion>();
+            foreach (Transform t in idleHand.GetComponentsInChildren<Transform>(true))
+                if (FingerRules.FingerOf(t.name) >= 0)
+                    open[t.name] = t.localRotation;
+            var bones = new List<Transform>();
+            foreach (Transform t in hand.GetComponentsInChildren<Transform>(true))
+                if (FingerRules.FingerOf(t.name) >= 0 && open.ContainsKey(t.name))
+                    bones.Add(t);
+            set = new FingerSet { bones = bones.ToArray(), open = new Quaternion[bones.Count], closed = new Quaternion[bones.Count], finger = new int[bones.Count] };
+            for (int i = 0; i < bones.Count; i++)
+            {
+                set.open[i] = open[bones[i].name];
+                set.closed[i] = bones[i].localRotation;
+                set.finger[i] = FingerRules.FingerOf(bones[i].name);
+            }
+            fingerSets[hand] = set;
+        }
+        for (int i = 0; i < set.bones.Length; i++)
+            set.bones[i].localRotation = curl == null ? set.closed[i] : Quaternion.Slerp(set.open[i], set.closed[i], curl[set.finger[i]]);
+    }
+
+    // --- New hands H1: the upper arms ---
+    //
+    // Playtest 1 (Mike, 2026-11-30): the arm art has the whole arm to the shoulder. Wherever a hand goes, its upper arm is turned each frame to run from the elbow toward the
+    // player's own shoulder (ShoulderR, in the rig's space: low, out to the side, a little behind the eye), so it leaves through the bottom of the view the way a real arm does
+    // instead of filling the screen. The forearm and hand are put back exactly where they were. A no-op for the primitive hands (no arm bones).
+    public static readonly Vector3 ShoulderR = new Vector3(0.36f, -0.62f, -0.05f);
+
+    struct ArmBones { public Transform shoulder, upper, elbow; }
+    readonly Dictionary<Transform, ArmBones[]> armBones = new Dictionary<Transform, ArmBones[]>();
+
+    void AimUpperArms()
+    {
+        if (art == null || rig == null)
+            return;
+        if (!armBones.TryGetValue(art, out ArmBones[] bones))
+            armBones[art] = bones = new[] { FindArm(handR), FindArm(handL) };
+        AimUpperArm(bones[0], handR, ShoulderR);
+        AimUpperArm(bones[1], handL, new Vector3(-ShoulderR.x, ShoulderR.y, ShoulderR.z));
+    }
+
+    static ArmBones FindArm(Transform hand)
+    {
+        var arm = new ArmBones();
+        if (hand == null)
+            return arm;
+        foreach (Transform t in hand.GetComponentsInChildren<Transform>(true))
+        {
+            if (t.name == "shoulder") arm.shoulder = t;
+            else if (t.name == "arm_up_deform") arm.upper = t;
+            else if (t.name == "forearm_up_deform") arm.elbow = t;
+        }
+        return arm;
+    }
+
+    void AimUpperArm(ArmBones arm, Transform hand, Vector3 shoulderInRig)
+    {
+        if (arm.shoulder == null || arm.upper == null || arm.elbow == null || !hand.gameObject.activeInHierarchy)
+            return;
+        Vector3 elbowAt = arm.elbow.position;
+        Quaternion forearmTurn = arm.elbow.rotation;
+        Vector3 toShoulder = rig.transform.TransformPoint(shoulderInRig) - elbowAt;
+        if (toShoulder.sqrMagnitude < 1e-8f)
+            return;
+        Vector3 shoulderAt = elbowAt + toShoulder.normalized * Vector3.Distance(arm.upper.position, elbowAt);
+        arm.upper.rotation = Quaternion.FromToRotation(elbowAt - arm.upper.position, elbowAt - shoulderAt) * arm.upper.rotation;
+        arm.shoulder.position += shoulderAt - arm.upper.position;
+        arm.elbow.SetPositionAndRotation(elbowAt, forearmTurn);
+    }
+
+    void ApplyPose(string shownTool, float raiseAmount, float breath, float steps, HandMotion motion)
+    {
         ShowHeld(shownTool);
         ShowRifleThumb(shownTool);
         if (phoning && shownTool == null)
@@ -792,7 +924,7 @@ public class PlayerHands : MonoBehaviour
             return;
         }
         if (shownTool == null)
-            SelectPose(false); // the phone put away: the relaxed hands again
+            SelectPose(punchHold > 0f || HandPoseRules.ReachGripping(reachTime)); // fists to punch, the fingers closing at the end of a reach; the relaxed hands otherwise
 
         bool rightHolds = shownTool != null;
         bool leftShown = HeldTools.LeftHandShown(shownTool);
@@ -802,7 +934,9 @@ public class PlayerHands : MonoBehaviour
             ApplyBow(raiseAmount, breath, steps, motion);
             return;
         }
-        HandPose right = push ? HandPoseRules.PushPose(HandSide.Right, raiseAmount, breath, steps, motion) : HandPoseRules.Pose(HandSide.Right, rightHolds, raiseAmount, breath, steps, motion);
+        bool emptyHands = shownTool == null && !push;   // new hands H1: then each hand is only as far up as its "up" (0 = out of view)
+        HandPose right = push ? HandPoseRules.PushPose(HandSide.Right, raiseAmount, breath, steps, motion)
+                              : HandPoseRules.Pose(HandSide.Right, rightHolds, emptyHands ? raiseAmount * upR : raiseAmount, breath, steps, motion);
         if (rightHolds)
         {
             // The ready pose (cocked or neutral), a blow in progress and, for a rod or a light, its own ready pose and the cast, bite, reel or flicker: the hand turns about the elbow by only a share of
@@ -836,14 +970,15 @@ public class PlayerHands : MonoBehaviour
         else if (push)
             PlaceHand(handR, right);
         else
-            PlaceHandSwinging(handR, right, punch.Offset(true)); // empty hands: the right fist (nothing at rest)
-        HandPose leftPose = push ? HandPoseRules.PushPose(HandSide.Left, raiseAmount, breath, steps, motion) : HandPoseRules.Pose(HandSide.Left, HeldTools.LeftHandHolds(shownTool), raiseAmount, breath, steps, motion);
+            PlaceHandSwinging(handR, right, SwingRules.Sum(punch.Offset(true), HandPoseRules.ReachOffset(reachTime))); // empty hands: the right fist, or the reach
+        HandPose leftPose = push ? HandPoseRules.PushPose(HandSide.Left, raiseAmount, breath, steps, motion)
+                                 : HandPoseRules.Pose(HandSide.Left, HeldTools.LeftHandHolds(shownTool), emptyHands ? raiseAmount * upL : raiseAmount, breath, steps, motion);
         if (shownTool == null && !push)
             PlaceHandSwinging(handL, leftPose, punch.Offset(false)); // and the left fist
         else
             PlaceHand(handL, leftPose);
-        handR.gameObject.SetActive(true);
-        handL.gameObject.SetActive(leftShown);
+        handR.gameObject.SetActive(!emptyHands || upR > 0f);
+        handL.gameObject.SetActive(leftShown && (!emptyHands || upL > 0f));
         if (leftShown && heldTwoHanded && gripL != null && heldRoot != null)
             PlaceLeftOnGrip(); // on a two-handed tool the left hand follows the tool's left grip
     }

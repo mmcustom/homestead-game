@@ -31,6 +31,28 @@ public static class HandPoseRules
     const float HeldRightX = 0.24f, HeldRightY = -0.20f, HeldRightZ = 0.50f, HeldRightPitch = -12f, HeldRightYaw = 6f, HeldRightRoll = 4f;
     const float HeldLeftX = 0.10f, HeldLeftY = -0.16f, HeldLeftZ = 0.56f, HeldLeftPitch = -32f, HeldLeftYaw = 45f, HeldLeftRoll = -10f;
 
+    // New hands H1 (Mike, 2026-11-30): empty hands are out of view. They come up to punch, and the right hand reaches out when something is picked up or used (ToolEvents.Reached),
+    // then they go back down. "Up" (0..1) scales the usual raise, so a hand at 0 sits BottomDrop below its rest place, out of the bottom of the view, and is not drawn.
+    public const float EmptyUpSeconds = 0.1f;      // up for a punch or a reach
+    public const float EmptyDownSeconds = 0.3f;    // back down
+    public const float PunchHoldSeconds = 0.8f;    // the fists stay up this long after the last punch, so a run of punches doesn't bob
+    public const float ReachSeconds = 0.55f;       // a reach, out and back
+    public const float ReachGripAt = 0.45f;        // the fingers close round the thing at this share of the reach
+
+    public static float EmptyUp(float up, bool wantUp, float dt) =>
+        wantUp ? Math.Min(1f, up + dt / EmptyUpSeconds) : Math.Max(0f, up - dt / EmptyDownSeconds);
+
+    // The reach (t seconds in, negative when none): out toward the middle of the view and forward, and back.
+    public static HandPose ReachOffset(float t)
+    {
+        if (t < 0f || t >= ReachSeconds)
+            return default;
+        float s = (float)Math.Sin(Math.PI * t / ReachSeconds);
+        return new HandPose { X = -0.11f * s, Y = 0.07f * s, Z = 0.10f * s, Pitch = -12f * s, Yaw = -14f * s };
+    }
+
+    public static bool ReachGripping(float t) => t >= ReachGripAt * ReachSeconds && t < ReachSeconds;
+
     // How far up the screen a hand's wrist is, measured from the bottom edge of the view at the wrist's own depth (metres, 16:9, 60 degree field of view). It is the visible length of the arm: the
     // sleeve is a fixed length and comes in from the bottom of the screen, so a wrist further above the edge shows more of it. The Axe at ready is 0.09, the Rods about 0.10, the Lantern (the highest
     // pose M0c-1 shipped and Mike passed) 0.21. Nothing may show more arm than the Lantern did: MaxRise.
@@ -117,7 +139,8 @@ public static class HandPoseRules
     public static HandPose PhoneTarget(HandSide side)
     {
         float m = side == HandSide.Right ? 1f : -1f;
-        return new HandPose { X = 0.062f * m, Y = -0.085f, Z = 0.165f, Pitch = 10f, Yaw = -32f * m, Roll = -62f * m };
+        // New hands H1 (playtest 1): the new arms hold it from below its lower corners, fingers up its sides and round the back (FingerRules.Phone).
+        return new HandPose { X = 0.08f * m, Y = -0.19f, Z = 0.17f, Pitch = -55f, Yaw = -15f * m, Roll = 0f };
     }
 
     // What the hands do while the world is live but no tool can be used: a Hand Cart being pushed, or a creek knock-down. Both drop whatever is in hand.

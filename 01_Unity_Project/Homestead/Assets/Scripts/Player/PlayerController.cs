@@ -294,10 +294,14 @@ public class PlayerController : MonoBehaviour, ISaveable
             // ... and laying pipe from a Drilled Well (E2), E on a fitting or sink plumbs it.
             if ((PowerManager.WiringFrom == null && PowerManager.PipingFrom == null) || PowerManager.Instance == null || !PowerManager.Instance.TryConnect(wireTo))
                 focus.Interact(this);
+            ToolEvents.RaiseReach(); // new hands H1: the hand reaches for it
         }
         else if (!placing && focus is ISecondaryInteractable secondary && interactAltAction != null &&
                  interactAltAction.WasPressedThisFrame() && !string.IsNullOrEmpty(secondary.SecondaryPrompt))
+        {
             secondary.SecondaryInteract(this);
+            ToolEvents.RaiseReach();
+        }
 
         if (Time.time >= nextSightCheck)
         {

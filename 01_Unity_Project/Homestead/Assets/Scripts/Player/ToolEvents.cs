@@ -37,6 +37,11 @@ public static class ToolEvents
     public static event Action<bool, bool> Punched;
     public static void RaisePunch(bool rightHand, bool tired) => Punched?.Invoke(rightHand, tired);
 
+    // New hands H1 (Mike, 2026-11-30): the player picked something up or used something (E or the second interaction on whatever is in focus). Raised by PlayerController only;
+    // with empty hands the right hand reaches out for it.
+    public static event Action Reached;
+    public static void RaiseReach() => Reached?.Invoke();
+
     // M0e-2: a Knife blow. Raised by MeleeAttack only: whether it was a stab (false = a slash) and whether it was refused for lack of stamina (the hand droops instead of striking).
     public static event Action<bool, bool> Knifed;
     public static void RaiseKnife(bool stab, bool tired) => Knifed?.Invoke(stab, tired);

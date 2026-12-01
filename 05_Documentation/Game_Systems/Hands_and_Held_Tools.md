@@ -189,3 +189,45 @@ Found in Mike's M0d playtest: inside the Small Cabin with the Rifle at 06:05 bot
 Not verified by Claude Code (Mike checked in play): a second shaded place such as a shelter roof.
 
 Next: the melee phases (Melee_Fists_and_Knife.md): M0e-1 fists, M0e-2 Knife (alternate slash and stab), M0e-3 reactions, teaching and a Know-how entry.
+
+# New hands: decisions (Mike, 2026-11-30)
+
+The hands move to NatureManufacture's VR Hands and FP Arms Pack (bought 2026-11-30, in `Assets/NatureManufacture Assets/VR Hands FP Arms`, gitignored like the other packs). Each arm has a full finger skeleton (three joints per finger and thumb), about 5,200 triangles and 4K textures, with 16 pose and animation clips (idles, fist clench and open, fist, sword and pistol holds, catch, punch). The pack's own skin shader is built-in only, so the materials are rebuilt on HDRP with the Skin diffusion profile.
+
+- **Arms:** the player picks male or female arms and one of the 3 skin tones at New Game; saved with the game.
+- **Sleeves follow what the player wears:** the everyday shirt when nothing is worn on the Upper Body; the Buckskin Coat's sleeve when it is worn; Fur Mittens cover the hands when worn on Hands. Every future Upper Body or Hands piece brings its own look.
+- **Empty hands drop out of view.** They come up to punch, for a quick reach when picking something up, and when using things (doors, chests, stations and other interactions), then go back down.
+- **Dirt:** the hands get grimier with work (digging, wood, butchering) and washing at water or a basin cleans them. Looks only.
+
+Planned phases (one commit each, playtest after each):
+- **H1:** the new arms in, HDRP skin, grips posed with the finger bones for every tool in hand, empty hands lowered out of view, up for punches, pick-ups and using things.
+- **H2:** the male/female and skin-tone choice at New Game; sleeves and mittens from what is worn.
+- **H3:** dirt and washing.
+
+# BUILT (awaiting playtest): New hands H1 (2026-11-30)
+
+- **The arms:** `HandsArmsBuilder` (menu **Homestead > Art > Build Hands From Arms Pack**) rebuilds `Resources/Art/hands_player` (fingers relaxed, the pack's neutral_pose) and `hands_player_grip` (fingers wrapped, sword_holding_pose) from the pack's male arm, skin tone 1.
+  - Each prefab: Hand_R holds Arm_R; Hand_L holds Mirror_L (x scale -1) holding Arm_L. The arm is turned so its wrist bone is at the hand's origin, fingers along +z, thumb up. Anchor_Hand_R/L at the palm (0.025 m in, 0.075 m out).
+  - Copied into Resources/Art (in Git), so the game doesn't need the pack: `hands_arm_male_mesh.asset`, the colour (`_basecolor_01.tga`) and normal maps at 2048, a mask built from the pack's gloss map, and the material `hands_arm_male_skin_01.mat` (a copy of hands_skin with the new maps).
+  - The arms are bare to the shoulder for now (sleeves come in H2). The old Blender rifle and flint grip meshes no longer apply (their parts aren't in the new prefabs), so those tools use the usual grip.
+- **Empty hands out of view** (HandPoseRules): each empty hand has an "up" (0 = out of the bottom of the view and not drawn) that scales the usual raise.
+  - Up in 0.1 s, down in 0.3 s.
+  - A punch brings both fists up (the grip pose), and they stay up 0.8 s after the last punch.
+  - Picking something up or using something (E, or the second interaction) raises `ToolEvents.Reached` from PlayerController. With empty hands the right hand reaches toward the middle of the view and out over 0.55 s, the fingers closing at 45% of the way, then drops back.
+  - A tool in hand, the Hand Cart and the phone are unchanged.
+- **Tests:** HandsTests updated (empty hands now start out of view) plus four new ones: out of view until a punch or a reach, a reach only with empty hands, the up/down and reach rules, and the hooks and new prefabs (two arms with finger bones, the mesh in Resources/Art). 66 of 66 HandsTests pass; the other hands suites passed.
+
+## H1 playtest 1 fixes (Mike, 2026-11-30)
+
+- **Upper arm in view** (bucket, canteen, watering can, axe, rifle, hoe, shovel): the pack's pose put the shoulder level with the eye.
+  - The builder now drops the shoulder below the elbow (`HandsArmsBuilder.DropUpperArm`).
+  - Every frame, `PlayerHands.AimUpperArms` turns each upper arm to run from the elbow toward the player's shoulder (`ShoulderR` = 0.36, -0.62, -0.05 in the rig, mirrored on the left), so it leaves through the bottom of the view. The forearm and hand are put back exactly.
+- **Finger poses** (`FingerRules`, `PlayerHands.PoseFingers`): each finger is set between its relaxed pose (hands_player) and its wrapped pose (hands_player_grip).
+  - Flint and steel: thumb 0.6 and first finger 0.8, the rest wrapped round the steel. The flint was moved in `tool_flint_and_steel` to sit between thumb and first finger.
+  - Rifle: first finger 0.35, along the trigger guard.
+  - Phone: thumbs 0.25, fingers 0.55.
+- **Phone hold** (`HandPoseRules.PhoneTarget`): from below the phone's lower corners (0.08, -0.19, 0.17, pitch -55, yaw -15).
+  - In the playtest no hands and no phone body showed with the phone up, only its screen. That isn't explained yet; to check in the next playtest.
+- `HandsPreview` (Editor) renders the hands holding any tool, or the phone, to Temp/McpShots without Play mode, for checking art.
+- **Mike's look-check, tool by tool:** draw knife, knife, mallet, wood saw and the unlit torch were right first time; the rest were fixed as above.
+- Tests: HandsTests, PhoneP1Tests, ArtSwapTests and the four hands-in-hand suites, 277 of 277 pass.
