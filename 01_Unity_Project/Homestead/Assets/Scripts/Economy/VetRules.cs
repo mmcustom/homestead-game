@@ -85,7 +85,7 @@ public static class VetRules
     public const int RoutineArriveHour = 9;
     public const int EmergencyArriveHours = 1;
 
-    public const int RoutineVisit = 0, FlockVisit = 1, EmergencyVisit = 2;
+    public const int RoutineVisit = 0, FlockVisit = 1, EmergencyVisit = 2, RabbitVisit = 3; // a rabbitry checkup (L3), priced as a flock's
 
     public static long RoutineCents(int goats) => goats <= 0 ? 0 : RoutineCallCents + goats * RoutinePerGoatCents;
     public static long FlockCents(int birds) => birds <= 0 ? 0 : RoutineCallCents + birds * FlockPerBirdCents;
@@ -184,11 +184,13 @@ public static class VetRules
         : $"The Vet will come tomorrow at {RoutineArriveHour} a.m. Paid {Money.Format(cents)}.";
 
     public static string RoutineDone(int goats) => goats == 1 ? "The Vet has been: 1 goat seen and its routine care done." : $"The Vet has been: {goats} goats seen and their routine care done.";
+    public static string RabbitsDone(int rabbits, int treated) => $"The Vet checked the rabbits: {rabbits} seen" + (treated > 0 ? $", {treated} treated." : ", all well.");
+    public static string RabbitCheck(float checkDays) => "Rabbitry checkup " + When(checkDays, CheckDays);
     public static string FlockDone(int birds, int treated) => $"The Vet checked the flock: {birds} birds" + (treated > 0 ? $", {treated} treated." : ", all well.");
     public static string EmergencyDone(int treated) => treated == 1 ? "The Vet came and treated 1 animal: it will mend now." : $"The Vet came and treated {treated} animals: they will mend now.";
     public const string NothingDue = "Nothing is due in the next 30 days.";
     public const string NoneAiling = "No animal is sick or hurt.";
     public const string NoMoney = "Not enough money for the Vet.";
     public const string AlreadyBooked = "The Vet is already booked for that.";
-    public const string Footer = "Do it yourself: Wound Kits, Livestock Medicine, CDT Vaccine and Dewormer are at the Trading Post. Put a goat on the Milk Stand and hold click on her with bare hands; treat a bird from the coop screen.";
+    public const string Footer = "Do it yourself: Wound Kits, Livestock Medicine, CDT Vaccine and Dewormer are at the Trading Post. Put a goat on the Milk Stand and hold click on her with bare hands; treat a bird or a rabbit from its own screen.";
 }

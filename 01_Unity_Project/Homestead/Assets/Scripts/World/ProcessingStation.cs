@@ -141,6 +141,19 @@ public static class ProcessingStation
         return g != null && g.buck;
     }
 
+    // A rabbit from the rabbitry screen (L3c): it has left the rabbitry; the station keeps its kind (jobCount 1 a buck) and age (digProgress).
+    public static bool HasRabbit(WoodPileState s) => s != null && RabbitButcherRules.IsRabbitMarker(s.jobItem);
+
+    public static void ReceiveRabbit(WoodPileState station, bool buck, float ageDays)
+    {
+        station.jobItem = RabbitButcherRules.LiveMarker;
+        station.jobCount = buck ? 1 : 0;
+        station.jobHours = 0f;
+        station.digProgress = ageDays;
+        if (WoodManager.Instance != null)
+            WoodManager.Instance.NotifyChanged(station);
+    }
+
     public static void Receive(WoodPileState station, bool rooster)
     {
         station.jobItem = ProcessingRules.LiveMarker;
@@ -154,8 +167,9 @@ public static class ProcessingStation
 
     public static string Header(WoodPileState s) =>
         HasGoat(s) ? GoatButcherRules.Header(s.jobItem, GoatBuck(s), s.digProgress, s.jobHours)
+        : HasRabbit(s) ? RabbitButcherRules.Header(s.jobItem, s.digProgress, s.jobHours)
                    : ProcessingRules.Header(s.jobItem, Rooster(s), s.litres, Firewood(s), HasPlucker(s)) + (HasGambrel(s) ? "  Gambrel" : "");
-    public static string Prompt(WoodPileState s) => HasGoat(s) ? GoatButcherRules.Prompt(s.jobItem) : ProcessingRules.Prompt(s.jobItem, s.litres, Firewood(s));
+    public static string Prompt(WoodPileState s) => HasGoat(s) ? GoatButcherRules.Prompt(s.jobItem) : HasRabbit(s) ? RabbitButcherRules.Prompt(s.jobItem) : ProcessingRules.Prompt(s.jobItem, s.litres, Firewood(s));
 
     public static string SecondaryPrompt(WoodPileState s)
     {
@@ -298,6 +312,16 @@ public static class ProcessingStation
             }
             if (s.jobItem == GoatButcherRules.WaitingMarker)
                 return GoatButcherRules.WaitingAimHint;
+            if (knife && s.jobItem == RabbitButcherRules.LiveMarker) // L3c
+            {
+                progress = s.jobHours / RabbitButcherRules.DispatchStrokes;
+                return RabbitButcherRules.DispatchAim(s.jobHours);
+            }
+            if (knife && s.jobItem == RabbitButcherRules.HungMarker)
+            {
+                progress = s.jobHours / RabbitButcherRules.DressStrokesFor(s.digProgress);
+                return RabbitButcherRules.DressAim(s.jobHours, s.digProgress);
+            }
             if (knife && s.jobItem == ProcessingRules.LiveMarker)
             {
                 progress = s.jobHours / ProcessingRules.DispatchStrokes;
@@ -329,6 +353,11 @@ public static class ProcessingStation
         if (s.kind == PileKind.ProcessingStation && HasGoat(s))
         {
             GoatStroke(s);
+            return true;
+        }
+        if (s.kind == PileKind.ProcessingStation && HasRabbit(s))
+        {
+            RabbitStroke(s);
             return true;
         }
         if (s.kind == PileKind.ProcessingStation && s.jobItem == ProcessingRules.LiveMarker)
@@ -422,6 +451,44 @@ public static class ProcessingStation
             ToolStatus.Banner(GoatButcherRules.Dressed(buck, age), 7f);
             if (JournalManager.Instance != null)
                 JournalManager.Instance.NoteHappening(KnowHowRules.Happening.GoatButchered);
+            ToolEvents.JobFinished();
+        }
+        WoodManager.Instance.NotifyChanged(s);
+    }
+
+    // A Knife stroke on a rabbit at the station (L3c): dispatch it, then skin and dress it hung by a hind leg.
+    static void RabbitStroke(WoodPileState s)
+    {
+        s.jobHours += 1f;
+        bool buck = s.jobCount == 1;
+        if (s.jobItem == RabbitButcherRules.LiveMarker)
+        {
+            if (s.jobHours >= RabbitButcherRules.DispatchStrokes)
+            {
+                s.jobItem = RabbitButcherRules.HungMarker;
+                s.jobHours = 0f;
+                ToolStatus.Banner(RabbitButcherRules.Thanks(buck) + " " + RabbitButcherRules.Hung, 6f);
+                if (JournalManager.Instance != null)
+                    JournalManager.Instance.NoteHappening(KnowHowRules.Happening.RabbitButchered);
+                ToolEvents.JobFinished();
+            }
+            WoodManager.Instance.NotifyChanged(s);
+            return;
+        }
+        if (s.jobHours >= RabbitButcherRules.DressStrokesFor(s.digProgress))
+        {
+            float age = s.digProgress;
+            s.jobItem = null;
+            s.jobCount = 0;
+            s.jobHours = 0f;
+            s.digProgress = 0f;
+            if (AudioManager.Instance != null)
+                AudioManager.Instance.SilenceNextRemoval();
+            foreach ((string item, int count) in RabbitButcherRules.Yield(age))
+                Give(item, count, s);
+            ToolStatus.Banner(RabbitButcherRules.Dressed(age), 7f);
+            if (JournalManager.Instance != null)
+                JournalManager.Instance.NoteHappening(KnowHowRules.Happening.RabbitButchered);
             ToolEvents.JobFinished();
         }
         WoodManager.Instance.NotifyChanged(s);
@@ -538,6 +605,15 @@ public static class ProcessingStation
             float size = GoatRules.IsKid(state.digProgress) ? 0.55f : GoatRules.IsGrown(state.digProgress) ? 1f : 0.8f;
             Piece(parent, pieces, new Vector3(-0.45f, 1.88f - 0.5f * size, 0.32f), new Vector3(0.32f * size, 0.95f * size, 0.26f * size), GoatCarcass);
         }
+        // A rabbit (L3c): sitting on the table, then hung by a hind leg from a hook on the cone's post.
+        if (state.jobItem == RabbitButcherRules.LiveMarker)
+            Rabbit(parent, pieces, state);
+        else if (state.jobItem == RabbitButcherRules.HungMarker)
+        {
+            float size = RabbitRules.IsGrown(state.digProgress) ? 1f : 0.8f;
+            Piece(parent, pieces, new Vector3(-0.62f, 1.18f, 0.12f), new Vector3(0.12f, 0.02f, 0.02f), Steel);
+            Piece(parent, pieces, new Vector3(-0.55f, 1.18f - 0.22f * size, 0.12f), new Vector3(0.11f * size, 0.42f * size, 0.1f * size), GoatCarcass);
+        }
         // The bird: head-down in the cone, then on the table to scald and pluck.
         if (state.jobItem == ProcessingRules.LiveMarker || state.jobItem == ProcessingRules.DispatchedMarker)
             Piece(parent, pieces, new Vector3(-0.8f, 1.22f, -0.12f), new Vector3(0.2f, 0.26f, 0.3f), Bird);
@@ -567,6 +643,26 @@ public static class ProcessingStation
             return;
         }
         Piece(parent, pieces, new Vector3(-0.95f, 0.55f * scale, 0.85f), new Vector3(0.8f * scale, 0.45f * scale, 0.3f * scale), GoatCoat);
+    }
+
+    // The rabbit waiting on the table: the rabbitry's art if it is in, or a small box.
+    static void Rabbit(Transform parent, List<GameObject> pieces, WoodPileState state)
+    {
+        float scale = RabbitRules.IsGrown(state.digProgress) ? 1f : 0.75f;
+        GameObject prefab = Resources.Load<GameObject>("Art/livestock_rabbit");
+        if (prefab != null)
+        {
+            GameObject art = Object.Instantiate(prefab, parent, false);
+            art.name = "Rabbit";
+            foreach (Collider c in art.GetComponentsInChildren<Collider>())
+                Object.DestroyImmediate(c);
+            art.transform.localPosition = new Vector3(0.5f, 0.875f, 0f);
+            art.transform.localRotation = Quaternion.Euler(0f, -90f, 0f);
+            art.transform.localScale = art.transform.localScale * scale;
+            pieces?.Add(art);
+            return;
+        }
+        Piece(parent, pieces, new Vector3(0.5f, 0.98f, 0f), new Vector3(0.36f * scale, 0.2f * scale, 0.2f * scale), new Color(0.6f, 0.52f, 0.42f));
     }
 
     static GameObject Piece(Transform parent, List<GameObject> pieces, Vector3 position, Vector3 scale, Color color)

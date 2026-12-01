@@ -140,7 +140,9 @@ public static class HandPoseRules
     {
         float m = side == HandSide.Right ? 1f : -1f;
         // New hands H1 (playtest 1): the new arms hold it from below its lower corners, fingers up its sides and round the back (FingerRules.Phone).
-        return new HandPose { X = 0.08f * m, Y = -0.19f, Z = 0.17f, Pitch = -55f, Yaw = -15f * m, Roll = 0f };
+        // Playtest (Mike, 2026-12-01): the two thumbs met in the same place; the right hand sits a little higher and nearer, so its thumb lies over the left's.
+        float over = side == HandSide.Right ? 0.012f : 0f;
+        return new HandPose { X = 0.08f * m, Y = -0.19f + over, Z = 0.17f - over, Pitch = -55f, Yaw = -15f * m, Roll = 0f };
     }
 
     // What the hands do while the world is live but no tool can be used: a Hand Cart being pushed, or a creek knock-down. Both drop whatever is in hand.

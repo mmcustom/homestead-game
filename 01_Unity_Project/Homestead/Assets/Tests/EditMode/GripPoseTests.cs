@@ -54,7 +54,9 @@ public class GripPoseTests
                 Mesh posed = Resources.Load<Mesh>("Art/" + pose + "_" + suffix);
                 if (posed == null)
                     continue;
-                MeshFilter plain = grip.GetComponentsInChildren<MeshFilter>(true).First(f => f.name == part);
+                MeshFilter plain = grip.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(f => f.name == part);
+                if (plain == null)
+                    continue; // the arms-pack hands (H1, 2026-11-30) are skinned and pose their fingers instead: no plain grip mesh to match
                 Assert.That(posed.vertexCount, Is.EqualTo(plain.sharedMesh.vertexCount), pose + " " + part);
                 Assert.That(posed.subMeshCount, Is.EqualTo(plain.sharedMesh.subMeshCount), pose + " " + part);
             }

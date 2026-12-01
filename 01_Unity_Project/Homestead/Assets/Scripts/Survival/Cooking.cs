@@ -27,6 +27,7 @@ public static class Cooking
         { "chicken_meat", "cooked_chicken" },
         { "chicken_eggs", "cooked_eggs" },   // slice L1a
         { "whole_chicken", "roast_chicken" }, // slice L1d
+        { "whole_rabbit", "roast_rabbit" },   // slice L3c
         { "giblets", "cooked_chicken" },
         { "soup_bones", "chicken_broth" },    // simmered with 1 L of water in the Cooking Pot, leaving Cooked Bones (Cook)
         { "small_game_meat", "cooked_small_game" },

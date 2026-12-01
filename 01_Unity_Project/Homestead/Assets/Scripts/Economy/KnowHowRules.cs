@@ -54,6 +54,8 @@ public static class KnowHowRules
     public const string Predators = "guarding_flock";
     public const string Mushrooms = "wild_mushrooms"; // Forest F3 (2026-11-30): Claude's draft text, for Mike to change as he likes
     public const string Beech = "beech_trees"; // Forest F2 (2026-11-30): Claude's draft text, for Mike to change as he likes
+    public const string Rabbits = "keeping_rabbits"; // slice L3 (2026-12-01): Claude's draft text, for Mike to change as he likes
+    public const string RabbitButcher = "butchering_rabbit"; // slice L3c (2026-12-01): Claude's draft text, for Mike to change as he likes
     public const string VetCare = "animal_health"; // slice L2f (2026-11-29): Claude's draft text, for Mike to change as he likes
     public const string Butchering = "butchering_goat"; // slice L2e (2026-11-29): Claude's draft text, for Mike to change as he likes
     public const string Herd = "guarding_herd"; // slice L2d (2026-11-29): Claude's draft text, for Mike to change as he likes
@@ -135,6 +137,8 @@ public static class KnowHowRules
         new Entry(VetCare, "Animal Health and the Vet", "Open the Vet app on your phone to see every goat's and bird's health, and when each one's care is next due.\n\nGoats need a CDT vaccination once a year (a kid needs its first), deworming every 3 months and their hooves trimmed every 2 months, and the Vet gives them a yearly checkup. Skip it and a goat is far likelier to fall sick, and a wormy doe gives less milk. Chickens need a flock checkup once a year.\n\nA sick or hurt animal gets weaker every hour until it is treated, and dies in a few days if it isn't. A coyote, fox or hawk sometimes hurts an animal instead of taking it, and a loose goat can come home hurt.\n\nThe Vet: book a routine visit for a goat shed (tomorrow at 9 a.m., $40 and $10 a goat) and it does everything due within the month; a flock checkup is $40 and $2 a bird. When an animal is sick or hurt, Call the Vet: it comes within the hour and treats every one, $120 and $25 each.\n\nOr do it yourself. The Trading Post sells Wound Kits, Livestock Medicine, CDT Vaccine and Dewormer. Send the goat to the Milk Stand from the shed screen and hold click on her with bare hands: an injury or sickness is treated first, then whatever is due. Treat a sick or hurt bird from the coop screen. Only the Vet does a checkup."),
         new Entry(Beech, "Beech Trees and Beechnuts", "Beech grow all through the woods. You can tell them by their smooth, pale grey bark, which no other tree here has. Fell one with the Axe like any hardwood: it gives the same Logs, Branches and Sticks.\n\nBeech leaves turn copper and gold in the Fall. The young ones keep their dead leaves, pale tan and rustling, all Winter, and drop them only as the new leaves come out in Spring.\n\nIn the Fall, look under the big beech for Beech Mast: small three-sided nuts and their spiny husks on the ground. Eat a few raw, roast them at a fire to make them more filling, or sell them at the Trading Post. A picked patch bears again next Fall."),
         new Entry(Mushrooms, "More Wild Mushrooms", "Four more mushrooms grow in these woods. Honey Mushrooms come up in clumps around old stumps and roots in the Fall. Beech Mushrooms grow in clusters on beech logs and trunks, from Fall into early Winter. Russulas, with their brittle red or yellow caps, stand on the woods floor through Summer and early Fall, and the pale Milk Caps from late Summer through the Fall.\n\nYou'll find patches of them, which go on your map, and single ones scattered through the woods that you just come across. Press E to pick them.\n\nNone of these is safe raw: eat one uncooked and you may fall sick. Cook them at a fire and they become Cooked Mushrooms, safe and more filling, or dry them on the Drying Rack. The Trading Post buys them, raw or cooked."),
+        new Entry(Rabbits, "Keeping Rabbits", "Rabbits live in a Rabbitry: a small shed with a wall of eight wire cages, a hay rack, a pellet feeder, a box for greens and water crocks. Build it from the Build tab (Farming and Livestock): mark out the site, deliver 8 Lumber, 2 Logs, 2 Wire Mesh and a Box of Nails, and finish it with the Hammer. Order a starter trio (2 does and a buck, $90) on your phone or from the rabbitry screen (E); they come the next morning.\n\nPress R at the rabbitry to put in Hay, a bag of Rabbit Pellets (Trading Post), greens (Tall Grass, Lettuce, Kale or Carrots) or water. Fence a ring at its door for a run: by day, with the door open, the rabbits go out and graze it. A rabbit eats little, but a rabbitry full of them adds up, and hungry or thirsty rabbits soon sicken.\n\nRabbits breed whenever you choose. On the rabbitry screen choose a grown doe and press Breed her: she is put in with the buck, and most of the time she takes (only half the time in deep winter). A month later she kindles 4 to 8 kits (fewer in winter), which nurse in her cage for 6 weeks and are grown at 5 months. Sell the extras as breeding stock, or butcher them.\n\nShut the door at dusk (R): foxes and raccoons come at night. In hot weather, rabbits out in the run or without water can suffer heatstroke, so keep them shut in the shade with water on hot afternoons. The droppings gather under the cages: equip the Shovel and press R to muck them out as Rabbit Manure, which goes straight onto a garden bed like Fertilizer. A full tray makes them sicken. Treat a sick or hurt rabbit from its screen with a Wound Kit or Livestock Medicine, or call the Vet."),
+        new Entry(RabbitButcher, "Butchering a Rabbit", "Choose a weaned rabbit on the rabbitry screen and press Butcher: it goes to your Processing Station. Equip the Knife and hold click on it to dispatch it, quickly and with thanks. It is hung by a hind leg; keep holding click to skin and dress it.\n\nOne rabbit gives a Whole Rabbit, its pelt as Small Furs, Soup Bones, and Blood and Offal, and a grown one Giblets too. Roast the Whole Rabbit at a fire, or sell it. Simmer the bones for broth and put the offal in the Compost Bin.\n\nThe pelt is Small Furs, like a trapped rabbit's: salt it to keep it, then scrape and dry it on the Hide Frame, soften and smoke it into Tanned Furs, and sew those into a Fur Hat or Fur Mittens. A doe nursing young kits can't be taken until they are 4 weeks old."),
     };
 
     public static bool TryGet(string id, out Entry entry)
@@ -154,7 +158,7 @@ public static class KnowHowRules
     // --- Triggers ---
 
     // Things that happen in the world, besides an item entering the pack.
-    public enum Happening { PotHung, HopperSitePlaced, PitSitePlaced, BloomerySitePlaced, SmithySitePlaced, Punched, SmokehouseSitePlaced, RootCellarSitePlaced, SawPitSitePlaced, HideFramePlaced, TanningVatPlaced, SawmillSitePlaced, GardenBedPlaced, RaisedBedPlaced, FencePlaced, ColdFramePlaced, HoopSitePlaced, GlassSitePlaced, HeatPlaced, WateringPlaced, VentOpenerPlaced, DeliveryPadPlaced, BarnPlaced, DrilledWellPlaced, PowerShedPlaced, PoweredPlaced, CordlessPlaced, ElectricianHired, HearthUpgraded, ChickensKept, ChicksHatched, FlockGuarded, BirdProcessed, GoatsKept, GoatsMilked, DairyMade, GoatsGuarded, GoatButchered, AnimalAiling }
+    public enum Happening { PotHung, HopperSitePlaced, PitSitePlaced, BloomerySitePlaced, SmithySitePlaced, Punched, SmokehouseSitePlaced, RootCellarSitePlaced, SawPitSitePlaced, HideFramePlaced, TanningVatPlaced, SawmillSitePlaced, GardenBedPlaced, RaisedBedPlaced, FencePlaced, ColdFramePlaced, HoopSitePlaced, GlassSitePlaced, HeatPlaced, WateringPlaced, VentOpenerPlaced, DeliveryPadPlaced, BarnPlaced, DrilledWellPlaced, PowerShedPlaced, PoweredPlaced, CordlessPlaced, ElectricianHired, HearthUpgraded, ChickensKept, ChicksHatched, FlockGuarded, BirdProcessed, GoatsKept, GoatsMilked, DairyMade, GoatsGuarded, GoatButchered, AnimalAiling, RabbitsKept, RabbitsBred, RabbitButchered }
 
     // Entries a first-held item unlocks (none for most items). Ash opens both "Ash" and "From Ash to Potash".
     public static string[] ForItem(string itemId)
@@ -257,6 +261,10 @@ public static class KnowHowRules
             case VetRules.DewormerId:
             case VetRules.WoundKitId:
             case VetRules.MedicineId: return new[] { VetCare }; // slice L2f
+            case RabbitRules.PelletsId:
+            case RabbitRules.ManureId: return new[] { Rabbits }; // slice L3
+            case RabbitButcherRules.WholeId:
+            case RabbitButcherRules.RoastId: return new[] { RabbitButcher }; // slice L3c
             case BeechRules.NutsId:
             case BeechRules.RoastedId: return new[] { Beech }; // Forest F2
             case MushroomRules.HoneyId:
@@ -315,6 +323,9 @@ public static class KnowHowRules
             case Happening.GoatsGuarded: return new[] { Herd }; // slice L2d
             case Happening.GoatButchered: return new[] { Butchering }; // slice L2e
             case Happening.AnimalAiling: return new[] { VetCare }; // slice L2f
+            case Happening.RabbitsKept:
+            case Happening.RabbitsBred: return new[] { Rabbits }; // slice L3
+            case Happening.RabbitButchered: return new[] { RabbitButcher }; // slice L3c
             default: return Array.Empty<string>();
         }
     }
@@ -498,8 +509,13 @@ public static class KnowHowRules
             // Animal health (L2f).
             case VetRules.VaccineId: return "One yearly CDT shot: hold click on a goat on the Milk Stand.";
             case VetRules.DewormerId: return "Deworms one goat for 3 months: hold click on her on the Milk Stand.";
-            case VetRules.WoundKitId: return "Treats a hurt goat on the Milk Stand, or a bird from the coop screen.";
-            case VetRules.MedicineId: return "Treats a sick goat on the Milk Stand, or a bird from the coop screen.";
+            case VetRules.WoundKitId: return "Treats a hurt goat on the Milk Stand, or a bird or rabbit from its screen.";
+            case VetRules.MedicineId: return "Treats a sick goat on the Milk Stand, or a bird or rabbit from its screen.";
+            // Rabbits (L3).
+            case RabbitRules.PelletsId: return "Press R at a Rabbitry to fill the feeder. Feeds 8 rabbits two weeks.";
+            case RabbitRules.ManureId: return "Cold manure: E at a garden bed spreads it like Fertilizer.";
+            case RabbitButcherRules.WholeId: return "Roast it at a fire, or sell it at the Trading Post. Keeps 3 days.";
+            case RabbitButcherRules.RoastId: return "A hearty meal. Eat it within a few days.";
             // Beech (Forest F2).
             case BeechRules.NutsId: return "Eat a few raw, roast them at a fire, or sell them at the Trading Post.";
             case BeechRules.RoastedId: return "Toasty and filling. A good snack to carry.";

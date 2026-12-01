@@ -829,6 +829,8 @@ public class CraftingScreen : GameScreen
             case PileKind.ProcessingStation:
             case PileKind.GoatShedSite:
             case PileKind.MilkStand:
+            case PileKind.RabbitrySite:
+            case PileKind.Rabbitry:
             case PileKind.GoatShed: return BuildCategories[8];
             default: return BuildCategories[1];
         }
@@ -1106,6 +1108,8 @@ public class CraftingScreen : GameScreen
             case PileKind.ProcessingStation: return ProcessingRules.Help + GoatButcherRules.Help; // slice L1d, the Gambrel L2e
             case PileKind.GoatShedSite: return GoatRules.SiteHelp();      // slice L2a
             case PileKind.GoatShed: return GoatRules.ShedHelp;
+            case PileKind.RabbitrySite: return RabbitRules.SiteHelp();   // slice L3
+            case PileKind.Rabbitry: return RabbitRules.ShedHelp;
             case PileKind.MilkStand: return GoatRules.StandHelp;          // slice L2b
             case PileKind.CabinPropaneHeater: return HearthRules.Help(true);
             case PileKind.CabinElectricHeater: return HearthRules.Help(false);

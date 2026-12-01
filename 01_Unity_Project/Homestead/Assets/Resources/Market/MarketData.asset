@@ -559,6 +559,13 @@ MonoBehaviour:
     kind: 1
     seasonalBuy: 0
     sellCents: 0
+  - itemId: whole_rabbit
+    group: 6
+    pool: whole_rabbit
+    baseCents: 600
+    kind: 1
+    seasonalBuy: 0
+    sellCents: 0
   - itemId: cooked_goat
     group: 6
     pool: goat_meat
@@ -1480,6 +1487,13 @@ MonoBehaviour:
     group: 7
     pool: livestock_medicine
     baseCents: 1000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: rabbit_pellets
+    group: 7
+    pool: rabbit_pellets
+    baseCents: 1400
     kind: 0
     seasonalBuy: 0
     sellCents: 0

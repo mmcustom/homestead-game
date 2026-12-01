@@ -632,3 +632,81 @@ What one bird gives:
 ## Not in L2f (next)
 - A Vet's truck that drives up for visits.
 - L3 rabbits and L4 fields, from the Farming and Livestock plan.
+# Rabbits (L3): Mike's answers (2026-12-01)
+- **Housing:** a Rabbitry: a small shed with a wall of wire cages.
+- **Feed:** Hay, Rabbit Pellets (bought), garden greens, and grazing in a fenced run off the rabbitry.
+- **Breeding:** all year round, slower in winter. The player chooses when to put a doe in with the buck. A 31-day gestation, 4 to 8 kits, weaned at 6 weeks, grown at about 5 months; fewer and smaller litters in deep winter. (This replaces Rabbits.md's game-fast 15-day numbers.)
+- **Trouble:** night predators at an open door; summer heat; Vet care.
+- **Butchering:** like the chicken, at the Processing Station with the Knife: a Whole Rabbit, the pelt, giblets, bones and offal.
+- **Pelts:** Small Furs (the same as a trapped rabbit's), which go on to the Fur Hat and Fur Mittens.
+- **Stock:** a trio of 2 does and a buck; live rabbits sold as breeding stock; the manure goes straight onto the garden.
+
+# L3 as built (2026-12-01): rabbits
+The numbers are Claude's first pass, for Mike to change. RabbitRules and RabbitButcherRules have every number and word.
+
+## The Rabbitry
+- **Build tab, Farming and Livestock:** a staged site. Deliver 8 Lumber, 2 Logs, 2 Wire Mesh and a Box of Nails in any order, then finish it with the Hammer (30 blows). Turn it with the wheel so the open front faces where you like.
+- **What it is:** a 2.4 m by 1.6 m shed, open at the front, with 8 wire cages in two tiers along the back. A doe's kits share her cage until they are weaned.
+- **Its stores:** a hay rack (one bale, 20 kg), a pellet feeder (one 25 kg bag), a greens box (10 kg) and water crocks (20 L).
+- **R at the rabbitry,** in turn: a bale of Hay, a bag of Rabbit Pellets, greens (Tall Grass, Lettuce, Kale, Carrots, by their weight), or water; with nothing to put in, R shuts or opens the doors.
+- **R with the Shovel** mucks out the droppings tray as Rabbit Manure.
+- **R with the Hammer** takes it down for half its materials, once it is empty.
+- **E** opens the rabbitry screen.
+- **Saved on its pile:** soilMoisture Hay, leachHours Pellets, contaminatedHours greens, jobHours water, digProgress run grass, chillDays run area, cropDamage hours without food or water, cropFlags bit 1 the doors shut, picksTaken tonight's raider hour, soilSpent droppings, jobCount the day of the last heat warning.
+- **Art:** drawn by code for now (plank walls, wire cages, the stores); `structure_rabbitry` is the swap point for a Blender model.
+
+## Feeding and the run
+- **A day:** a grown rabbit eats 0.2 kg and drinks 0.5 L; a young one 0.12 kg and 0.3 L; a doe nursing a litter 0.45 kg and 1 L. Kits take nothing of their own.
+- **Order:** grass in the run when they are out, then greens, Pellets and Hay.
+- **The run:** the closed ring of fence the spot just outside the front stands in (the goats' pen rules, from 4 m²). They are out from 7 a.m. to 7 p.m. with the doors open. The grass grows by the season, as in the goat pen.
+- **Neglect:** a day without food or water and they're hungry; after 2 days they sicken (a sick rabbit lasts about 3 days); fed again, they mend.
+
+## The rabbits
+- **Ordering:** on the phone (Contractors, a Rabbits section) or from the screen, delivered at 9 a.m. the next day. A starter trio (2 does and a buck) is $90; a doe $35; a buck $30. Bought rabbits are 6 months old.
+- **Ages:** a kit until 6 weeks (nursing in its mother's cage), young until 5 months, then grown.
+- **Selling:** a weaned rabbit, from the screen, as breeding stock: grown, half what one costs; young, $10. Unweaned kits can't be sold, and nor can a doe with kits under 4 weeks old; selling a doe with older kits weans them.
+- **Crowded:** past 8 weaned rabbits the screen warns in red and orders stop until some are sold or butchered.
+
+## Breeding
+- **Breed her** (screen): a grown, healthy doe, not carrying, whose youngest kits are at least 4 weeks old, with a grown, healthy buck in the rabbitry. Once a day.
+- **She takes** 85% of the time; in December, January and February 50%.
+- **She kindles** 31 days later: 4 to 8 kits, or 2 to 5 in deep winter. A banner and a Journal note.
+- **If she dies,** kits under 3 weeks die with her; older ones are weaned early.
+
+## The droppings
+- Each weaned rabbit drops 0.15 kg a day into the tray (40 kg).
+- The Shovel takes it out 5 kg at a time as **Rabbit Manure** (5 kg), which E spreads on a garden bed just like Fertilizer.
+- A full tray makes sickness twice as likely.
+
+## Troubles
+- **Foxes and raccoons:** at 9 p.m., 1 night in 6, something comes between 10 p.m. and 4 a.m. Shut doors keep it out. Otherwise it takes a kit, else a young rabbit, else 1 time in 3 a grown one; a third of the time it only hurts one.
+- **Heat:** from 30 °C, each hour, a rabbit out in the run or in a rabbitry with no water has a 1 in 30 chance of heatstroke (a sickness); shut in the shade with water, 1 in 400. A warning banner once a day.
+- **Sickness:** rolled at 7 a.m., 1 in 700 a day; twice that with the checkup overdue, twice again with a full tray.
+
+## The Vet
+- A sick or hurt rabbit loses health as a bird does.
+- **Treat** (screen): a Wound Kit or Livestock Medicine from the pack.
+- **The Vet app:** each rabbitry has a checkup row ($40 and $2 a rabbit, next morning at 9; it treats any that are ailing). An emergency call-out treats the rabbits too.
+
+## Butchering (L3c)
+- **Butcher** (screen): a weaned rabbit (not a doe with kits under 4 weeks) goes to the nearest free Processing Station and leaves the rabbitry. No Gambrel needed.
+- **At the station:** the Knife, hold click: dispatch (2 strokes, a quiet thank-you), then it is hung by a hind leg; skin and dress (8 strokes for a grown rabbit, 6 for a young one).
+- **It gives:** a Whole Rabbit, Small Furs (the pelt), Soup Bones, Blood and Offal, and Giblets from a grown rabbit.
+- **Whole Rabbit** (1.2 kg, 3 days) roasts at a fire into a **Roast Rabbit**; the Trading Post pays $6.
+- **Small Furs** go the trapped rabbit's way: salt, the Hide Frame, softening, the Smokehouse, Tanned Furs, then a Fur Hat or Fur Mittens.
+
+## Items and the market
+- **Rabbit Pellets** (25 kg, $14, Stocked), **Rabbit Manure** (5 kg, not sold), **Whole Rabbit** ($6, bought), **Roast Rabbit** (40 hunger, 5 days).
+
+## Know-how and tips
+- **Entry 55, Keeping Rabbits** and **Entry 56, Butchering a Rabbit** (drafts for Mike to change).
+- Tips of 80 characters or fewer for the four new items; the Wound Kit and Medicine tips now mention rabbits.
+
+## Art
+- **livestock_rabbit:** the Forest Animals Pack rabbit with HDRP materials (body, and the fur shell cut out by its alpha) and its own controller (idle, walk, run, eat, sit, lie, look). Built by Homestead > Art > Build Rabbit From Animals Pack (RabbitArtBuilder).
+- **animal_rabbit** (the wild rabbit) is the same rabbit at 0.8 scale, with Pose_Alive, Pose_Dead (the end of its Death clip) and Vitals. The old Blender rabbit is kept as animal_rabbit_blender.
+- **Editor tool:** PrefabPreview renders art to Temp/McpShots for checking.
+
+## Not in L3 (next)
+- Blender models for the Rabbitry and the four new items. For now RabbitryArtBuilder (Homestead > Art > Build Rabbitry And Rabbit Items) bakes the code-drawn shell into structure_rabbitry and makes simple block models for item_rabbit_pellets, item_rabbit_manure, item_whole_rabbit and item_roast_rabbit, so they have Build and Inventory icons.
+- L4 fields.

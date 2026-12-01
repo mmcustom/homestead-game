@@ -116,10 +116,18 @@ public static class GoatShed
         var cells = new List<Vector2>();
         if (shed == null || WoodManager.Instance == null)
             return cells;
+        return PenCellsFrom(FrontPoint(shed));
+    }
+
+    // The 1 m squares of the closed fence ring a point stands in (the goats' pen, the rabbits' run, L3), or none past 40 m out or with no ring.
+    public static List<Vector2> PenCellsFrom(Vector3 start)
+    {
+        var cells = new List<Vector2>();
+        if (WoodManager.Instance == null)
+            return cells;
         List<FenceRules.Segment> rings = FenceRules.Rings(WoodManager.Instance.FenceSegments());
         if (rings.Count < 3)
             return cells;
-        Vector3 start = FrontPoint(shed);
         float g = GoatRules.PenGridMetres;
         int reach = Mathf.CeilToInt(GoatRules.PenMaxMetres / g);
         if (!FenceRules.Inside(rings, new FenceRules.Point(start.x, start.z)))
