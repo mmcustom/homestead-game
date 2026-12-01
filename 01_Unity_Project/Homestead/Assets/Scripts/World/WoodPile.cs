@@ -1269,6 +1269,18 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
     }
 
     // A hollowed-log barrel with the water showing at its level. A Rain Barrel is a bigger one with a dark rim band.
+    // The barrel art (structure_barrel_hd, 2026-12-01) bulges and narrows toward the top, so the water level
+    // follows its inside: inner width as a fraction of the art's outer width, every tenth of its height.
+    static readonly float[] BarrelArtInside = { 0.866f, 0.884f, 0.888f, 0.916f, 0.926f, 0.94f, 0.908f, 0.884f, 0.838f, 0.76f, 0.726f }; // the ninth narrowed for the rim (BarrelRimBuilder)
+    const float BarrelArtExtraWidth = 0.048f; // the art is this much wider than the primitive barrel
+
+    public static float BarrelArtInsideWidth(float width, float height, float y)
+    {
+        float h = Mathf.Clamp01(y / height) * (BarrelArtInside.Length - 1);
+        int i = Mathf.Min((int)h, BarrelArtInside.Length - 2);
+        return Mathf.Lerp(BarrelArtInside[i], BarrelArtInside[i + 1], h - i) * (width + BarrelArtExtraWidth);
+    }
+
     void BuildBarrel()
     {
         bool rain = state.kind == PileKind.RainBarrel;
@@ -1281,8 +1293,18 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
         int capacity = WoodManager.Instance != null ? WoodManager.Instance.CapacityOf(state.kind) : 1;
         float fill = Mathf.Clamp01(state.Total / (float)Mathf.Max(1, capacity));
         if (fill > 0f)
-            Tinted(Piece(PrimitiveType.Cylinder, new Vector3(0f, 0.08f + (height - 0.1f) * fill, 0f), Vector3.zero, new Vector3(width - 0.08f, 0.005f, width - 0.08f), null),
-                   new Color(0.22f, 0.3f, 0.34f));
+        {
+            float level = 0.08f + (height - 0.1f) * fill;
+            float water = width - 0.08f;
+            bool art = Resources.Load<GameObject>(ArtPrefix + ArtSwap.StructureId(state.kind)) != null;
+            if (art)
+                water = Mathf.Min(water, BarrelArtInsideWidth(width, height, level) - 0.02f);
+            // With the art, the water is the bucket's dark glossy water (Mike, 2026-12-01: the plain disc caught the sky and read as white).
+            Material wet = art ? Resources.Load<Material>(ArtPrefix + "tool_bucket_water") : null;
+            GameObject surface = Piece(PrimitiveType.Cylinder, new Vector3(0f, level, 0f), Vector3.zero, new Vector3(water, 0.005f, water), wet);
+            if (wet == null)
+                Tinted(surface, new Color(0.22f, 0.3f, 0.34f));
+        }
         box.center = new Vector3(0f, height / 2f, 0f);
         box.size = new Vector3(width + 0.05f, height, width + 0.05f);
     }

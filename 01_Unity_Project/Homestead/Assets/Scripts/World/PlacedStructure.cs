@@ -47,6 +47,8 @@ public static class StructureVisuals
             case PileKind.GoatShedSite: GoatShed.BuildSite(parent, state, pieces, out boxCenter, out boxSize); return;          // the goat shed's site (L2a)
             case PileKind.GoatShed: GoatShed.Build(parent, state, pieces, out boxCenter, out boxSize); return;                  // the shed, its rack, trough and goats
             case PileKind.MilkStand: MilkStand.Build(parent, state, pieces, out boxCenter, out boxSize); return;                // the stand, and a doe on it (L2b)
+            case PileKind.RabbitrySite: Rabbitry.BuildSite(parent, state, pieces, out boxCenter, out boxSize); return;          // the rabbitry's site (L3)
+            case PileKind.Rabbitry: Rabbitry.Build(parent, state, pieces, out boxCenter, out boxSize); return;                  // the rabbitry, its cages and rabbits
             case PileKind.PowerShed:
             case PileKind.SolarRack:
             case PileKind.Generator: PowerStructures.Build(parent, state, pieces, out boxCenter, out boxSize); return; // the power system (E1)
@@ -1540,6 +1542,7 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
                 case PileKind.ProcessingStation: return ProcessingStation.Prompt(state); // scald, or what to do next (L1d)
                 case PileKind.GoatShed: return GoatShed.Prompt(state); // the shed screen (L2a)
                 case PileKind.MilkStand: return MilkStand.Prompt(state); // send her back (L2b)
+                case PileKind.Rabbitry: return Rabbitry.Prompt(state); // the rabbitry screen (L3)
                 case PileKind.DrilledWellSite: return DrilledSitePrompt();
                 case PileKind.PowerShed:
                 case PileKind.SolarRack:
@@ -3684,6 +3687,8 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
                     return GoatShed.Header(state);
                 case PileKind.MilkStand:
                     return MilkStand.Header(state);
+                case PileKind.Rabbitry:
+                    return Rabbitry.Header(state);
                 case PileKind.HoseBib:
                 case PileKind.HoseReel:
                 case PileKind.HandPump:
@@ -3741,6 +3746,8 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
                 return GoatShed.SecondaryPrompt(state); // fill the hay rack or the trough (L2a)
             if (MilkStand.IsKind(state.kind))
                 return MilkStand.SecondaryPrompt(state); // the Hammer takes it down (L2b)
+            if (Rabbitry.IsKind(state.kind))
+                return Rabbitry.SecondaryPrompt(state); // feed, water, the door, the Shovel (L3)
             if (state.kind == PileKind.DrilledWell)
                 return PoweredUpgrades.WellSecondaryPrompt(state); // fit the pump, or lay pipe (E2)
             if (state.kind == PileKind.VentOpener)
@@ -3824,6 +3831,7 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
             case PileKind.ChickenCoop: ChickenCoop.Interact(this); break; // the coop screen (L1a)
             case PileKind.GoatShed: GoatShed.Interact(this); break; // the shed screen (L2a)
             case PileKind.MilkStand: MilkStand.Interact(state); break; // send her back to the herd (L2b)
+            case PileKind.Rabbitry: Rabbitry.Interact(this); break; // the rabbitry screen (L3)
             case PileKind.ProcessingStation: // scald the bird; with no bird, take what was left on it (L1d)
                 if (!ProcessingStation.Busy(state) && ProcessingStation.TakeLeftovers(state))
                     break;
@@ -4096,6 +4104,15 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
                 ToolStatus.Flash(GoatRules.StandBusy, 3f);
             else if (WoodManager.HammerEquipped)
                 Dismantle(); // half its materials back (L2b)
+        }
+        else if (Rabbitry.IsKind(state.kind))
+        {
+            if (WoodManager.HammerEquipped && Rabbitry.HasRabbits(state))
+                ToolStatus.Flash(RabbitRules.RabbitsFirst, 3f);
+            else if (WoodManager.HammerEquipped)
+                Dismantle(); // half its materials back (L3)
+            else
+                ToolStatus.Flash(Rabbitry.Secondary(state), 3f); // R feeds, waters, mucks out or shuts the door
         }
         else if (GoatShed.IsKind(state.kind))
         {

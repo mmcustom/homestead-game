@@ -168,6 +168,7 @@ public static class MarketCatalog
         Row(DairyRules.CheeseId, MarketGroup.Farm, DairyRules.CheeseCents, MarketKind.Bought), // slice L2c
         Row(DairyRules.ButterId, MarketGroup.Farm, DairyRules.ButterCents, MarketKind.Bought),
         Row(GoatButcherRules.MeatId, MarketGroup.Farm, GoatButcherRules.MeatCents, MarketKind.Bought), // slice L2e
+        Row(RabbitButcherRules.WholeId, MarketGroup.Farm, RabbitButcherRules.WholeCents, MarketKind.Bought), // slice L3c: a dressed rabbit
         Row(GoatButcherRules.CookedId, MarketGroup.Farm, GoatButcherRules.CookedCents, MarketKind.Bought, pool: GoatButcherRules.MeatId),
         Homemade("firewood", MarketGroup.WoodStone, 100), // these three on the shelf since 2026-11-27
         Homemade("logs", MarketGroup.WoodStone, 300),
@@ -337,6 +338,7 @@ public static class MarketCatalog
         Row(VetRules.DewormerId, MarketGroup.Stocked, VetRules.DewormerCents, MarketKind.Stocked),
         Row(VetRules.WoundKitId, MarketGroup.Stocked, VetRules.WoundKitCents, MarketKind.Stocked),
         Row(VetRules.MedicineId, MarketGroup.Stocked, VetRules.MedicineCents, MarketKind.Stocked),
+        Row(RabbitRules.PelletsId, MarketGroup.Stocked, RabbitRules.PelletsCents, MarketKind.Stocked),   // L3
         // Everything you need or can build (Mike, 2026-11-27; SupplyRules): the materials the store did not deal in, now bought and sold, and Iron Bars sold only.
         Homemade(SupplyRules.SticksId, MarketGroup.WoodStone, SupplyRules.SticksCents),
         Homemade(SupplyRules.BranchesId, MarketGroup.WoodStone, SupplyRules.BranchesCents),

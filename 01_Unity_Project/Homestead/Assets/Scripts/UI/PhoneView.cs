@@ -710,6 +710,46 @@ public class PhoneView : MonoBehaviour
                 }
             }
         Fixed(Label(content, $"Goats are delivered to the shed the next morning at {GoatRules.ArriveHour} a.m.", 15, new Color(1f, 1f, 1f, 0.7f), TextAnchor.UpperLeft, false).gameObject, 44f);
+
+        // Rabbits (slice L3): rabbits for each finished rabbitry, delivered the next morning.
+        Section("Rabbits");
+        var hutches = new List<WoodPileState>();
+        if (wood != null)
+            foreach (WoodPileState pile in wood.Piles)
+                if (pile.kind == PileKind.Rabbitry)
+                    hutches.Add(pile);
+        if (hutches.Count == 0 || stock == null)
+            Fixed(Label(content, RabbitRules.NoShed, 17, new Color(1f, 1f, 1f, 0.85f), TextAnchor.MiddleLeft, false).gameObject, 66f);
+        else
+            foreach (WoodPileState hutch in hutches)
+            {
+                int rabbits = stock.RabbitsWeaned(hutch.id), coming = stock.RabbitsOnTheWay(hutch.id);
+                Row(RabbitRules.ShedName, $"{rabbits} of {RabbitRules.Capacity} rabbits" + (coming > 0 ? $", {coming} on the way" : ""));
+                WoodPileState target = hutch;
+                if (RabbitRules.Fits(rabbits, coming, RabbitRules.StarterDoes + RabbitRules.StarterBucks))
+                    Action($"Starter trio: 2 does, 1 buck  ({Money.Format(RabbitRules.StarterTrioCents)})", new Color(0.75f, 0.55f, 0.2f), () =>
+                    {
+                        stock.OrderRabbits(target, RabbitRules.StarterDoes, RabbitRules.StarterBucks, RabbitRules.StarterTrioCents, out string message);
+                        Show("contractors");
+                        Toast(message);
+                    });
+                if (RabbitRules.Fits(rabbits, coming, 1))
+                {
+                    Action($"A doe  ({Money.Format(RabbitRules.DoeCents)})", new Color(0.75f, 0.55f, 0.2f), () =>
+                    {
+                        stock.OrderRabbits(target, 1, 0, RabbitRules.DoeCents, out string message);
+                        Show("contractors");
+                        Toast(message);
+                    });
+                    Action($"A buck  ({Money.Format(RabbitRules.BuckCents)})", new Color(0.75f, 0.55f, 0.2f), () =>
+                    {
+                        stock.OrderRabbits(target, 0, 1, RabbitRules.BuckCents, out string message);
+                        Show("contractors");
+                        Toast(message);
+                    });
+                }
+            }
+        Fixed(Label(content, $"Rabbits are delivered to the rabbitry the next morning at {RabbitRules.ArriveHour} a.m.", 15, new Color(1f, 1f, 1f, 0.7f), TextAnchor.UpperLeft, false).gameObject, 44f);
     }
 
     // The Vet (slice L2f): an emergency call-out when an animal is sick or hurt; each goat shed's records and a routine visit; each coop's flock checkup.
@@ -784,6 +824,29 @@ public class PhoneView : MonoBehaviour
                 Row("Flock checkup", $"Booked: the Vet comes at {VetRules.RoutineArriveHour} a.m.");
             else
                 Action($"Book a flock checkup  ({Money.Format(VetRules.FlockCents(birds.Count))})", green, () => book(VetRules.FlockVisit, id));
+        }
+        foreach (WoodPileState hutch in wood.Piles)
+        {
+            if (hutch.kind != PileKind.Rabbitry)
+                continue;
+            List<RabbitState> rabbits = stock.RabbitsIn(hutch.id);
+            Section($"{RabbitRules.ShedName}: {rabbits.Count} rabbits");
+            if (rabbits.Count == 0)
+                continue;
+            float check = 0f;
+            int ill = 0;
+            foreach (RabbitState r in rabbits)
+            {
+                check = Mathf.Max(check, r.checkDays);
+                if (r.ailment != VetRules.None)
+                    ill++;
+            }
+            Row("The rabbits", VetRules.RabbitCheck(check) + (ill > 0 ? $", {ill} sick or hurt" : ", all well"));
+            int id = hutch.id;
+            if (stock.VetBooked(VetRules.RabbitVisit, id))
+                Row("Rabbitry checkup", $"Booked: the Vet comes at {VetRules.RoutineArriveHour} a.m.");
+            else
+                Action($"Book a rabbitry checkup  ({Money.Format(VetRules.FlockCents(rabbits.Count))})", green, () => book(VetRules.RabbitVisit, id));
         }
         Fixed(Label(content, VetRules.Footer, 15, new Color(1f, 1f, 1f, 0.7f), TextAnchor.UpperLeft, false).gameObject, 110f);
     }

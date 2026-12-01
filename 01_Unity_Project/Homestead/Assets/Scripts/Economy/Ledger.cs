@@ -161,6 +161,7 @@ public static class LedgerCategories
         { ChickenRules.AutoDoorId, LedgerCategory.BuyBuildingMaterials }, { ChickenRules.NettingId, LedgerCategory.BuyBuildingMaterials }, // L1c
         { ProcessingRules.PluckerId, LedgerCategory.BuyOtherGoods }, // L1d
         { GoatRules.HayId, LedgerCategory.BuyOtherGoods }, // L2a
+        { RabbitRules.PelletsId, LedgerCategory.BuyOtherGoods }, // L3
         { DairyRules.RennetId, LedgerCategory.BuyOtherGoods }, { DairyRules.ChurnId, LedgerCategory.BuyOtherGoods }, // L2c
         { GoatRules.TrimmersId, LedgerCategory.BuyOtherGoods }, // L2d
         { GoatButcherRules.GambrelId, LedgerCategory.BuyOtherGoods }, // L2e

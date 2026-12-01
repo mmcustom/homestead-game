@@ -127,6 +127,7 @@ public class PlacementMode : MonoBehaviour
             case PileKind.ProcessingStation:    // L1d
             case PileKind.GoatShedSite:         // the open side faces the way it is turned (L2a)
             case PileKind.MilkStand:            // the stanchion faces the way it is turned (L2b)
+            case PileKind.RabbitrySite:         // the door faces the way it is turned (L3)
             case PileKind.RootCellarSite:
             case PileKind.SawPitSite:
             case PileKind.SawmillSite:

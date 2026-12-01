@@ -544,10 +544,14 @@ public static class GardenBeds
     }
 
     // Fertilizer goes on when the soil is worn and nothing else is to be done with E (GB2).
-    static bool CanFertilize(WoodPileState s) => (IsDug(s) && s.soilSpent > 0.01f && Carried(GardenRules.FertilizerId) > 0 && !Dead(s)) || CanHotbed(s);
+    static bool CanFertilize(WoodPileState s) => (IsDug(s) && s.soilSpent > 0.01f && FertilizerCarried() > 0 && !Dead(s)) || CanHotbed(s);
+
+    // Fertilizer, or Rabbit Manure, which goes on just the same (L3: cold manure, no composting needed). The manure is spread first.
+    static int FertilizerCarried() => Carried(GardenRules.FertilizerId) + Carried(RabbitRules.ManureId);
 
     static string FertilizePrompt(WoodPileState s) => CanHotbed(s) ? GreenhouseHeatRules.HotbedPrompt(Carried(GardenRules.FertilizerId)) :
-        $"Spread Fertilizer  ({GardenRules.FertilizerToRich(s.soilSpent)} to make it rich; you carry {Carried(GardenRules.FertilizerId)})";
+        (Carried(RabbitRules.ManureId) > 0 ? $"Spread Rabbit Manure  ({GardenRules.FertilizerToRich(s.soilSpent)} to make it rich; you carry {FertilizerCarried()})"
+                                           : $"Spread Fertilizer  ({GardenRules.FertilizerToRich(s.soilSpent)} to make it rich; you carry {Carried(GardenRules.FertilizerId)})");
 
     // What E does now, in Interact's order (water, plant, clear, harvest), or null when E does nothing.
     public static string ActionE(WoodPileState s)
@@ -739,13 +743,14 @@ public static class GardenBeds
             MakeHotbed(s);
             return;
         }
-        if (Inventory.RemoveFromPlayer(GardenRules.FertilizerId, 1) < 1)
+        bool manure = Carried(RabbitRules.ManureId) > 0;
+        if (Inventory.RemoveFromPlayer(manure ? RabbitRules.ManureId : GardenRules.FertilizerId, 1) < 1)
             return;
         s.soilSpent = GardenRules.AfterFertilizer(s.soilSpent);
         WoodManager.Instance.NotifyChanged(s);
         if (AudioManager.Instance != null)
             AudioManager.Instance.PlayDig(s.position);
-        ToolStatus.Flash($"Spread Fertilizer on the bed - {GardenRules.FertilityText(s.soilSpent)}", 3f);
+        ToolStatus.Flash($"Spread {(manure ? "Rabbit Manure" : "Fertilizer")} on the bed - {GardenRules.FertilityText(s.soilSpent)}", 3f);
     }
 
     // Every litre of water carried, raw or purified.

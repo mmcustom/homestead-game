@@ -638,3 +638,25 @@ Four more mushrooms grow in these woods. Honey Mushrooms come up in clumps aroun
 You'll find patches of them, which go on your map, and single ones scattered through the woods that you just come across. Press E to pick them.
 
 None of these is safe raw: eat one uncooked and you may fall sick. Cook them at a fire and they become Cooked Mushrooms, safe and more filling, or dry them on the Drying Rack. The Trading Post buys them, raw or cooked.
+
+## 55. Keeping Rabbits
+
+Trigger: placing a Rabbitry or its site, opening the rabbitry screen, ordering rabbits, or first holding Rabbit Pellets or Rabbit Manure.
+
+Rabbits live in a Rabbitry: a small shed with a wall of eight wire cages, a hay rack, a pellet feeder, a box for greens and water crocks. Build it from the Build tab (Farming and Livestock): mark out the site, deliver 8 Lumber, 2 Logs, 2 Wire Mesh and a Box of Nails, and finish it with the Hammer. Order a starter trio (2 does and a buck, $90) on your phone or from the rabbitry screen (E); they come the next morning.
+
+Press R at the rabbitry to put in Hay, a bag of Rabbit Pellets (Trading Post), greens (Tall Grass, Lettuce, Kale or Carrots) or water. Fence a ring at its door for a run: by day, with the door open, the rabbits go out and graze it. A rabbit eats little, but a rabbitry full of them adds up, and hungry or thirsty rabbits soon sicken.
+
+Rabbits breed whenever you choose. On the rabbitry screen choose a grown doe and press Breed her: she is put in with the buck, and most of the time she takes (only half the time in deep winter). A month later she kindles 4 to 8 kits (fewer in winter), which nurse in her cage for 6 weeks and are grown at 5 months. Sell the extras as breeding stock, or butcher them.
+
+Shut the door at dusk (R): foxes and raccoons come at night. In hot weather, rabbits out in the run or without water can suffer heatstroke, so keep them shut in the shade with water on hot afternoons. The droppings gather under the cages: equip the Shovel and press R to muck them out as Rabbit Manure, which goes straight onto a garden bed like Fertilizer. A full tray makes them sicken. Treat a sick or hurt rabbit from its screen with a Wound Kit or Livestock Medicine, or call the Vet.
+
+## 56. Butchering a Rabbit
+
+Trigger: a rabbit dispatched or dressed at the Processing Station, or a Whole Rabbit or Roast Rabbit first held.
+
+Choose a weaned rabbit on the rabbitry screen and press Butcher: it goes to your Processing Station. Equip the Knife and hold click on it to dispatch it, quickly and with thanks. It is hung by a hind leg; keep holding click to skin and dress it.
+
+One rabbit gives a Whole Rabbit, its pelt as Small Furs, Soup Bones, and Blood and Offal, and a grown one Giblets too. Roast the Whole Rabbit at a fire, or sell it. Simmer the bones for broth and put the offal in the Compost Bin.
+
+The pelt is Small Furs, like a trapped rabbit's: salt it to keep it, then scrape and dry it on the Hide Frame, soften and smoke it into Tanned Furs, and sew those into a Fur Hat or Fur Mittens. A doe nursing young kits can't be taken until they are 4 weeks old.

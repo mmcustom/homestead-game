@@ -211,6 +211,7 @@ public class WellsAndOuthouses : MonoBehaviour
             case PileKind.ChickenCoopSite:      // the Chicken Coop (L1a), from materials or from the kit
             case PileKind.ChickenCoopKitSite:
             case PileKind.GoatShedSite:         // the Goat Shed (L2a)
+            case PileKind.RabbitrySite:         // the Rabbitry (L3)
                 return true;
             default:
                 return false;
@@ -255,6 +256,7 @@ public class WellsAndOuthouses : MonoBehaviour
             case PileKind.ChickenCoopSite:
             case PileKind.ChickenCoopKitSite: return PileKind.ChickenCoop;   // L1a
             case PileKind.GoatShedSite: return PileKind.GoatShed;            // L2a
+            case PileKind.RabbitrySite: return PileKind.Rabbitry;            // L3
             default: return PileKind.Well;
         }
     }
@@ -307,6 +309,7 @@ public class WellsAndOuthouses : MonoBehaviour
             case PileKind.ChickenCoopSite: return ChickenCoopCost();
             case PileKind.ChickenCoopKitSite: return ChickenCoopKitCost();
             case PileKind.GoatShedSite: return GoatShedCost();
+            case PileKind.RabbitrySite: return RabbitryCost();
             default: return WellCost();
         }
     }
@@ -362,6 +365,8 @@ public class WellsAndOuthouses : MonoBehaviour
             return new[] { new[] { ChickenRules.KitId } };
         if (site == PileKind.GoatShedSite)
             return new[] { new[] { GoatRules.LumberId, GoatRules.LogsId, GoatRules.NailsId } }; // all three, in any order (L2a)
+        if (site == PileKind.RabbitrySite)
+            return new[] { new[] { RabbitRules.LumberId, RabbitRules.LogsId, RabbitRules.MeshId, RabbitRules.NailsId } }; // all four, in any order (L3)
         if (WoodManager.IsBarnSite(site))
             return new[] { new[] { BarnRules.PostId }, new[] { BarnRules.TrussId }, new[] { BarnRules.SheetId } }; // the posts, then the trusses, then the sheets
         if (WoodManager.IsHoopSite(site))
@@ -553,6 +558,7 @@ public class WellsAndOuthouses : MonoBehaviour
             case PileKind.ChickenCoopSite: return ChickenRules.BuildBlows;
             case PileKind.ChickenCoopKitSite: return ChickenRules.KitBlows;   // the kit's panels screw together
             case PileKind.GoatShedSite: return GoatRules.BuildBlows;          // L2a
+            case PileKind.RabbitrySite: return RabbitRules.BuildBlows;        // L3
             default: return wellBuildBlows;
         }
     }
@@ -613,6 +619,8 @@ public class WellsAndOuthouses : MonoBehaviour
             return ChickenRules.BuiltMessage;
         if (site == PileKind.GoatShedSite)
             return GoatRules.BuiltMessage;
+        if (site == PileKind.RabbitrySite)
+            return RabbitRules.BuiltMessage;
         if (WoodManager.IsGlassSite(site))
             return $"{name} built - its {GlassHouseRules.Squares(WoodManager.GlassSizeOf(site))} beds are dug and ready, and its seedling benches take a tray of seed (E). E at the door opens the vents on sunny days.";
         if (WoodManager.IsHoopSite(site))
@@ -677,6 +685,9 @@ public class WellsAndOuthouses : MonoBehaviour
             site.picksTaken = 0;    // no coyote tonight
             GoatShed.RefreshPen(site);
         }
+        // A Rabbitry (L3) starts empty, its door open and its run measured (Rabbitry keeps its numbers on these fields).
+        if (site.kind == PileKind.Rabbitry)
+            Rabbitry.Reset(site);
         // A Raised Bed's frame becomes a Garden Bed with the Raised flag, empty until the Shovel fills it (its dig) (GB2).
         if (was == PileKind.RaisedBedSite)
         {
@@ -816,6 +827,15 @@ public class WellsAndOuthouses : MonoBehaviour
         new WoodStack { itemId = GoatRules.LumberId, count = GoatRules.SiteLumber },
         new WoodStack { itemId = GoatRules.LogsId, count = GoatRules.SiteLogs },
         new WoodStack { itemId = GoatRules.NailsId, count = GoatRules.SiteNails },
+    };
+
+    // A Rabbitry (L3): 8 Lumber, 2 Logs, 2 Wire Mesh and a Box of Nails. RabbitRules has the numbers.
+    public static WoodStack[] RabbitryCost() => new[]
+    {
+        new WoodStack { itemId = RabbitRules.LumberId, count = RabbitRules.SiteLumber },
+        new WoodStack { itemId = RabbitRules.LogsId, count = RabbitRules.SiteLogs },
+        new WoodStack { itemId = RabbitRules.MeshId, count = RabbitRules.SiteMesh },
+        new WoodStack { itemId = RabbitRules.NailsId, count = RabbitRules.SiteNails },
     };
 
     public static WoodStack[] ChickenCoopKitCost() => new[] { new WoodStack { itemId = ChickenRules.KitId, count = ChickenRules.KitBoxes } };
@@ -1101,6 +1121,8 @@ public class WellsAndOuthouses : MonoBehaviour
             case PileKind.ChickenCoopKitSite: return 1.9f;   // the house and run's half-diagonal (2.4 m by 3.6 m)
             case PileKind.GoatShed:
             case PileKind.GoatShedSite: return GoatRules.ReachMetres;   // the shed's half-diagonal (3 m by 2.4 m), L2a
+            case PileKind.Rabbitry:
+            case PileKind.RabbitrySite: return RabbitRules.ReachMetres; // L3
             case PileKind.RootCellar:
             case PileKind.RootCellarSite: return RootCellarRules.ReachMetres;
             case PileKind.SawPit:

@@ -8,7 +8,7 @@ using UnityEngine;
 // chillDays the part-laid egg, cropDamage the hours without feed or water), so they go with it.
 // Every game hour: each coop's birds eat and drink, the hens lay by the season, and a coop gone without feed or water stops laying, then sickens, then loses birds.
 // Catching up after sleep or a long absence runs the hours one by one (at most 60 days).
-public class LivestockManager : MonoBehaviour, ISaveable
+public partial class LivestockManager : MonoBehaviour, ISaveable
 {
     public static LivestockManager Instance { get; private set; }
 
@@ -597,7 +597,8 @@ public class LivestockManager : MonoBehaviour, ISaveable
     public List<GoatState> GoatsForVisit(int shedId) =>
         GoatsIn(shedId).FindAll(g => !g.escaped && g.atGambrel == 0 && VetRules.GoatNeedsVisit(g.vaxDays, g.wormDays, g.checkDays, g.hoofDays));
 
-    public int AilingCount() => state.goats.FindAll(g => g.ailment != VetRules.None && g.atGambrel == 0).Count + state.birds.FindAll(b => b.ailment != VetRules.None).Count;
+    public int AilingCount() => state.goats.FindAll(g => g.ailment != VetRules.None && g.atGambrel == 0).Count + state.birds.FindAll(b => b.ailment != VetRules.None).Count
+                              + state.rabbits.FindAll(r => r.ailment != VetRules.None).Count; // and the rabbits (L3)
 
     // Books the Vet from the phone: paid now (the Ledger's Contractors line, before the cash changes).
     public bool BookVet(int kind, int buildingId, out string message)
@@ -616,6 +617,7 @@ public class LivestockManager : MonoBehaviour, ISaveable
         }
         long cents = kind == VetRules.RoutineVisit ? VetRules.RoutineCents(GoatsForVisit(buildingId).Count)
                    : kind == VetRules.FlockVisit ? VetRules.FlockCents(BirdsIn(buildingId).Count)
+                   : kind == VetRules.RabbitVisit ? VetRules.FlockCents(RabbitsIn(buildingId).Count) // L3
                    : VetRules.EmergencyCents(AilingCount());
         if (cents <= 0)
         {
@@ -657,6 +659,8 @@ public class LivestockManager : MonoBehaviour, ISaveable
                     if (g.ailment != VetRules.None && g.atGambrel == 0) { g.ailment = VetRules.None; treated++; RedrawShed(g.shedId); }
                 foreach (BirdState b in state.birds)
                     if (b.ailment != VetRules.None) { b.ailment = VetRules.None; treated++; RedrawCoop(b.coopId); }
+                foreach (RabbitState r in state.rabbits)
+                    if (r.ailment != VetRules.None) { r.ailment = VetRules.None; treated++; } // L3
                 ToolStatus.Banner(VetRules.EmergencyDone(treated), 8f, "vet");
             }
             else if (call.kind == VetRules.RoutineVisit)
@@ -673,6 +677,8 @@ public class LivestockManager : MonoBehaviour, ISaveable
                 ToolStatus.Banner(VetRules.RoutineDone(seen.Count), 8f, "vet");
                 RedrawShed(call.buildingId);
             }
+            else if (call.kind == VetRules.RabbitVisit)
+                RabbitVetVisit(call.buildingId); // L3
             else
             {
                 List<BirdState> flock = BirdsIn(call.buildingId);
@@ -901,6 +907,7 @@ public class LivestockManager : MonoBehaviour, ISaveable
             Predators(coop, birds, hourOfDay);
         }
         GoatHour(wood, day, hourOfDay, season); // slice L2a
+        RabbitHour(wood, day, hourOfDay, season); // slice L3 (LivestockManager.Rabbits.cs)
         foreach (BirdState bird in dead)
         {
             state.birds.Remove(bird);
@@ -1110,6 +1117,10 @@ public class LivestockManager : MonoBehaviour, ISaveable
             state.goatOrders = new List<GoatOrder>();
         if (state.vetCalls == null)
             state.vetCalls = new List<VetCall>();         // a save from before L2f
+        if (state.rabbits == null)
+            state.rabbits = new List<RabbitState>();     // a save from before L3
+        if (state.rabbitOrders == null)
+            state.rabbitOrders = new List<RabbitOrder>();
         if (state.nextId < 1)
             state.nextId = 1;
         lastHour = -1;
@@ -1173,6 +1184,39 @@ public class LivestockState
     public int goatsBorn;   // kids born on the homestead (L2b)
     public int goatsButchered; // goats taken for the table at the gambrel (L2e)
     public List<VetCall> vetCalls = new List<VetCall>(); // the Vet's bookings (L2f)
+    public List<RabbitState> rabbits = new List<RabbitState>();       // slice L3
+    public List<RabbitOrder> rabbitOrders = new List<RabbitOrder>();
+    public int rabbitsRaised;
+    public int rabbitsLost;
+    public int rabbitsBorn;
+    public int rabbitsButchered;
+}
+
+// A rabbit (slice L3): its rabbitry, doe or buck, age, health, and her litter.
+[Serializable]
+public class RabbitState
+{
+    public int id;
+    public int shedId;
+    public bool buck;
+    public int variant;
+    public float ageDays;
+    public float health = 1f;
+    public bool born;          // born on the homestead
+    public int motherId;       // a kit's mother: it nurses in her cage until weaned
+    public float pregnantDays; // days she has carried her litter; 0 when open
+    public int lastTriedDay = -1; // the day she was last put with the buck
+    public int ailment;        // VetRules.None, Sick or Injured
+    public float checkDays;    // days since the Vet's checkup
+}
+
+[Serializable]
+public class RabbitOrder
+{
+    public int shedId;
+    public int does;
+    public int bucks;
+    public int arriveDay;
 }
 
 [Serializable]

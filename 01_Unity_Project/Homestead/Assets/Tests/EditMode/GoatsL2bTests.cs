@@ -108,7 +108,7 @@ public class GoatsL2bTests
     {
         Assert.That(Find("MilkStand"), Is.Not.Null);
         string wood = SourceText("Scripts/Managers/WoodManager.cs");
-        Assert.That(wood, Does.Contain("GoatShedSite, GoatShed, MilkStand }"), "appended");
+        Assert.That(wood, Does.Contain("GoatShedSite, GoatShed, MilkStand, "), "appended");
         Assert.That(wood, Does.Contain("case PileKind.MilkStand:           // slice L2b"), "hammer-built");
         Assert.That(SourceText("Scripts/Player/MeleeAttack.cs"), Does.Contain("MilkStand.MilkStroke(player);"));
         Assert.That(SourceText("Scripts/UI/GoatScreen.cs"), Does.Contain("TakeToStand"));
