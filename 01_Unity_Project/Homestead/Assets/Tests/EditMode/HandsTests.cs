@@ -504,6 +504,18 @@ public class HandsTests
         public Camera ViewCamera => Get<Camera>("ViewCamera");
         public object Pass => Get<object>("Pass");
         public string HeldShown => Get<string>("HeldShown");
+
+        // New hands H1: empty hands are out of view until a punch or a reach brings them up. These put them up (or down) at once.
+        public void SetEmptyUp(float up)
+        {
+            HandsType.GetField("upR", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(Component, up);
+            HandsType.GetField("upL", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(Component, up);
+        }
+        public void Punch() => HandsType.GetMethod("OnPunched").Invoke(Component, new object[] { true, false });
+        public void Reach() => HandsType.GetMethod("OnReached").Invoke(Component, null);
+        public void TickEmpty(float dt) => HandsType.GetMethod("TickEmpty").Invoke(Component, new object[] { dt });
+        public float EmptyUpRight => Get<float>("EmptyUpRight");
+        public float EmptyUpLeft => Get<float>("EmptyUpLeft");
     }
 
     H NewHands(out Camera cam)
@@ -592,11 +604,12 @@ public class HandsTests
     }
 
     [Test]
-    public void EmptyHandedBothHandsShowAtRest()
+    public void EmptyHandedBothHandsShowAtRestOnceUp()
     {
         Load(null, path => null);
         H hands = NewHands(out Camera cam);
         hands.Build(cam);
+        hands.SetEmptyUp(1f);
         hands.Apply(null, 1f, 0f, 0f, HandMotion.Idle);
         Assert.That(hands.RightHand.gameObject.activeSelf, Is.True);
         Assert.That(hands.LeftHand.gameObject.activeSelf, Is.True);
@@ -624,7 +637,7 @@ public class HandsTests
         Assert.That(hands.RightAnchor.childCount, Is.EqualTo(1), "and the bucket is in the right hand");
 
         hands.Apply(null, 1f, 0f, 0f, HandMotion.Idle);
-        Assert.That(hands.LeftHand.gameObject.activeSelf, Is.True);
+        Assert.That(hands.LeftHand.gameObject.activeSelf, Is.False, "put away: empty hands drop out of view (new hands H1)");
         Assert.That(hands.RightAnchor.childCount, Is.EqualTo(0), "put away: the placeholder is gone");
     }
 
@@ -651,11 +664,88 @@ public class HandsTests
         Load(null, path => null);
         H hands = NewHands(out Camera cam);
         hands.Build(cam);
+        hands.SetEmptyUp(1f);
         hands.Apply(null, 1f, 1.3f, 0.4f, HandMotion.Walk);
         HandPose expected = HandPoseRules.Pose(HandSide.Right, false, 1f, 1.3f, 0.4f, HandMotion.Walk);
         Assert.That(hands.RightHand.localPosition.x, Is.EqualTo(expected.X).Within(1e-5f));
         Assert.That(hands.RightHand.localPosition.y, Is.EqualTo(expected.Y).Within(1e-5f));
         Assert.That(hands.RightHand.localPosition.z, Is.EqualTo(expected.Z).Within(1e-5f));
+    }
+
+    [Test]
+    public void EmptyHandsAreOutOfViewUntilAPunchOrAReach()
+    {
+        Load(null, path => null);
+        H hands = NewHands(out Camera cam);
+        hands.Build(cam);
+        hands.Apply(null, 1f, 0f, 0f, HandMotion.Idle);
+        Assert.That(hands.RightHand.gameObject.activeSelf, Is.False, "empty hands are not drawn");
+        Assert.That(hands.LeftHand.gameObject.activeSelf, Is.False);
+
+        // A reach: only the right hand comes up, and goes back down when it is over.
+        hands.Reach();
+        hands.TickEmpty(HandPoseRules.EmptyUpSeconds);
+        Assert.That(hands.EmptyUpRight, Is.EqualTo(1f));
+        Assert.That(hands.EmptyUpLeft, Is.EqualTo(0f));
+        hands.Apply(null, 1f, 0f, 0f, HandMotion.Idle);
+        Assert.That(hands.RightHand.gameObject.activeSelf, Is.True);
+        Assert.That(hands.LeftHand.gameObject.activeSelf, Is.False);
+        for (int i = 0; i < 40; i++)
+            hands.TickEmpty(0.05f);
+        Assert.That(hands.EmptyUpRight, Is.EqualTo(0f), "back down after the reach");
+
+        // A punch: both fists come up.
+        hands.Punch();
+        hands.TickEmpty(HandPoseRules.EmptyUpSeconds);
+        Assert.That(hands.EmptyUpRight, Is.EqualTo(1f));
+        Assert.That(hands.EmptyUpLeft, Is.EqualTo(1f));
+    }
+
+    [Test]
+    public void AReachIsOnlyForEmptyHands()
+    {
+        Load(null, path => null);
+        H hands = NewHands(out Camera cam);
+        hands.Build(cam);
+        HandsType.GetField("raise", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(hands.Component).GetType()
+                 .GetMethod("Snap").Invoke(HandsType.GetField("raise", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(hands.Component), new object[] { "axe" });
+        hands.Reach();
+        Assert.That((float)HandsType.GetProperty("ReachTime").GetValue(hands.Component), Is.LessThan(0f), "a tool in hand: no reach");
+    }
+
+    [Test]
+    public void TheEmptyHandRulesRiseFastAndFallSlower()
+    {
+        Assert.That(HandPoseRules.EmptyUp(0f, true, HandPoseRules.EmptyUpSeconds), Is.EqualTo(1f));
+        Assert.That(HandPoseRules.EmptyUp(1f, false, HandPoseRules.EmptyUpSeconds), Is.GreaterThan(0f), "slower down than up");
+        Assert.That(HandPoseRules.EmptyUp(1f, false, HandPoseRules.EmptyDownSeconds), Is.EqualTo(0f));
+        HandPose mid = HandPoseRules.ReachOffset(HandPoseRules.ReachSeconds * 0.5f);
+        Assert.That(mid.X, Is.LessThan(0f), "toward the middle");
+        Assert.That(mid.Z, Is.GreaterThan(0f), "and out");
+        Assert.That(HandPoseRules.ReachOffset(-1f).Z, Is.EqualTo(0f));
+        Assert.That(HandPoseRules.ReachGripping(HandPoseRules.ReachSeconds * 0.2f), Is.False, "open on the way out");
+        Assert.That(HandPoseRules.ReachGripping(HandPoseRules.ReachSeconds * 0.6f), Is.True, "closed on the thing");
+        // The fully-down hand is out of the bottom of the view: BottomDrop puts the wrist below the screen edge.
+        HandPose down = HandPoseRules.Pose(HandSide.Right, false, 0f, 0f, 0f, HandMotion.Idle);
+        Assert.That(HandPoseRules.Rise(down), Is.LessThan(0f));
+    }
+
+    [Test]
+    public void TheInteractionsTellTheHandsAndTheNewArmsAreInPlace()
+    {
+        string controller = Source("Scripts/Player/PlayerController.cs");
+        Assert.That(System.Text.RegularExpressions.Regex.Matches(controller, @"ToolEvents\.RaiseReach\(\)").Count, Is.EqualTo(2), "E and the second interaction");
+        StringAssert.Contains("[MenuItem(\"Homestead/Art/Build Hands From Arms Pack\")]", Source("Scripts/Editor/HandsArmsBuilder.cs"));
+        GameObject idle = Resources.Load<GameObject>("Art/hands_player");
+        GameObject grip = Resources.Load<GameObject>("Art/hands_player_grip");
+        foreach (GameObject prefab in new[] { idle, grip })
+        {
+            Assert.That(prefab, Is.Not.Null);
+            SkinnedMeshRenderer[] arms = prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            Assert.That(arms.Length, Is.EqualTo(2), prefab.name + ": a right arm and a mirrored left");
+            Assert.That(arms[0].bones.Any(b => b.name == "index_dist"), Is.True, "with finger bones");
+            Assert.That(arms[0].sharedMesh != null && UnityEditor.AssetDatabase.GetAssetPath(arms[0].sharedMesh).StartsWith("Assets/Resources/Art/"), Is.True, "the mesh is a copy in Resources/Art, not the pack's");
+        }
     }
 
     [Test]
