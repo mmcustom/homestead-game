@@ -30,3 +30,8 @@ Thumbs.db
 # NatureManufacture store packs (Forest Environment, Winter Mountains): several GB, re-import from the Asset Store, not committed (2026-11-29)
 /01_Unity_Project/Homestead/Assets/NatureManufacture Assets/
 /01_Unity_Project/Homestead/Assets/NatureManufacture Assets.meta
+# Asset Store imports (2026-11-30): Unity HDRP Terrain sample (2.87 GB) and Animal pack deluxe v2's full import; re-import from the Asset Store, not committed
+/01_Unity_Project/Homestead/Assets/TerrainDemoScene_HDRP/
+/01_Unity_Project/Homestead/Assets/TerrainDemoScene_HDRP.meta
+/01_Unity_Project/Homestead/Assets/Animal pack deluxe v2/
+/01_Unity_Project/Homestead/Assets/Animal pack deluxe v2.meta
