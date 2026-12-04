@@ -254,12 +254,13 @@ public static class Rabbitry
                           Greens = new Color(0.3f, 0.55f, 0.22f), Crock = new Color(0.62f, 0.52f, 0.42f), Water = new Color(0.25f, 0.38f, 0.5f), Floor = new Color(0.62f, 0.55f, 0.36f),
                           Dung = new Color(0.3f, 0.24f, 0.16f);
 
-    // The cages, in the rabbitry's own frame: two tiers of four along the back wall. Cage i's floor centre.
-    public const float CageWidth = 0.55f, CageDepth = 0.6f, CageHeight = 0.45f;
+    // The cages, in the rabbitry's own frame: two tiers of four along the back wall, 0.5 m apart between the art's side walls. Cage i's floor centre.
+    // The art (structure_rabbitry, 2026-12-02) builds its wire cages on exactly these spots; the code-drawn shell uses them too.
+    public const float CageWidth = 0.48f, CageDepth = 0.6f, CageHeight = 0.42f, CageSpacing = 0.5f;
     public static Vector3 CageFloor(int i)
     {
         int col = ((i % RabbitRules.Capacity) + RabbitRules.Capacity) % RabbitRules.Capacity % 4, tier = (i % RabbitRules.Capacity) / 4;
-        return new Vector3(-0.9f + col * 0.6f, 0.45f + tier * 0.55f, -RabbitRules.ShedDepth / 2f + 0.1f + CageDepth / 2f);
+        return new Vector3(-1.5f * CageSpacing + col * CageSpacing, 0.45f + tier * 0.55f, -RabbitRules.ShedDepth / 2f + 0.16f + CageDepth / 2f);
     }
 
     public static void Build(Transform parent, WoodPileState state, List<GameObject> pieces, out Vector3 boxCenter, out Vector3 boxSize)
@@ -281,7 +282,7 @@ public static class Rabbitry
         // The doors, drawn shut across the open front: two plank leaves.
         if (DoorShut(state))
             foreach (float x in new[] { -0.59f, 0.59f })
-                Piece(parent, pieces, new Vector3(x, 0.95f, RabbitRules.ShedDepth / 2f - 0.02f), new Vector3(1.16f, 1.9f, 0.05f), new Color(0.42f, 0.3f, 0.19f));
+                Piece(parent, pieces, new Vector3(x, 1.02f, RabbitRules.ShedDepth / 2f - 0.02f), new Vector3(1.16f, 2.04f, 0.05f), new Color(0.42f, 0.3f, 0.19f)); // up to the front beam
         // What is in the rack, the feeder, the greens box, the crocks and the droppings tray (front of the cages, on the floor).
         float hay = Mathf.Clamp01(HayKg(state) / RabbitRules.RackCapKg);
         if (hay > 0.01f)

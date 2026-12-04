@@ -42,7 +42,7 @@ public static class RabbitRules
     public const int BuildBlows = 30;
 
     // The footprint: a 2.4 m wide, 1.6 m deep shed, its door to the front (local +Z).
-    public const float ShedWidth = 2.4f, ShedDepth = 1.6f, ShedHeight = 2.0f;
+    public const float ShedWidth = 2.4f, ShedDepth = 1.6f, ShedHeight = 2.5f; // 2.5 m: walk-in, the front beam clears 2.05 m (Mike, 2026-12-02)
     public const float ReachMetres = 1.5f;
 
     // The greens they take from the pack, by the item's weight in kg.

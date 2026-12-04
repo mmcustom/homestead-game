@@ -247,9 +247,11 @@ public class CampfireCooking : MonoBehaviour
             if (boiling && !sap && !lye)
                 litresInPot--;
         }
-        else if (sap || lye)
+        else if (sap || lye || current.item.Id == ProcessingRules.SoupBonesId)
         {
-            queue.Remove(current); // no vessel or no room: stop rather than try again every batch (the sap, or the Lye and Firewood, are untouched)
+            // No vessel, no room, or (broth) no water in the pack: stop rather than try again every batch for ever (Mike, 2026-12-01: "Soup
+            // bones never stops cooking if you don't have water"). The sap, the Lye and Firewood, or the Soup Bones are untouched.
+            queue.Remove(current);
         }
         return playing;
     }

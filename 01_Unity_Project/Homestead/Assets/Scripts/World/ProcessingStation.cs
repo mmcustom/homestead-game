@@ -581,17 +581,30 @@ public static class ProcessingStation
             Piece(parent, pieces, new Vector3(-0.2f, 0.42f, 0f), new Vector3(0.45f, 0.5f, 0.45f), Steel);
         }
         if (state.litres > 0)
-            Piece(parent, pieces, new Vector3(-0.2f, 0.42f + 0.24f * Mathf.Clamp01(state.litres / (float)ProcessingRules.PotCapL), 0f), new Vector3(0.4f, 0.01f, 0.4f), Water);
+        {
+            // A round water surface in the round pot (Mike, 2026-12-01: "the water looks square in the pot"), the bucket's dark water, its width
+            // following the pot's sides as they flare from the bottom (0.19 m across at 0.2 m up) to the rim (0.21 m at 0.62 m).
+            float full = Mathf.Clamp01(state.litres / (float)ProcessingRules.PotCapL);
+            float level = Mathf.Lerp(0.26f, 0.58f, full), radius = Mathf.Lerp(0.18f, 0.2f, full);
+            GameObject surface = Piece(parent, pieces, new Vector3(-0.2f, level, 0f), new Vector3(radius * 2f, 0.004f, radius * 2f), Water, PrimitiveType.Cylinder);
+            Material wet = Resources.Load<Material>("Art/tool_bucket_water");
+            if (wet != null)
+            {
+                MeshRenderer mr = surface.GetComponent<MeshRenderer>();
+                mr.SetPropertyBlock(null);
+                mr.sharedMaterial = wet;
+            }
+        }
         int wood = Firewood(state);
         for (int i = 0; i < Mathf.Min(wood, 4); i++)
             Piece(parent, pieces, new Vector3(-0.2f + (i - 1.5f) * 0.1f, 0.12f, 0f), new Vector3(0.07f, 0.07f, 0.5f), Fire);
-        if (HasPlucker(state))
+        if (HasPlucker(state) && !PropArt(parent, pieces, PluckerArt, PluckerAt))
         {
             Piece(parent, pieces, new Vector3(0.75f, 1.1f, 0.05f), new Vector3(0.4f, 0.4f, 0.4f), new Color(0.7f, 0.72f, 0.74f));
             Piece(parent, pieces, new Vector3(0.98f, 1.1f, 0.05f), new Vector3(0.04f, 0.2f, 0.04f), Dark);
         }
         // The Gambrel (L2e): a tall post at the back left, an arm and the steel spreader; a goat tied beside it, then hanging from it.
-        if (HasGambrel(state))
+        if (HasGambrel(state) && !PropArt(parent, pieces, GambrelArt, GambrelAt))
         {
             Piece(parent, pieces, new Vector3(-0.95f, 1.15f, 0.32f), new Vector3(0.1f, 2.3f, 0.1f), Wood);
             Piece(parent, pieces, new Vector3(-0.7f, 2.25f, 0.32f), new Vector3(0.6f, 0.08f, 0.08f), Wood);
@@ -603,24 +616,54 @@ public static class ProcessingStation
         else if (state.jobItem == GoatButcherRules.HungMarker)
         {
             float size = GoatRules.IsKid(state.digProgress) ? 0.55f : GoatRules.IsGrown(state.digProgress) ? 1f : 0.8f;
-            Piece(parent, pieces, new Vector3(-0.45f, 1.88f - 0.5f * size, 0.32f), new Vector3(0.32f * size, 0.95f * size, 0.26f * size), GoatCarcass);
+            if (!PropArt(parent, pieces, GoatCarcassArt, SpreaderAt, size))
+                Piece(parent, pieces, new Vector3(-0.45f, 1.88f - 0.5f * size, 0.32f), new Vector3(0.32f * size, 0.95f * size, 0.26f * size), GoatCarcass);
         }
         // A rabbit (L3c): sitting on the table, then hung by a hind leg from a hook on the cone's post.
         if (state.jobItem == RabbitButcherRules.LiveMarker)
             Rabbit(parent, pieces, state);
         else if (state.jobItem == RabbitButcherRules.HungMarker)
         {
-            float size = RabbitRules.IsGrown(state.digProgress) ? 1f : 0.8f;
             Piece(parent, pieces, new Vector3(-0.62f, 1.18f, 0.12f), new Vector3(0.12f, 0.02f, 0.02f), Steel);
-            Piece(parent, pieces, new Vector3(-0.55f, 1.18f - 0.22f * size, 0.12f), new Vector3(0.11f * size, 0.42f * size, 0.1f * size), GoatCarcass);
+            if (!HungRabbit(parent, pieces, state))
+            {
+                float size = RabbitRules.IsGrown(state.digProgress) ? 1f : 0.8f;
+                Piece(parent, pieces, new Vector3(-0.55f, 1.18f - 0.22f * size, 0.12f), new Vector3(0.11f * size, 0.42f * size, 0.1f * size), GoatCarcass);
+            }
         }
         // The bird: head-down in the cone, then on the table to scald and pluck.
         if (state.jobItem == ProcessingRules.LiveMarker || state.jobItem == ProcessingRules.DispatchedMarker)
             Piece(parent, pieces, new Vector3(-0.8f, 1.22f, -0.12f), new Vector3(0.2f, 0.26f, 0.3f), Bird);
         else if (state.jobItem == ProcessingRules.ScaldedMarker)
             Piece(parent, pieces, new Vector3(0.45f, 0.95f, 0f), new Vector3(0.24f, 0.18f, 0.34f), Bird);
-        if (state.contents.Exists(st => st.itemId == ProcessingRules.PluckedId))
+        if (state.contents.Exists(st => st.itemId == ProcessingRules.PluckedId) && !PropArt(parent, pieces, PluckedArt, TableAt))
             Piece(parent, pieces, new Vector3(0.45f, 0.93f, 0f), new Vector3(0.2f, 0.14f, 0.3f), Plucked);
+    }
+
+    // --- The station's add-on art (Mike, 2026-12-04: real art for everything) ---
+    // Each is a prefab in Resources/Art made at real size, placed at its spot unscaled (the hung goat is sized by age). Without the prefab the boxes above stay.
+    //   prop_drum_plucker: standing on the ground at the table's right end; origin at its feet, centred.
+    //   prop_gambrel_post: origin at the post's foot, 2.3 m tall; its arm reaches toward +X and the spreader hangs on chains under the arm's end, at SpreaderAt (1.26 m up).
+    //   prop_goat_carcass: origin at the hind feet where they hang from the spreader; the carcass hangs down along -Y.
+    //   prop_plucked_chicken: lying on the table; origin under its middle.
+    public const string PluckerArt = "prop_drum_plucker", GambrelArt = "prop_gambrel_post", GoatCarcassArt = "prop_goat_carcass", PluckedArt = "prop_plucked_chicken";
+    public static readonly Vector3 PluckerAt = new Vector3(1.32f, 0f, 0.05f), GambrelAt = new Vector3(-0.95f, 0f, 0.32f),
+                                   SpreaderAt = new Vector3(-0.49f, 1.258f, 0.32f), TableAt = new Vector3(0.45f, 0.875f, 0f);
+
+    static bool PropArt(Transform parent, List<GameObject> pieces, string id, Vector3 at, float scale = 1f)
+    {
+        GameObject prefab = Resources.Load<GameObject>("Art/" + id);
+        if (prefab == null)
+            return false;
+        GameObject art = Object.Instantiate(prefab, parent, false);
+        art.name = id;
+        foreach (Collider c in art.GetComponentsInChildren<Collider>(true))
+            Object.DestroyImmediate(c);
+        art.transform.localPosition = at;
+        art.transform.localRotation = Quaternion.identity;
+        art.transform.localScale = Vector3.one * scale;
+        pieces?.Add(art);
+        return true;
     }
 
     static readonly Color GoatCarcass = new Color(0.62f, 0.3f, 0.25f), GoatCoat = new Color(0.78f, 0.72f, 0.62f);
@@ -645,6 +688,44 @@ public static class ProcessingStation
         Piece(parent, pieces, new Vector3(-0.95f, 0.55f * scale, 0.85f), new Vector3(0.8f * scale, 0.45f * scale, 0.3f * scale), GoatCoat);
     }
 
+    // The rabbit hung from the hook by a hind leg, head down (Mike, 2026-12-01: the same rabbit, not a red block): the rabbit's dead pose
+    // (Pose_Dead of animal_rabbit), turned head-down, its hind end at the hook, sized as the rabbit was. False without that art.
+    public static readonly Vector3 RabbitHook = new Vector3(-0.55f, 1.17f, 0.12f);
+
+    static bool HungRabbit(Transform parent, List<GameObject> pieces, WoodPileState state)
+    {
+        GameObject prefab = Resources.Load<GameObject>("Art/animal_rabbit");
+        Transform pose = prefab != null ? prefab.transform.Find("Pose_Dead") : null;
+        if (pose == null)
+            return false;
+        GameObject body = Object.Instantiate(pose.gameObject, parent, false);
+        body.name = "Hung Rabbit";
+        foreach (Collider c in body.GetComponentsInChildren<Collider>(true))
+            Object.DestroyImmediate(c);
+        HangRabbit(parent, body.transform, RabbitRules.IsGrown(state.digProgress) ? 1f : 0.75f);
+        pieces?.Add(body);
+        return true;
+    }
+
+    // Turns a dead pose head-down and hangs it with its top (the hind feet) at the hook. size: 1 for a grown rabbit (the rabbitry's rabbit's size).
+    public static void HangRabbit(Transform station, Transform body, float size)
+    {
+        body.localScale = Vector3.one * size; // the wild rabbit's pose is drawn at 0.8; a tame grown rabbit is full size
+        body.localRotation = Quaternion.Euler(90f, 0f, 0f); // head (its +Z) down
+        body.localPosition = RabbitHook;
+        bool any = false;
+        Bounds b = default;
+        foreach (Renderer r in body.GetComponentsInChildren<Renderer>())
+        {
+            if (!any) { b = r.bounds; any = true; }
+            else b.Encapsulate(r.bounds);
+        }
+        if (!any)
+            return;
+        Vector3 hook = station.TransformPoint(RabbitHook);
+        body.position += new Vector3(hook.x - b.center.x, hook.y - b.max.y, hook.z - b.center.z);
+    }
+
     // The rabbit waiting on the table: the rabbitry's art if it is in, or a small box.
     static void Rabbit(Transform parent, List<GameObject> pieces, WoodPileState state)
     {
@@ -665,9 +746,9 @@ public static class ProcessingStation
         Piece(parent, pieces, new Vector3(0.5f, 0.98f, 0f), new Vector3(0.36f * scale, 0.2f * scale, 0.2f * scale), new Color(0.6f, 0.52f, 0.42f));
     }
 
-    static GameObject Piece(Transform parent, List<GameObject> pieces, Vector3 position, Vector3 scale, Color color)
+    static GameObject Piece(Transform parent, List<GameObject> pieces, Vector3 position, Vector3 scale, Color color, PrimitiveType shape = PrimitiveType.Cube)
     {
-        GameObject piece = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        GameObject piece = GameObject.CreatePrimitive(shape);
         Object.DestroyImmediate(piece.GetComponent<Collider>());
         piece.transform.SetParent(parent, false);
         piece.transform.localPosition = position;
