@@ -3,6 +3,8 @@
 
 UPDATE 2026-11-07 (v0.3): audited against the current build. Waves 1 to 6 below are unchanged; four new waves (7 to 10), the missing item groups for Wave 4 and a status tracker are in the "Audit and tracker, 2026-11-07" section at the end of this document.
 
+UPDATE 2026-12-01: the art still wanted, with a prompt for the image generator for each piece, is in "Image generator prompts: the art still wanted" at the end of this document.
+
 Status: written 2026-11-05 (Mike asked for a proper art list after collecting reference images in the Art folder). Built from Art_Readiness_and_Placeholders.md (every placeholder and swap point in the code) and Mike's 37 reference images. Docs only, no code. v0.2: Mike DECIDED the art style on 2026-11-05: realistic (see "Style choice" below), chosen knowing it is more work. The supplier rules and budgets below were updated to match.
 
 How to use this list: hand it, together with the matching reference images, to whoever makes the art (Mike in Blender, a freelance artist, an asset pack search, or an AI 3D tool). Each row says what the thing is, how big it is, which named anchors the code needs, and which reference image shows the idea. Placeholders in the game stay as they are until a real prefab is dropped at the swap point (Resources/Art/<id>.prefab), so art can arrive one piece at a time and nothing breaks.
@@ -1524,3 +1526,139 @@ Made by Art/Blender_Work/hearth.py; Unity +Z is Blender -Y; the origin is the fi
 - Mike: the new rain barrel "looks good except the rim". The open barrel art (structure_barrel_hd with its lid cut away) has a torn top edge, and the sky showed through it as white teeth. BarrelRimBuilder (Homestead > Art > Add Barrel Rims) now adds a clean wooden chime, a "Rim" child, to structure_rainbarrel and structure_waterbarrel (structure_barrel_hd_rim.mat, the inside wood darkened). Run it again after those prefabs are re-imported.
 - The water in an art barrel now uses the bucket's dark glossy water (tool_bucket_water) instead of the plain grey disc, and WoodPile.BarrelArtInside narrows near the top so the water always stays inside the rim.
 - A better fix later: re-model the barrel's top in Blender with whole staves.
+
+## Image generator prompts: the art still wanted (2026-12-01)
+
+Mike, 2026-12-01: one list of everything still wanted, each with a short description to paste into the image generator (ComfyUI). The picture then goes to image-to-3D, as the barrel did (structure_barrel_hd), and Claude cleans it up in Blender and brings it into Unity.
+
+How to use a prompt:
+- Paste the item's prompt, then add the common ending below. One object per picture.
+- Common ending (paste after every prompt): `single object, centered, whole object in frame, three-quarter view from slightly above, plain white background, soft even studio lighting, no cast shadows, no people, no text, no logos, photorealistic, sharp detail`
+- Image-to-3D does best with a plain background, the whole object in view and nothing in front of it. If the first picture crops the object or adds a scene, generate again before going to 3D.
+- The sizes are for the Blender clean-up, not for the prompt.
+- Things with moving parts the code switches (doors, lids, cages that open) still get split into parts in Blender after the 3D step.
+
+### Buildings and station add-ons
+
+| Id | Size | Prompt |
+|---|---|---|
+| structure_rabbitry | 2.4 x 1.6 m, 2.0 m tall | small rustic wooden rabbitry shed, open front, board walls on the back and sides, slanted corrugated metal roof, eight galvanized wire rabbit cages in two tiers along the back wall, straw on the plank floor |
+| structure_barrel_hd (top rework) | 0.75 x 0.95 m | open-top oak water barrel, whole even staves with a clean smooth top rim, three dark iron hoops, weathered wood, no lid |
+| Gambrel post (part of structure_processingstation) | 2.2 m tall | tall rough-sawn wooden post on a cross-shaped base with a short arm at the top and a steel gambrel spreader bar hanging from a chain |
+| Goat shed door | two leaves, each 0.6 x 1.2 m | pair of rustic wooden plank barn door leaves with Z bracing and black iron strap hinges, standing upright |
+| Hide frame with a goat hide | 1.4 x 1.4 m | square wooden hide stretching frame made of lashed poles, a brown and white goat hide laced into it with cord around the edges, leaning upright |
+| Drill rig (Drilled Well site) | about 8 m long | yellow water well drilling truck with its drill mast raised upright, hoses and pipe rack, a pile of grey drill cuttings beside it |
+| Cheese crock with cheesecloth | 0.3 m tall | stoneware crock with a cheesecloth tied over the top with twine, sitting on a wooden counter board |
+| Drum plucker on the station | 0.9 m tall | stainless steel drum chicken plucker on three legs with rubber plucking fingers inside and a side crank handle |
+
+### Items (dropped art and icons)
+
+| Id | Size | Prompt |
+|---|---|---|
+| item_rabbit_pellets | 25 kg sack | full woven polypropylene feed sack, plain green and white with a picture of alfalfa, stitched top, standing upright |
+| item_rabbit_manure | small sack | half-full burlap sack of rabbit droppings tied at the neck with twine, a few dark round pellets spilled in front |
+| item_whole_rabbit | 0.35 m long | dressed rabbit carcass, skinned and cleaned, pink meat, lying on its side on butcher paper |
+| item_roast_rabbit | 0.35 m long | whole roast rabbit, golden brown and crisp, on a tin plate |
+| item_feather_pillow | 0.5 x 0.35 m | plump feather pillow in blue and white ticking stripe fabric, slightly squashed in the middle |
+| Hanging goat carcass | 0.9 m long | skinned goat carcass hanging head down from a steel gambrel by the hind legs |
+| Plucked chicken on the station | 0.4 m long | plucked whole chicken hanging head down by its feet, pale pink skin |
+| item_cooked_mushrooms | pan 0.25 m | small cast iron skillet of browned sauteed wild mushrooms |
+| item_beech_mushroom (real caps) | clump 0.12 m | cluster of small white beech mushrooms with long white stems growing from one base |
+| Beechnut husk | 2 cm | open beechnut husk with four woody lobes covered in soft spines, two triangular brown nuts inside |
+| Beech stump | 0.6 m across, 0.4 m tall | freshly cut beech tree stump with smooth grey bark and pale sawn top showing growth rings |
+| Beech log | 2.4 m long | felled beech log section with smooth silver grey bark and pale cut ends |
+
+### Tools held in the hands (need grip anchors after the 3D step)
+
+| Id | Size | Prompt |
+|---|---|---|
+| tool_chainsaw | 0.8 m | cordless battery chainsaw, red and black, no brand, 16 inch bar and chain, battery pack on the back |
+| tool_impact_driver | 0.17 m | cordless impact driver, red and black, no brand, battery pack in the handle |
+| tool_circular_saw | 0.35 m | cordless circular saw, red and black, no brand, steel blade guard, battery pack on top |
+| tool_work_light | 0.25 m | cordless LED work light, red and black, no brand, folding stand, battery pack in the base |
+| tool_milk_pail | 0.3 m tall | stainless steel milk pail with a wire bail handle |
+| tool_syringe | 0.15 m | plastic livestock vaccine syringe with a short needle and a clear barrel |
+
+### World
+
+| Id | Size | Prompt |
+|---|---|---|
+| Woodland grass and flowers (texture sheet for ground cover cards) | 2048 sheet | sprite sheet of separate woodland grass tufts and small wildflowers, white trillium, violets, spring beauty, each plant on its own, flat front view, plain black background, photorealistic (this one is a texture, not a 3D model: skip the common ending) |
+| Foothill tree line (texture) | 4096 x 1024 | seamless panorama strip of a distant eastern hardwood forest edge in summer, rounded tree crowns, flat even daylight, no sky, plain background (texture, skip the common ending) |
+| Summer mountain texture | 2048 | seamless top-down texture of a forested Appalachian mountain slope in summer, green canopy with rock outcrops (texture, skip the common ending) |
+
+### Props the code still draws as boxes (added 2026-12-04)
+
+Mike, 2026-12-04: "i want real art for everything". A sweep of the code for things still drawn from plain boxes and cylinders in finished buildings (construction sites and the placement ghost aside). Same common ending as above.
+
+**Rabbitry (L3)**
+
+| Id | Size | Prompt |
+|---|---|---|
+| prop_rabbit_hayrack | 0.35 x 0.35 x 0.45 m | small wooden slatted hay rack box standing on the floor, filled with green-gold hay, rustic weathered wood |
+| prop_rabbit_feeder | 0.3 x 0.25 x 0.4 m | galvanized steel rabbit pellet feeder hopper standing on the floor, open trough at the bottom with brown rabbit pellets in it |
+| prop_greens_crate | 0.35 x 0.3 x 0.22 m | small rustic wooden crate full of fresh garden greens, kale and lettuce leaves and dandelion greens |
+| prop_water_crock | 0.22 m across, 0.16 m tall | heavy glazed stoneware water crock for rabbits, cream and brown glaze, shallow and wide, filled with clear water |
+| prop_dropping_layer | 2.2 x 0.6 m, flat | flat patch of rabbit droppings and soiled straw on a plank floor, seen from above, tileable (texture, skip the common ending) |
+| prop_shed_door_leaf | 1.16 x 2.04 m | single rustic vertical plank shed door leaf with a Z brace and black iron strap hinges, front view, flat |
+
+**Goat shed (L2)**
+
+| Id | Size | Prompt |
+|---|---|---|
+| prop_goat_hayrack | 1.2 x 0.4 x 0.7 m | wall-mounted wooden slatted hay rack for goats with a feed tray under it, filled with hay |
+| prop_stock_trough | 0.9 x 0.45 x 0.4 m | small galvanized steel oval livestock water trough, full of water |
+| Goat shed door leaf | 1.42 x 1.6 m | (the goat shed door model is already in your folder: Goat shed door.glb) |
+
+**Chicken coop (L1)**
+
+| Id | Size | Prompt |
+|---|---|---|
+| prop_poultry_feeder | 0.28 m across, 0.4 m tall | galvanized steel hanging poultry feeder with a round pan at the bottom, chicken feed in the pan, standing on the ground |
+| prop_poultry_waterer | 0.26 m across, 0.36 m tall | galvanized double-wall poultry waterer with a red base ring, standing on the ground |
+| prop_coop_auto_door | 0.38 x 0.44 m | automatic chicken coop door, aluminium sliding door in a frame with a small black motor box above it and a tiny solar panel on top |
+| prop_coop_run_panel | 2.0 x 1.2 m | section of chicken run fence, two rough wooden posts with galvanized hexagonal chicken wire stretched between them and a top rail, front view |
+
+**Processing Station**
+
+All four already have models in your folder: Hanging goat carcass.glb, Plucked chicken.glb, Drum plucker.glb and gambrel post.glb.
+
+**Storage contents (what is stored shows inside the Wood Pile, Rock Pile, Wood Storage, shelves, Tool Rack, Hand Cart)**
+
+| Id | Size | Prompt |
+|---|---|---|
+| prop_log_stack | 1.5 x 1.0 x 0.6 m | neat stack of cut hardwood logs with bark, cut ends facing the viewer, on the ground |
+| prop_firewood_stack | 1.2 x 0.4 x 0.8 m | neatly stacked split firewood, split faces showing pale wood, on the ground |
+| prop_stone_pile | 1.0 x 1.0 x 0.5 m | pile of rough grey fieldstones of mixed sizes, on the ground |
+
+Code work, no new art (the item and tool models already exist): the food stored on shelves and in the Food Cache shows as small boxes, and the Tool Rack's tools, the Hand Cart's load and a construction site's delivered materials are boxes and cylinders too. Each can show the item's own model (Resources/Art/item_<id> or tool_<id>) shrunk to fit, as dropped items already do.
+
+**Greenhouse seedling bench**
+
+| Id | Size | Prompt |
+|---|---|---|
+| prop_seedling_tray | 0.6 x 0.3 m | black plastic seedling tray of dark potting soil with rows of small green seedlings, seen from slightly above (one picture each for: just sprouted, half grown, ready to transplant) |
+
+**Electrician's job site**
+
+| Id | Size | Prompt |
+|---|---|---|
+| prop_cable_reel | 0.5 m across, 0.4 m wide | wooden cable spool wound with black electrical cable, lying on its side |
+| prop_parts_boxes | 0.6 x 0.5 x 0.5 m | stack of three plain brown cardboard boxes of electrical parts, closed, no printing |
+
+**Hands (in hand, not yet modelled)**
+
+The chainsaw, impact driver, circular saw and work light are still primitives in the hands (their dropped-item models exist). Their prompts are in the Tools table above.
+
+### Not for the image generator
+
+These need rigged, animated models or animation work, so a 3D asset pack or the existing packs are the better source. Pictures can still be made as reference.
+- A rooster and a chick (the Animal pack deluxe v2 has the chick), sit and roost animations for hens.
+- A goat kid, a horned buck, lie-down animations for goats at night, a milking pose, and a sick or hurt pose for goats and chickens.
+- A coyote (the wolf model scaled and tinted, as the fox is).
+- The Vet and the Vet's truck for visits.
+- A grey coat for the squirrel (a recolour of the Furry Squirrel pack's texture).
+- Hand poses: churning, and the item held in the hands (still a tinted placeholder).
+
+
+* front view, single object, centered, whole object in frame, three-quarter view from slightly above, plain white background, soft even studio lighting, no cast shadows, no text, no logos, photorealistic, sharp detail
