@@ -1664,6 +1664,8 @@ Known: the feeder, crock, trough and goat hay rack always look full; fill levels
 
 Batch 3 (2026-12-05): Farm Environment (MarpaStudio) and Barn House pieces compared side by side with the game's art (well, outhouse, coop, fence and gate, barrels, carts, hay bales, chest and crate, sheds, table, stools, rocking chair, sacks, rake, bucket, trough). The game's own art matches or beats each one, so nothing was swapped. Spare pieces kept for later dressing: SM_Sack/SM_Sack_02, HaiCylinder round bale, SM_Chest, rail Fence/Gate. Their HDRP materials use pixel displacement: render previews with ShaderUtil.allowAsyncCompilation = false or they show white.
 
+Songbirds (2026-12-05): Living Birds pack in the world through WildBirds.cs (added by WildlifeManager). Robin, blue jay, cardinal, chickadee, sparrow, goldfinch and crow (winter: no robin or goldfinch), out by day in fair weather, landing on open ground and structure tops near the player, flushing when walked up to, scattering at a gunshot. Pack materials converted to HDRP/Lit (alpha clip). Scenery only, not huntable. Status: in Unity, awaiting in-game check.
+
 **Hands (in hand, not yet modelled)**
 
 The chainsaw, impact driver, circular saw and work light are still primitives in the hands (their dropped-item models exist). Their prompts are in the Tools table above.

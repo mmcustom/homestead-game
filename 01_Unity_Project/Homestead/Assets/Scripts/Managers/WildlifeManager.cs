@@ -64,6 +64,8 @@ public class WildlifeManager : MonoBehaviour
         DontDestroyOnLoad(gameObject);
         SceneManager.sceneLoaded += OnSceneLoaded;
         AddFox();
+        if (GetComponent<WildBirds>() == null)
+            gameObject.AddComponent<WildBirds>(); // songbirds by day (Living Birds pack)
     }
 
     void OnDestroy()
@@ -102,6 +104,8 @@ public class WildlifeManager : MonoBehaviour
     // A loud noise (a gunshot): everything within earshot runs.
     public void Alert(Vector3 position, float radius)
     {
+        if (WildBirds.Instance != null)
+            WildBirds.Instance.Alert(position, radius);
         foreach (Animal animal in animals)
         {
             if (animal != null && !animal.IsDead && Vector3.Distance(animal.transform.position, position) <= radius)
