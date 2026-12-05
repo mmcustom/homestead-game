@@ -11,6 +11,8 @@ using UnityEngine;
 // THE SWAP POINT: Resources/Art/structure_chickencoop; the hens Resources/Art/livestock_hen_0, _1 and _2 (from the Animal pack deluxe).
 public static class ChickenCoop
 {
+    public const string FeederArt = "prop_coop_feeder", WatererArt = "prop_coop_waterer", AutoDoorArt = "prop_coop_auto_door";
+
     static InventoryManager Inventory => InventoryManager.Instance;
     static int Carried(string id) => Inventory != null ? Inventory.Player.Count(id) : 0;
 
@@ -295,22 +297,34 @@ public static class ChickenCoop
             }
             Piece(parent, pieces, new Vector3(0f, 0.005f, (rz0 + rz1) / 2f), new Vector3(rw * 2f, 0.01f, rz1 - rz0), Ground);                       // the scratched-bare run floor
         }
-        // The feeder and waterer in the run, filled or not.
-        Piece(parent, pieces, new Vector3(-0.75f, 0.2f, RunZ - 0.7f), new Vector3(0.28f, 0.4f, 0.28f), new Color(0.6f, 0.62f, 0.6f));
-        if (FeedKg(state) > 0.5f)
-            Piece(parent, pieces, new Vector3(-0.75f, 0.03f, RunZ - 0.7f), new Vector3(0.42f, 0.04f, 0.42f), new Color(0.78f, 0.66f, 0.36f));
-        Piece(parent, pieces, new Vector3(-0.3f, 0.18f, RunZ - 0.7f), new Vector3(0.26f, 0.36f, 0.26f), new Color(0.82f, 0.82f, 0.8f));
-        if (WaterL(state) > 0.5f)
-            Piece(parent, pieces, new Vector3(-0.3f, 0.025f, RunZ - 0.7f), new Vector3(0.38f, 0.03f, 0.38f), new Color(0.25f, 0.4f, 0.55f));
-
-        // The pop door shut, the automatic door's motor box, and the netting over the run (L1c).
-        float doorZ = -depth / 2f + ChickenRules.HouseDepth;
-        if (DoorShut(state))
-            Piece(parent, pieces, new Vector3(0.45f, 0.63f, doorZ + 0.015f), new Vector3(0.38f, 0.44f, 0.03f), new Color(0.34f, 0.24f, 0.15f));
-        if (HasAutoDoor(state))
+        // The feeder and waterer in the run, filled or not: Mike's galvanized feeder and waterer (Resources/Art/prop_coop_feeder, prop_coop_waterer, 2026-12-05)
+        // when they exist, else boxes. The art carries its own feed and water.
+        if (ArtProps.Place(parent, pieces, FeederArt, new Vector3(-0.75f, 0f, RunZ - 0.7f)) == null)
         {
-            Piece(parent, pieces, new Vector3(0.45f, 1.0f, doorZ + 0.06f), new Vector3(0.18f, 0.12f, 0.08f), new Color(0.2f, 0.22f, 0.24f));
-            Piece(parent, pieces, new Vector3(0.45f, 1.07f, doorZ + 0.07f), new Vector3(0.14f, 0.01f, 0.08f), new Color(0.12f, 0.14f, 0.3f)); // the little solar panel
+            Piece(parent, pieces, new Vector3(-0.75f, 0.2f, RunZ - 0.7f), new Vector3(0.28f, 0.4f, 0.28f), new Color(0.6f, 0.62f, 0.6f));
+            if (FeedKg(state) > 0.5f)
+                Piece(parent, pieces, new Vector3(-0.75f, 0.03f, RunZ - 0.7f), new Vector3(0.42f, 0.04f, 0.42f), new Color(0.78f, 0.66f, 0.36f));
+        }
+        if (ArtProps.Place(parent, pieces, WatererArt, new Vector3(-0.3f, 0f, RunZ - 0.7f)) == null)
+        {
+            Piece(parent, pieces, new Vector3(-0.3f, 0.18f, RunZ - 0.7f), new Vector3(0.26f, 0.36f, 0.26f), new Color(0.82f, 0.82f, 0.8f));
+            if (WaterL(state) > 0.5f)
+                Piece(parent, pieces, new Vector3(-0.3f, 0.025f, RunZ - 0.7f), new Vector3(0.38f, 0.03f, 0.38f), new Color(0.25f, 0.4f, 0.55f));
+        }
+
+        // The pop door shut, the automatic door's motor box, and the netting over the run (L1c). With the automatic door fitted and its art there
+        // (Resources/Art/prop_coop_auto_door: the sliding door in its frame with the motor and solar panel above), that model is the door.
+        float doorZ = -depth / 2f + ChickenRules.HouseDepth;
+        bool autoArt = HasAutoDoor(state) && ArtProps.Place(parent, pieces, AutoDoorArt, new Vector3(0.45f, 0.395f, doorZ + 0.07f)) != null;
+        if (!autoArt)
+        {
+            if (DoorShut(state))
+                Piece(parent, pieces, new Vector3(0.45f, 0.63f, doorZ + 0.015f), new Vector3(0.38f, 0.44f, 0.03f), new Color(0.34f, 0.24f, 0.15f));
+            if (HasAutoDoor(state))
+            {
+                Piece(parent, pieces, new Vector3(0.45f, 1.0f, doorZ + 0.06f), new Vector3(0.18f, 0.12f, 0.08f), new Color(0.2f, 0.22f, 0.24f));
+                Piece(parent, pieces, new Vector3(0.45f, 1.07f, doorZ + 0.07f), new Vector3(0.14f, 0.01f, 0.08f), new Color(0.12f, 0.14f, 0.3f)); // the little solar panel
+            }
         }
         if (HasNetting(state))
         {

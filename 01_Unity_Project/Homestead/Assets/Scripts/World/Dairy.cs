@@ -180,6 +180,8 @@ public static class Dairy
 
     // --- The look: the churn standing on the counter, and the batch ---
 
+    public const string CrockArt = "prop_cheese_crock";
+
     public static void Draw(Transform parent, WoodPileState s, List<GameObject> pieces)
     {
         if (s == null)
@@ -207,7 +209,10 @@ public static class Dairy
         }
         if (Busy(s))
         {
-            // A wide crock on the counter: white curds, or milk with cream on top.
+            // A wide crock on the counter: Mike's crock under its cheesecloth (Resources/Art/prop_cheese_crock, 2026-12-05) when it exists, else a
+            // cylinder of white curds, or milk with cream on top.
+            if (ArtProps.Place(parent, pieces, CrockArt, new Vector3(-0.15f, 0.95f, 0.02f)) != null)
+                return;
             GameObject crock = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             Object.DestroyImmediate(crock.GetComponent<Collider>());
             crock.transform.SetParent(parent, false);

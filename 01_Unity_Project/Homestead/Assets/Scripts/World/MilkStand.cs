@@ -262,6 +262,8 @@ public static class MilkStand
     static readonly Color Wood = new Color(0.5f, 0.37f, 0.23f), Dark = new Color(0.33f, 0.24f, 0.15f);
     public const float PlatformHeight = 0.45f;
 
+    public const string PailArt = "prop_milk_pail";
+
     public static void Build(Transform parent, WoodPileState state, List<GameObject> pieces, out Vector3 boxCenter, out Vector3 boxSize)
     {
         boxCenter = new Vector3(0f, 0.6f, 0f);
@@ -309,6 +311,8 @@ public static class MilkStand
             goat.transform.localPosition = new Vector3(0f, PlatformHeight + 0.03f, -0.1f);
             goat.transform.localRotation = Quaternion.identity;
             pieces?.Add(goat);
+            // The milk pail on the ground at her flank while she is on the stand (Mike's, Resources/Art/prop_milk_pail, 2026-12-05; nothing without it).
+            ArtProps.Place(parent, pieces, PailArt, new Vector3(0.42f, 0f, -0.25f), 15f);
         }
     }
 

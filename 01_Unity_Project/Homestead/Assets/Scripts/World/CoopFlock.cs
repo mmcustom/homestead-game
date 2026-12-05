@@ -3,11 +3,12 @@ using UnityEngine;
 
 // Slice L1a: the birds of one Chicken Coop, drawn in its run (ChickenCoop builds this under the coop's view). By day each bird wanders the run: it walks to a spot,
 // then stands or pecks a while, and walks on. At night (after dusk, before dawn) they are shut in the house and not drawn. The look is the Animal pack deluxe's hens
-// (Resources/Art/livestock_hen_0 white, _1 barred, _2 red, each with its Animator: idle, walk, eat); the rooster is the red hen drawn larger until a rooster model
-// comes. With no prefab a small pale block stands in.
+// (Resources/Art/livestock_hen_0 white, _1 barred, _2 red, each with its Animator: idle, walk, eat); the rooster is Resources/Art/livestock_rooster (Mike's, on the hen's skeleton; RoosterArtBuilder), or the red hen drawn larger without it.
+// With no prefab a small pale block stands in.
 public class CoopFlock : MonoBehaviour
 {
-    const float WalkSpeed = 0.28f, TurnSpeed = 240f, RoosterScale = 1.25f;
+    const float WalkSpeed = 0.28f, TurnSpeed = 240f, RoosterScale = 1.25f, RoosterArtScale = 1.15f; // the rooster art is already the hen's length, comb and tail taller
+    public const string RoosterArt = "Art/livestock_rooster", ChickArt = "Art/livestock_chick_mike";
     const float DawnHour = 6.5f, DuskHour = 19.5f;
 
     class Bird
@@ -105,7 +106,7 @@ public class CoopFlock : MonoBehaviour
     // The size a bird is drawn at: a chick its prefab's own size growing to half again; a growing pullet or cockerel from 0.6 to full; a rooster larger.
     static float BodyScale(BirdState state)
     {
-        float grown = state.rooster ? RoosterScale : 1f;
+        float grown = state.rooster ? (Resources.Load<GameObject>(RoosterArt) != null ? RoosterArtScale : RoosterScale) : 1f;
         if (ChickenRules.IsChick(state.ageDays))
             return 1f + 0.5f * state.ageDays / ChickenRules.ChickAgeDays;
         if (ChickenRules.IsGrown(state.ageDays))
@@ -119,6 +120,10 @@ public class CoopFlock : MonoBehaviour
         bool chick = ChickenRules.IsChick(state.ageDays);
         GameObject prefab = chick ? Resources.Load<GameObject>("Art/livestock_chick_" + (state.variant % 2))
                                   : Resources.Load<GameObject>("Art/livestock_hen_" + Mathf.Clamp(state.variant, 0, ChickenRules.Variants - 1));
+        if (chick && Resources.Load<GameObject>(ChickArt) != null)
+            prefab = Resources.Load<GameObject>(ChickArt); // Mike's chick (2026-12-05), skinned on the pack chick's skeleton
+        if (!chick && state.rooster && Resources.Load<GameObject>(RoosterArt) != null)
+            prefab = Resources.Load<GameObject>(RoosterArt); // Mike's rooster (2026-12-05), skinned on the hen's skeleton so her clips drive it
         GameObject go;
         if (prefab != null)
         {

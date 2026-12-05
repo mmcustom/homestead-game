@@ -171,7 +171,7 @@ public class AnimalArtTests
             Assert.That(dead.Find("Dead_Male").gameObject.activeSelf, Is.EqualTo(male), "a tom falls as a tom");
             Assert.That(dead.Find("Dead_Female").gameObject.activeSelf, Is.EqualTo(!male));
             var capsule = model.GetComponentInChildren<CapsuleCollider>(true);
-            Assert.That(capsule.height, Is.InRange(male ? 0.52f : 0.43f, male ? 0.62f : 0.53f), "the capsule fits the shown body, breast to tail: a tom's 0.57 m, a hen's 0.49 m");
+            Assert.That(capsule.height, Is.InRange(male ? 0.44f : 0.43f, male ? 0.62f : 0.53f), "the capsule fits the shown body, breast to tail: Mike's tom (2026-12-05) 0.49 m, a hen's 0.49 m");
         }
         finally
         {
