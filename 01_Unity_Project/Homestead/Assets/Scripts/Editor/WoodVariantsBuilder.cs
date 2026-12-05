@@ -74,6 +74,17 @@ public static class WoodVariantsBuilder
                 Add(root, "Firewood_" + firewood.ToString("00"), ownMf.sharedMesh, ownMf.GetComponent<MeshRenderer>().sharedMaterials);
                 firewood++;
             }
+            // Mike's own wood (2026-12-05): any Resources/Art/wood_extra_log_* and wood_extra_firewood_* prefab (AiArtImporter, lying along X) joins the set.
+            foreach (string guid in AssetDatabase.FindAssets("wood_extra_ t:Prefab", new[] { "Assets/Resources/Art" }))
+            {
+                string p = AssetDatabase.GUIDToAssetPath(guid), n = Path.GetFileNameWithoutExtension(p);
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(p);
+                MeshFilter mf = prefab.GetComponentInChildren<MeshFilter>(true);
+                if (mf == null) continue;
+                Material[] mats = mf.GetComponent<MeshRenderer>().sharedMaterials;
+                if (n.StartsWith("wood_extra_log_")) { Add(root, "Log_" + (12 + logs).ToString("00") + "_" + n.Substring(15), mf.sharedMesh, mats); logs++; }
+                else if (n.StartsWith("wood_extra_firewood_")) { Add(root, "Firewood_" + firewood.ToString("00") + "_" + n.Substring(20), mf.sharedMesh, mats); firewood++; }
+            }
             PrefabUtility.SaveAsPrefabAsset(root, ArtDir + "wood_variants.prefab");
         }
         finally

@@ -10,7 +10,7 @@ public class GoatHerd : MonoBehaviour
 {
     const float WalkSpeed = 0.55f, TurnSpeed = 180f, BuckScale = 1.12f, KidScale = 0.5f;
     const float DawnHour = 6.5f, DuskHour = 19.5f, PenLookSeconds = 30f;
-    public const string KidArtPath = "Art/livestock_goat_kid";
+    public const string KidArtPath = "Art/livestock_goat_kid", BuckArtPath = "Art/livestock_goat_buck";
 
     class Goat
     {
@@ -102,7 +102,8 @@ public class GoatHerd : MonoBehaviour
         // A kid has art of its own when it exists (Mike's goat kid, 2026-12-04): Resources/Art/livestock_goat_kid, made at KidScale, so it is drawn at BodyScale / KidScale.
         bool kid = GoatRules.IsKid(state.ageDays);
         GameObject kidPrefab = kid ? Resources.Load<GameObject>(KidArtPath) : null;
-        GameObject prefab = kidPrefab != null ? kidPrefab : Resources.Load<GameObject>("Art/livestock_goat");
+        GameObject buckPrefab = !kid && state.buck ? Resources.Load<GameObject>(BuckArtPath) : null; // Mike's horned buck (2026-12-05), on the goat's skeleton
+        GameObject prefab = kidPrefab != null ? kidPrefab : buckPrefab != null ? buckPrefab : Resources.Load<GameObject>("Art/livestock_goat");
         GameObject go;
         if (prefab != null)
         {

@@ -3702,7 +3702,7 @@ public class WoodManager : MonoBehaviour, ISaveable
         Material bark = BarkMaterial();
         if (bark != null)
             stump.GetComponent<MeshRenderer>().sharedMaterial = bark;
-        UseStumpArt(stump, radius, height, 0.05f);
+        UseStumpArtVariant(stump, radius, height, 0.05f, index);
         stumps.Add(stump);
     }
 
@@ -3710,11 +3710,17 @@ public class WoodManager : MonoBehaviour, ISaveable
     // cut about 0.41 m up, is shown instead of the cylinder. It is widened with the trunk (a sapling's small stump, a big
     // hardwood's wide one) but keeps its height. The cylinder stays as the collider the Shovel digs at, its renderer hidden.
     internal const string StumpArtPath = "Art/world_stump";
+    // Mike's beech stump (2026-12-05), made to the same 0.30 m trunk with its pivot at the ground: every other tree's stump, for variety.
+    internal const string StumpArtPathB = "Art/world_stump_beech";
     internal const float StumpArtRadius = 0.30f;
 
-    internal static void UseStumpArt(GameObject stump, float radius, float height, float sink)
+    internal static void UseStumpArt(GameObject stump, float radius, float height, float sink) => UseStumpArtVariant(stump, radius, height, sink, 0);
+
+    internal static void UseStumpArtVariant(GameObject stump, float radius, float height, float sink, int variant)
     {
-        GameObject prefab = Resources.Load<GameObject>(StumpArtPath);
+        GameObject prefab = (variant & 1) == 1 ? Resources.Load<GameObject>(StumpArtPathB) : null;
+        if (prefab == null)
+            prefab = Resources.Load<GameObject>(StumpArtPath);
         if (prefab == null)
             return;
         stump.GetComponent<MeshRenderer>().enabled = false;
