@@ -253,6 +253,8 @@ public static class GoatShed
     static readonly Color Plank = new Color(0.52f, 0.38f, 0.25f), Roof = new Color(0.32f, 0.3f, 0.28f), Post = new Color(0.4f, 0.29f, 0.19f),
                           Hay = new Color(0.78f, 0.68f, 0.38f), Trough = new Color(0.45f, 0.46f, 0.47f), Water = new Color(0.25f, 0.38f, 0.5f), Floor = new Color(0.62f, 0.55f, 0.36f);
 
+    public const string HayRackArt = "prop_goat_hayrack", TroughArt = "prop_stock_trough", DoorLeafArt = "prop_goat_door_leaf";
+
     // Inside the shed, in its own frame: where the goats stand at night.
     public static Vector3 InsideCentre => new Vector3(0f, 0f, -0.2f);
     public static Vector2 InsideHalf => new Vector2(GoatRules.ShedWidth / 2f - 0.5f, GoatRules.ShedDepth / 2f - 0.6f);
@@ -282,20 +284,35 @@ public static class GoatShed
             Piece(parent, pieces, new Vector3(0f, h - 0.12f, 0.05f), new Vector3(w + 0.3f, 0.06f, d + 0.5f), Roof).transform.localRotation = Quaternion.Euler(-8f, 0f, 0f);
             Piece(parent, pieces, new Vector3(0f, 0.015f, 0f), new Vector3(w - 0.12f, 0.03f, d - 0.1f), Floor);
         }
-        // The hay rack on the back wall, filled or not, and the trough at the front corner.
-        Piece(parent, pieces, new Vector3(0.6f, 1.0f, -GoatRules.ShedDepth / 2f + 0.25f), new Vector3(1.2f, 0.06f, 0.4f), Post);
-        Piece(parent, pieces, new Vector3(0.6f, 1.35f, -GoatRules.ShedDepth / 2f + 0.43f), new Vector3(1.2f, 0.7f, 0.04f), Post);
+        // The hay rack against the back wall, filled or not, and the trough at the front corner: Mike's ComfyUI props (2026-12-04) when they exist
+        // (Resources/Art/prop_goat_hayrack, a hay crate on the floor; prop_stock_trough, carrying its own hay and water), else the primitives.
         float hay = Mathf.Clamp01(HayKg(state) / GoatRules.RackCapKg);
-        if (hay > 0.01f)
-            Piece(parent, pieces, new Vector3(0.6f, 1.03f + 0.3f * hay, -GoatRules.ShedDepth / 2f + 0.25f), new Vector3(1.12f, 0.6f * hay, 0.34f), Hay);
-        Piece(parent, pieces, new Vector3(-0.9f, 0.2f, GoatRules.ShedDepth / 2f - 0.45f), new Vector3(0.9f, 0.4f, 0.45f), Trough);
-        if (WaterL(state) > 0.5f)
-            Piece(parent, pieces, new Vector3(-0.9f, 0.39f, GoatRules.ShedDepth / 2f - 0.45f), new Vector3(0.82f, 0.02f, 0.37f), Water);
+        if (ArtProps.Place(parent, pieces, HayRackArt, new Vector3(0.6f, 0f, -GoatRules.ShedDepth / 2f + 0.45f)) == null)
+        {
+            Piece(parent, pieces, new Vector3(0.6f, 1.0f, -GoatRules.ShedDepth / 2f + 0.25f), new Vector3(1.2f, 0.06f, 0.4f), Post);
+            Piece(parent, pieces, new Vector3(0.6f, 1.35f, -GoatRules.ShedDepth / 2f + 0.43f), new Vector3(1.2f, 0.7f, 0.04f), Post);
+            if (hay > 0.01f)
+                Piece(parent, pieces, new Vector3(0.6f, 1.03f + 0.3f * hay, -GoatRules.ShedDepth / 2f + 0.25f), new Vector3(1.12f, 0.6f * hay, 0.34f), Hay);
+        }
+        if (ArtProps.Place(parent, pieces, TroughArt, new Vector3(-0.9f, 0f, GoatRules.ShedDepth / 2f - 0.45f)) == null)
+        {
+            Piece(parent, pieces, new Vector3(-0.9f, 0.2f, GoatRules.ShedDepth / 2f - 0.45f), new Vector3(0.9f, 0.4f, 0.45f), Trough);
+            if (WaterL(state) > 0.5f)
+                Piece(parent, pieces, new Vector3(-0.9f, 0.39f, GoatRules.ShedDepth / 2f - 0.45f), new Vector3(0.82f, 0.02f, 0.37f), Water);
+        }
 
-        // The door across the open side, shut (L2d): two plank leaves.
+        // The door across the open side, shut (L2d): two plank leaves, each two of Mike's door leaves (Resources/Art/prop_goat_door_leaf, 0.69 m wide) side by side.
         if (DoorShut(state))
             foreach (float x in new[] { -0.72f, 0.72f })
-                Piece(parent, pieces, new Vector3(x, 0.8f, GoatRules.ShedDepth / 2f - 0.04f), new Vector3(1.42f, 1.6f, 0.05f), new Color(0.42f, 0.3f, 0.19f));
+            {
+                if (ArtProps.Has(DoorLeafArt))
+                {
+                    ArtProps.Place(parent, pieces, DoorLeafArt, new Vector3(x - 0.355f, 0f, GoatRules.ShedDepth / 2f - 0.04f), 0f, -1f, 1f, 0.3f); // flattened: the model is 0.26 deep
+                    ArtProps.Place(parent, pieces, DoorLeafArt, new Vector3(x + 0.355f, 0f, GoatRules.ShedDepth / 2f - 0.04f), 0f, 1f, 1f, 0.3f);
+                }
+                else
+                    Piece(parent, pieces, new Vector3(x, 0.8f, GoatRules.ShedDepth / 2f - 0.04f), new Vector3(1.42f, 1.6f, 0.05f), new Color(0.42f, 0.3f, 0.19f));
+            }
 
         var herd = new GameObject("Herd");
         herd.transform.SetParent(parent, false);

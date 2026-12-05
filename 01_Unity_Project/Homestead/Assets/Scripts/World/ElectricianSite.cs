@@ -85,9 +85,30 @@ public static class ElectricianSite
         Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.05f, ElectricRules.RackFirstZ + ElectricRules.RackSpacing), new Vector3(0.02f, 0.02f, ElectricRules.RackSpacing * 2.5f), flag);
         if (state.buildProgress > 0f)
         {
-            Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(-0.5f, 0.2f, 0f), new Vector3(0.5f, 0.2f, 0.5f), dark);       // a cable reel
-            Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0.5f, 0.25f, -0.2f), new Vector3(0.6f, 0.5f, 0.5f), new Color(0.6f, 0.5f, 0.35f)); // boxes of parts
+            // a cable reel and crates of parts: the pack art (Resources/Art/prop_cable_reel, prop_parts_boxes, 2026-12-04) when it exists, else the primitives
+            if (Prop(parent, pieces, CableReelArt, new Vector3(-0.5f, 0f, 0f), 0f) == null)
+                Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(-0.5f, 0.2f, 0f), new Vector3(0.5f, 0.2f, 0.5f), dark);
+            if (Prop(parent, pieces, PartsBoxesArt, new Vector3(0.5f, 0f, -0.2f), -12f) == null)
+                Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0.5f, 0.25f, -0.2f), new Vector3(0.6f, 0.5f, 0.5f), new Color(0.6f, 0.5f, 0.35f));
         }
+    }
+
+    public const string CableReelArt = "prop_cable_reel", PartsBoxesArt = "prop_parts_boxes";
+
+    // One prop from Resources/Art, sitting on the ground at the given spot and turned about the vertical; null when there is no such art.
+    static GameObject Prop(Transform parent, List<GameObject> pieces, string id, Vector3 position, float yaw)
+    {
+        GameObject prefab = Resources.Load<GameObject>("Art/" + id);
+        if (prefab == null)
+            return null;
+        GameObject prop = Object.Instantiate(prefab, parent, false);
+        prop.name = id;
+        foreach (Collider c in prop.GetComponentsInChildren<Collider>(true))
+            Object.DestroyImmediate(c);
+        prop.transform.localPosition = position;
+        prop.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+        pieces?.Add(prop);
+        return prop;
     }
 
     static void Piece(Transform parent, List<GameObject> pieces, PrimitiveType shape, Vector3 position, Vector3 scale, Color color)
