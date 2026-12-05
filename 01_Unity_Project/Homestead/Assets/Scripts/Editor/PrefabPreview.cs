@@ -71,7 +71,7 @@ public static class PrefabPreview
                 build(Add(new GameObject("Preview Build")).transform);
             foreach (Item item in items)
             {
-                GameObject prefab = Resources.Load<GameObject>("Art/" + item.artId);
+                GameObject prefab = item.artId.StartsWith("Assets/") ? AssetDatabase.LoadAssetAtPath<GameObject>(item.artId) : Resources.Load<GameObject>("Art/" + item.artId); // a full asset path previews a pack's prefab in place
                 if (prefab == null)
                     continue;
                 GameObject go = Add(Object.Instantiate(prefab));

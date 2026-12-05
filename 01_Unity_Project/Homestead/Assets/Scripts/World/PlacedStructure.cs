@@ -17,9 +17,11 @@ public static class StructureVisuals
         {
             if (state != null && state.kind == PileKind.Countertop)
                 Dairy.Draw(parent, state, pieces); // the churn and a dairy batch on the counter's art (L2c)
+            ContentDressing.Dress(parent, bark);
             return;
         }
         BuildPrimitive(parent, state, bark, pieces, out boxCenter, out boxSize);
+        ContentDressing.Dress(parent, bark); // the Logs, Firewood, Stone and Lumber shown as their item models (2026-12-04)
     }
 
     // The primitive version of every kind: the default, and what the changing contents of a prefab structure are copied from (ArtSwap).

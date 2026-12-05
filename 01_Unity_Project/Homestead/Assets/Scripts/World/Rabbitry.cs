@@ -280,23 +280,31 @@ public static class Rabbitry
         else
             BuildShell(parent, pieces);
         // The doors, drawn shut across the open front: two plank leaves.
+        // Mike's ComfyUI props (2026-12-04) when they exist (Resources/Art/prop_*), else the primitives. The props carry their own hay, pellets, greens and water.
         if (DoorShut(state))
             foreach (float x in new[] { -0.59f, 0.59f })
-                Piece(parent, pieces, new Vector3(x, 1.02f, RabbitRules.ShedDepth / 2f - 0.02f), new Vector3(1.16f, 2.04f, 0.05f), new Color(0.42f, 0.3f, 0.19f)); // up to the front beam
+                if (ArtProps.Place(parent, pieces, DoorLeafArt, new Vector3(x, 0f, RabbitRules.ShedDepth / 2f - 0.02f), 0f, x < 0f ? -1f : 1f, 1f, 0.22f) == null) // the left leaf mirrored: hinges outside; flattened (the model is 0.38 deep with a lean)
+                    Piece(parent, pieces, new Vector3(x, 1.02f, RabbitRules.ShedDepth / 2f - 0.02f), new Vector3(1.16f, 2.04f, 0.05f), new Color(0.42f, 0.3f, 0.19f)); // up to the front beam
         // What is in the rack, the feeder, the greens box, the crocks and the droppings tray (front of the cages, on the floor).
         float hay = Mathf.Clamp01(HayKg(state) / RabbitRules.RackCapKg);
-        if (hay > 0.01f)
+        if (hay > 0.01f && ArtProps.Place(parent, pieces, HayRackArt, new Vector3(0.95f, 0f, 0.35f)) == null)
             Piece(parent, pieces, new Vector3(0.95f, 0.15f + 0.15f * hay, 0.35f), new Vector3(0.35f, 0.3f * hay, 0.35f), Hay);
         float pel = Mathf.Clamp01(PelletsKg(state) / RabbitRules.FeederCapKg);
-        Piece(parent, pieces, new Vector3(0.95f, 0.2f, -0.05f), new Vector3(0.3f, 0.4f, 0.25f), Post);
-        if (pel > 0.01f)
-            Piece(parent, pieces, new Vector3(0.95f, 0.05f + 0.33f * pel, -0.05f), new Vector3(0.26f, 0.02f, 0.21f), Pellets);
+        if (ArtProps.Place(parent, pieces, FeederArt, new Vector3(0.95f, 0f, -0.05f)) == null)
+        {
+            Piece(parent, pieces, new Vector3(0.95f, 0.2f, -0.05f), new Vector3(0.3f, 0.4f, 0.25f), Post);
+            if (pel > 0.01f)
+                Piece(parent, pieces, new Vector3(0.95f, 0.05f + 0.33f * pel, -0.05f), new Vector3(0.26f, 0.02f, 0.21f), Pellets);
+        }
         float gr = Mathf.Clamp01(GreensKg(state) / RabbitRules.GreensCapKg);
-        if (gr > 0.01f)
+        if (gr > 0.01f && ArtProps.Place(parent, pieces, GreensCrateArt, new Vector3(-0.95f, 0f, 0.35f)) == null)
             Piece(parent, pieces, new Vector3(-0.95f, 0.05f + 0.06f * gr, 0.35f), new Vector3(0.35f, 0.1f + 0.12f * gr, 0.3f), Greens);
-        Piece(parent, pieces, new Vector3(-0.95f, 0.08f, -0.05f), new Vector3(0.22f, 0.16f, 0.22f), Crock);
-        if (WaterL(state) > 0.5f)
-            Piece(parent, pieces, new Vector3(-0.95f, 0.161f, -0.05f), new Vector3(0.18f, 0.01f, 0.18f), Water);
+        if (ArtProps.Place(parent, pieces, WaterCrockArt, new Vector3(-0.95f, 0f, -0.05f)) == null)
+        {
+            Piece(parent, pieces, new Vector3(-0.95f, 0.08f, -0.05f), new Vector3(0.22f, 0.16f, 0.22f), Crock);
+            if (WaterL(state) > 0.5f)
+                Piece(parent, pieces, new Vector3(-0.95f, 0.161f, -0.05f), new Vector3(0.18f, 0.01f, 0.18f), Water);
+        }
         float dung = Mathf.Clamp01(TrayKg(state) / RabbitRules.TrayCapKg);
         if (dung > 0.02f)
             Piece(parent, pieces, new Vector3(0f, 0.035f, -RabbitRules.ShedDepth / 2f + 0.4f), new Vector3(2.2f, 0.01f + 0.04f * dung, 0.6f), Dung);
@@ -308,6 +316,8 @@ public static class Rabbitry
     }
 
     // The shell by code, when there is no art: walls, posts, roof, floor and the cages. RabbitryArtBuilder bakes the same into structure_rabbitry.
+    public const string DoorLeafArt = "prop_shed_door_leaf", HayRackArt = "prop_rabbit_hayrack", FeederArt = "prop_rabbit_feeder", GreensCrateArt = "prop_greens_crate", WaterCrockArt = "prop_water_crock";
+
     public static void BuildShell(Transform parent, List<GameObject> pieces)
     {
         float w = RabbitRules.ShedWidth, d = RabbitRules.ShedDepth, h = RabbitRules.ShedHeight;

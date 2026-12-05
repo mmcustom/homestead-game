@@ -1645,6 +1645,24 @@ Code work, no new art (the item and tool models already exist): the food stored 
 |---|---|---|
 | prop_cable_reel | 0.5 m across, 0.4 m wide | wooden cable spool wound with black electrical cable, lying on its side |
 | prop_parts_boxes | 0.6 x 0.5 x 0.5 m | stack of three plain brown cardboard boxes of electrical parts, closed, no printing |
+| wood_variants (Logs, Firewood, Branches) + item_stone, item_lumber in structures | Mike 2026-12-04: "realistic looking logs and firewood as well as sticks and branches, no 2 are alike". 12 logs (0.8 to 3.2 m) and 12 forked branches (0.4 to 2.6 m) made in Blender (Art/Blender_Work/wood_variants), each with its own bend, taper, knots; NatureManufacture photo beech bark (two kinds) repeating along the length, not stretched; generated end-grain rings with checks. Firewood: the 29 Awesome Free Scans scanned pieces plus item_firewood. Built into Resources/Art/wood_variants by WoodVariantsBuilder.cs | every structure's bark cylinders lying down (0.2 m+ across: Log; 0.1 to 0.2: Firewood; thinner: Branch) and slab-grey and lumber cubes, via ContentDressing.cs at the end of StructureVisuals.Build. Each piece picks its variant from where it lies (logs and branches one near their length), turned about its length, maybe end for end, sized a little differently. NatureManufacture's mask maps darken the bark under HDRP/Lit, so not used. Oak and maple bark join when Mike's art comes | in Unity, awaiting in-game check |
+
+Batch 2, Mike's ComfyUI props for the rabbitry and goat shed (cleaned in Blender, AiArtImporter, placed by ArtProps.Place with the old primitive as fallback):
+
+| id | where | status |
+|---|---|---|
+| prop_shed_door_leaf | rabbitry doors (2 leaves, left one mirrored, flattened to 0.22 depth) | in Unity, awaiting in-game check |
+| prop_rabbit_hayrack | rabbitry, shown when there is hay | in Unity, awaiting in-game check |
+| prop_rabbit_feeder | rabbitry, always | in Unity, awaiting in-game check |
+| prop_greens_crate | rabbitry, shown when there are greens | in Unity, awaiting in-game check |
+| prop_water_crock | rabbitry, always | in Unity, awaiting in-game check |
+| prop_goat_door_leaf | goat shed doors (4 leaves, flattened to 0.3 depth) | in Unity, awaiting in-game check |
+| prop_goat_hayrack | goat shed, back wall, on the floor | in Unity, awaiting in-game check |
+| prop_stock_trough | goat shed, front corner | in Unity, awaiting in-game check |
+
+Known: the feeder, crock, trough and goat hay rack always look full; fill levels no longer show.
+
+Batch 3 (2026-12-05): Farm Environment (MarpaStudio) and Barn House pieces compared side by side with the game's art (well, outhouse, coop, fence and gate, barrels, carts, hay bales, chest and crate, sheds, table, stools, rocking chair, sacks, rake, bucket, trough). The game's own art matches or beats each one, so nothing was swapped. Spare pieces kept for later dressing: SM_Sack/SM_Sack_02, HaiCylinder round bale, SM_Chest, rail Fence/Gate. Their HDRP materials use pixel displacement: render previews with ShaderUtil.allowAsyncCompilation = false or they show white.
 
 **Hands (in hand, not yet modelled)**
 
@@ -1661,4 +1679,4 @@ These need rigged, animated models or animation work, so a 3D asset pack or the 
 - Hand poses: churning, and the item held in the hands (still a tinted placeholder).
 
 
-* front view, single object, centered, whole object in frame, three-quarter view from slightly above, plain white background, soft even studio lighting, no cast shadows, no text, no logos, photorealistic, sharp detail
+* single object, centered, whole object in frame, three-quarter view from slightly above, plain white background, soft even studio lighting, no cast shadows, no text, no logos, photorealistic, sharp detail
