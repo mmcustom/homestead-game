@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: dbba97315016e888cab8b004e229e3a3
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 404736
+  packageName: Welding Inverter Machine - Industrial Prop
+  packageVersion: 1.0.0
+  assetPath: Assets/DC_Welding_Inverter/Materials/M_Welding_Display_Red.mat
+  uploadId: 1052922

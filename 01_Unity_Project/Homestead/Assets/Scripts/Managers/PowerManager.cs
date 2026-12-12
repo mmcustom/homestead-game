@@ -57,7 +57,7 @@ public class PowerManager : MonoBehaviour, ISaveable
     public static bool WireableNow(WoodPileState target) => target != null && (Wireable(target.kind) || (target.kind == PileKind.DrilledWell && PoweredUpgrades.PumpFitted(target)));
 
     public static bool Wireable(PileKind kind) =>
-        kind == PileKind.Cabin || WoodManager.IsBarn(kind) || WoodManager.IsWalkIn(kind) || kind == PileKind.Workshop || kind == PileKind.PotterShed ||
+        WoodManager.IsFinishedCabin(kind) || WoodManager.IsBarn(kind) || WoodManager.IsWalkIn(kind) || kind == PileKind.Workshop || kind == PileKind.PotterShed ||
         kind == PileKind.Smithy || kind == PileKind.Kitchen;
 
     // The lights' watts (LED fixtures).
@@ -67,7 +67,7 @@ public class PowerManager : MonoBehaviour, ISaveable
             return WoodManager.BarnSizeOf(kind) == BarnRules.Size.Small ? 120 : WoodManager.BarnSizeOf(kind) == BarnRules.Size.Medium ? 180 : 300;
         if (WoodManager.IsWalkIn(kind))
             return 80;
-        return kind == PileKind.Cabin ? 60 : 50;
+        return WoodManager.IsFinishedCabin(kind) ? 60 : 50;
     }
 
     public static WoodPileState Shed

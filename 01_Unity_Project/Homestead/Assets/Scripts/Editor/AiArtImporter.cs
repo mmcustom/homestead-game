@@ -10,7 +10,7 @@ using Scene = UnityEngine.SceneManagement.Scene;
 // <id>_mask.png beside it. Import copies those in, sets the importers, makes one HDRP/Lit material <id>.mat from the axe's, and saves
 // Resources/Art/<id>.prefab: a root named <id> with every child of the FBX (the meshes and the empties, which are the anchors) under it.
 // An existing prefab of that id is kept as <id>_previous.prefab the first time.
-public static class AiArtImporter
+public static partial class AiArtImporter
 {
     const string ArtDir = "Assets/Resources/Art/";
     const string Work = "../../Art/Blender_Work/";   // from the Unity project folder

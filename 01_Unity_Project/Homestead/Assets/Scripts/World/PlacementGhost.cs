@@ -48,7 +48,7 @@ public sealed class PlacementGhost
             var shelter = ghost.root.AddComponent<Shelter>();
             shelter.Bind(state, bark);
         }
-        else
+        else if (kind != PileKind.CabinBlueprintSite) // the modular cabin aims as its outline alone (below)
         {
             var pile = ghost.root.AddComponent<WoodPile>();
             pile.Bind(state, bark);
@@ -56,6 +56,12 @@ public sealed class PlacementGhost
 
         if (kind == PileKind.CabinSite)
             ghost.AddFootprint(3.0f);
+        if (kind == PileKind.CabinBlueprintSite)
+        {
+            // The modular cabin aims as its whole outline, roof edge to roof edge (7.2 x 5.8 m), the door at the front (-Z).
+            Vector2 half = WoodManager.CabinLayoutFor(kind).FootprintHalf;
+            ghost.AddFootprint(half.x * 2f, half.y * 2f);
+        }
         ghost.Finish();
         return ghost;
     }
@@ -198,6 +204,16 @@ public sealed class PlacementGhost
     }
 
     // A thin square on the ground, size metres a side, so a Small Cabin site shows how much room it takes.
+    // A rectangle on the ground: width along local X, depth along local Z.
+    void AddFootprint(float width, float depth)
+    {
+        float hx = width / 2f, hz = depth / 2f;
+        Primitive(PrimitiveType.Cube, new Vector3(0f, 0.03f, -hz), Vector3.zero, new Vector3(width, 0.03f, 0.08f));
+        Primitive(PrimitiveType.Cube, new Vector3(0f, 0.03f, hz), Vector3.zero, new Vector3(width, 0.03f, 0.08f));
+        Primitive(PrimitiveType.Cube, new Vector3(-hx, 0.03f, 0f), Vector3.zero, new Vector3(0.08f, 0.03f, depth));
+        Primitive(PrimitiveType.Cube, new Vector3(hx, 0.03f, 0f), Vector3.zero, new Vector3(0.08f, 0.03f, depth));
+    }
+
     void AddFootprint(float size)
     {
         float half = size / 2f;

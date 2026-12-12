@@ -335,6 +335,19 @@ public class AxeTool : MonoBehaviour
             point = hit.point;
             PlacedStructure placed = hit.collider.GetComponentInParent<PlacedStructure>();
             WoodPile pile = placed == null ? hit.collider.GetComponentInParent<WoodPile>() : null;
+            // A laid-out fence section or gate (Fence_Layout_and_Supply.md): built from the pack, a Fence Supply or a Pole Barn near it.
+            // A piece of a modular building going up (docs/superpowers/specs/2026-12-11-modular-buildings-design.md): each piece is hammered in on its own.
+            BlueprintPieceView pieceView = hit.collider.GetComponentInParent<BlueprintPieceView>();
+            if (pieceView != null && pieceView.Site != null && pieceView.Site.kind == PileKind.CabinBlueprintSite)
+            {
+                HammerBlueprintPiece(wood, pieceView, point);
+                return;
+            }
+            if (placed != null && placed.State != null && WoodManager.IsFenceSite(placed.State.kind))
+            {
+                HammerFenceSite(wood, placed.State, point);
+                return;
+            }
             if (placed != null && placed.State != null && WellsAndOuthouses.IsStagedSite(placed.State.kind))
                 state = placed.State;
             else if (pile != null && pile.State != null && pile.State.kind == PileKind.CabinSite)
@@ -380,6 +393,76 @@ public class AxeTool : MonoBehaviour
         string message = WellsAndOuthouses.FinishedMessageFor(state);
         if (rules.FinishSite(state))
             ToolStatus.Flash(message);
+    }
+
+    // The Hammer on one piece of a blueprint site: once its step is open and it is fully stocked, BlueprintRules.Blows build it, and the last
+    // required piece turns the site into its finished building (WoodManager.CompleteBlueprint).
+    void HammerBlueprintPiece(WoodManager wood, BlueprintPieceView view, Vector3 point)
+    {
+        WoodPileState site = view.Site;
+        BuildingBlueprint bp = wood.BlueprintOf(site);
+        BlueprintPiece piece = wood.BlueprintPieceOf(site, view.PieceId);
+        BlueprintPieceState state = BlueprintRules.StateFor(site.blueprintPieces, view.PieceId);
+        if (piece == null || state == null)
+            return;
+        if (state.built)
+        {
+            ToolStatus.Report($"{piece.name} - built");
+            return;
+        }
+        if (!BlueprintRules.StepOpen(bp, site.blueprintPieces, piece))
+        {
+            ToolStatus.Report(BlueprintRules.NotYet(bp, piece, site.blueprintPieces));
+            return;
+        }
+        if (!BlueprintRules.FullyStocked(piece, state))
+        {
+            var needs = new System.Collections.Generic.List<string>();
+            foreach (BlueprintCost c in piece.cost)
+            {
+                int n = BlueprintRules.StillNeeds(piece, state, c.itemId);
+                if (n > 0)
+                    needs.Add($"{n} {ItemDatabase.Get(c.itemId)?.DisplayName ?? c.itemId}");
+            }
+            ToolStatus.Report($"{piece.name} - still needs {string.Join(", ", needs)}");
+            return;
+        }
+        ToolStatus.Report(state.progress > 0f ? $"Building the {piece.name}" : $"{piece.name} - hold click with the Hammer to build it", state.progress > 0f ? state.progress : -1f);
+        if (!Swing(point))
+            return;
+        if (!wood.BlueprintBlow(site, view.PieceId, Efficiency * (Equipped == CordlessRules.DriverId ? CordlessRules.DriverBuildFactor : 1f)))
+            return;
+        ToolEvents.JobFinished();
+        if (wood.CompleteBlueprint(site))
+            ToolStatus.Flash("Small Cabin built - you can sleep in it. Add a fireplace or a heater to warm it.");
+        else
+            ToolStatus.Flash($"{piece.name} built.");
+    }
+
+    // The Hammer on a Fence Site: its materials are taken on the first blow (WoodManager.FenceBlow), FenceRules.SectionBlows or GateBlows build it,
+    // and it becomes the panel or gate in place.
+    void HammerFenceSite(WoodManager wood, WoodPileState site, Vector3 point)
+    {
+        string name = WoodManager.FenceSiteName(site);
+        float length = FenceRules.LengthOf(WoodManager.SiteTypeOf(site), site.jobHours);
+        if (site.buildProgress <= 0f)
+        {
+            string needs = wood.FenceSiteNeeds(site);
+            if (needs != null)
+            {
+                ToolStatus.Report($"{name} - {WoodManager.FenceNeedText(needs)}");
+                return;
+            }
+        }
+        ToolStatus.Report(site.buildProgress > 0f ? $"Building the {name}" : $"{name} ({length:0.0} m) - hold click with the Hammer to build", site.buildProgress > 0f ? site.buildProgress : -1f);
+        if (!Swing(point))
+            return;
+        FenceRules.Type type = WoodManager.SiteTypeOf(site);
+        if (!wood.FenceBlow(site, Efficiency * (Equipped == CordlessRules.DriverId ? CordlessRules.DriverBuildFactor : 1f)))
+            return;
+        ToolEvents.JobFinished();
+        if (wood.CompleteFenceSite(site))
+            ToolStatus.Flash($"{FenceRules.Name(type)} built.");
     }
 
     // The Shovel on a full Outhouse pit: hold click, a blow every interval (real time only, the usual swing stamina) until the new pit is

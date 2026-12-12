@@ -826,10 +826,47 @@ public partial class LivestockManager : MonoBehaviour, ISaveable
         {
             lastHour++;
             steps++;
+            if (lastHour <= keepFedThrough)
+                DebugTopUp();
             RunHour(lastHour);
         }
         if (steps > 0)
             Changed?.Invoke();
+    }
+
+    // --- Debug time skips (TimeDebugControls F5, Shift+F5, F6, F8; Mike, 2026-12-07) ---
+    // A skip jumps the clock and the hours are caught up one by one; through those hours every coop, goat shed and rabbitry is kept full, so a test jump of a
+    // season doesn't starve the animals. Normal play never sets it.
+    long keepFedThrough = -1;
+
+    public void KeepFedThrough(double totalHours) => keepFedThrough = (long)Math.Floor(totalHours);
+
+    void DebugTopUp()
+    {
+        foreach (WoodPileState pile in WoodManager.Instance.Piles)
+        {
+            if (pile.kind == PileKind.ChickenCoop)
+            {
+                WoodPileState coop = pile;
+                coop.soilMoisture = ChickenRules.FeederCapKg;
+                coop.jobHours = ChickenRules.WatererCapL;
+                coop.cropDamage = 0f;
+            }
+            else if (pile.kind == PileKind.GoatShed)
+            {
+                pile.soilMoisture = GoatRules.RackCapKg;
+                pile.jobHours = GoatRules.TroughCapL;
+                pile.cropDamage = 0f;
+            }
+            else if (pile.kind == PileKind.Rabbitry)
+            {
+                pile.soilMoisture = RabbitRules.RackCapKg;
+                pile.leachHours = RabbitRules.FeederCapKg;
+                pile.contaminatedHours = RabbitRules.GreensCapKg;
+                pile.jobHours = RabbitRules.WaterCapL;
+                pile.cropDamage = 0f;
+            }
+        }
     }
 
     void RunHour(long hour)

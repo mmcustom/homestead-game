@@ -41,3 +41,10 @@ Thumbs.db
 # Asset Store import (2026-11-30): Furry Squirrel - FurBrush Showcase; re-import from the Asset Store, not committed
 /01_Unity_Project/Homestead/Assets/Furry Squirrel/
 /01_Unity_Project/Homestead/Assets/Furry Squirrel.meta
+
+# superpowers plan scratch (ledgers)
+.superpowers/
+
+# Asset Store installer files (2026-12-12): the unpacked assets beside them are committed; the installers are re-downloadable and too big for GitHub
+*.unitypackage
+*.unitypackage.meta

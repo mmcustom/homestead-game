@@ -6,8 +6,8 @@ using Scene = UnityEngine.SceneManagement.Scene;
 // Deer art (Mike, 2026-12-04: the game's deer "doesn't look as good"): replaces the Blender deer at Resources/Art/animal_deer (Animal.UseArt's swap point)
 // with the animated deer of janpec's Animal pack deluxe (Assets/ThirdParty/Animal pack deluxe, the pack the goat and the hens come from; gitignored like the
 // other packs, so the art needs the pack).
-//   * Pose_Alive: the pack's buck (Deer_male_prefab) with its Animator on the pack's controller, whose states are already the names Animal.Animate plays
-//     (idle, walk, run, eat). Its antlers are the part named Antlers, shown on a buck only (Animal.Awake decides the sex by them).
+//   * Pose_Alive: the pack's buck (Deer_male_prefab) with its Animator on the deer's own controller (Controller below: idle, walk, run, eat, the
+//     names Animal.Animate plays, and no transitions). Its antlers are the part named Antlers, shown on a buck only (Animal.Awake decides the sex by them).
 //   * Pose_Dead: the same deer posed at the end of its die clip, with no Animator; Dead_Antlers likewise.
 //   * Materials: the pack's are Built-in Standard (pink in HDRP), so HDRP/Lit copies are made from the goat's material with the deer's textures.
 //   * Vitals at the chest as before, and a still Body mesh in each pose for Animal.FitBody's capsule.
@@ -43,6 +43,7 @@ public static class DeerArtBuilder
 
             GameObject alive = Deer(source, root.transform, "Pose_Alive", "", body, antlers);
             Animator animator = alive.GetComponentInChildren<Animator>(true);
+            animator.runtimeAnimatorController = Controller();
             animator.applyRootMotion = false;
             animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
             AddBody(alive, "animal_deer_body_alive", "Body");
@@ -130,6 +131,26 @@ public static class DeerArtBuilder
         var b = new GameObject(name);
         b.transform.SetParent(skin.transform, false);
         b.AddComponent<MeshFilter>().sharedMesh = mesh;
+    }
+
+    // The deer's own controller (2026-12-07), like the fox's: just the states Animal.Animate plays, with no transitions. The pack's demo
+    // controller ran every state on its exit time, idle straight into die, so a deer collapsed every few seconds and slid along dead-posed
+    // until the game crossfaded it back up. The carcass is Pose_Dead, never a state.
+    static UnityEditor.Animations.AnimatorController Controller()
+    {
+        string path = ArtDir + "animal_deer.controller";
+        AssetDatabase.DeleteAsset(path);
+        var ac = UnityEditor.Animations.AnimatorController.CreateAnimatorControllerAtPath(path);
+        UnityEditor.Animations.AnimatorStateMachine sm = ac.layers[0].stateMachine;
+        foreach (string n in new[] { "idle", "walk", "run", "eat" })
+        {
+            UnityEditor.Animations.AnimatorState s = sm.AddState(n);
+            s.motion = Clip("Deer_" + n);
+            if (n == "idle")
+                sm.defaultState = s;
+        }
+        EditorUtility.SetDirty(ac);
+        return ac;
     }
 
     static AnimationClip Clip(string file)

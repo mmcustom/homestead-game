@@ -1,0 +1,808 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 03f10a5379c9c514883d88d918a9b328, type: 3}
+  m_Name: SmallCabin
+  m_EditorClassIdentifier: Homestead.Blueprints::BuildingBlueprint
+  displayName: Small Cabin
+  stepNames:
+  - Foundation
+  - Floor
+  - Walls
+  - Gables
+  - Roof
+  - Front steps
+  - Door
+  pieces:
+  - id: footing_corner_0
+    name: Footing Corner
+    step: 0
+    optional: 0
+    ringPosition: {x: 0, y: 0, z: 0}
+    ringRotZ: 0
+    artId: mod_footing_corner
+    fallbackSize: {x: 0.45, y: 0.9, z: 0.45}
+    cost:
+    - itemId: stone
+      count: 1
+    blowWeight: 1
+  - id: footing_corner_1
+    name: Footing Corner
+    step: 0
+    optional: 0
+    ringPosition: {x: 6.3, y: 0, z: 0}
+    ringRotZ: 90
+    artId: mod_footing_corner
+    fallbackSize: {x: 0.45, y: 0.9, z: 0.45}
+    cost:
+    - itemId: stone
+      count: 1
+    blowWeight: 1
+  - id: footing_corner_2
+    name: Footing Corner
+    step: 0
+    optional: 0
+    ringPosition: {x: 6.3, y: 4.8, z: 0}
+    ringRotZ: 180
+    artId: mod_footing_corner
+    fallbackSize: {x: 0.45, y: 0.9, z: 0.45}
+    cost:
+    - itemId: stone
+      count: 1
+    blowWeight: 1
+  - id: footing_corner_3
+    name: Footing Corner
+    step: 0
+    optional: 0
+    ringPosition: {x: 0, y: 4.8, z: 0}
+    ringRotZ: 270
+    artId: mod_footing_corner
+    fallbackSize: {x: 0.45, y: 0.9, z: 0.45}
+    cost:
+    - itemId: stone
+      count: 1
+    blowWeight: 1
+  - id: footing_front_0
+    name: Footing
+    step: 0
+    optional: 0
+    ringPosition: {x: 0.9, y: 0, z: 0}
+    ringRotZ: 0
+    artId: mod_footing
+    fallbackSize: {x: 1.5, y: 0.9, z: 0.45}
+    cost:
+    - itemId: stone
+      count: 1
+    blowWeight: 1
+  - id: footing_back_0
+    name: Footing
+    step: 0
+    optional: 0
+    ringPosition: {x: 0.9, y: 4.8, z: 0}
+    ringRotZ: 180
+    artId: mod_footing
+    fallbackSize: {x: 1.5, y: 0.9, z: 0.45}
+    cost:
+    - itemId: stone
+      count: 1
+    blowWeight: 1
+  - id: footing_front_1
+    name: Footing
+    step: 0
+    optional: 0
+    ringPosition: {x: 2.4, y: 0, z: 0}
+    ringRotZ: 0
+    artId: mod_footing
+    fallbackSize: {x: 1.5, y: 0.9, z: 0.45}
+    cost:
+    - itemId: stone
+      count: 1
+    blowWeight: 1
+  - id: footing_back_1
+    name: Footing
+    step: 0
+    optional: 0
+    ringPosition: {x: 2.4, y: 4.8, z: 0}
+    ringRotZ: 180
+    artId: mod_footing
+    fallbackSize: {x: 1.5, y: 0.9, z: 0.45}
+    cost:
+    - itemId: stone
+      count: 1
+    blowWeight: 1
+  - id: footing_front_2
+    name: Footing
+    step: 0
+    optional: 0
+    ringPosition: {x: 3.9, y: 0, z: 0}
+    ringRotZ: 0
+    artId: mod_footing
+    fallbackSize: {x: 1.5, y: 0.9, z: 0.45}
+    cost:
+    - itemId: stone
+      count: 1
+    blowWeight: 1
+  - id: footing_back_2
+    name: Footing
+    step: 0
+    optional: 0
+    ringPosition: {x: 3.9, y: 4.8, z: 0}
+    ringRotZ: 180
+    artId: mod_footing
+    fallbackSize: {x: 1.5, y: 0.9, z: 0.45}
+    cost:
+    - itemId: stone
+      count: 1
+    blowWeight: 1
+  - id: footing_front_3
+    name: Footing
+    step: 0
+    optional: 0
+    ringPosition: {x: 5.4, y: 0, z: 0}
+    ringRotZ: 0
+    artId: mod_footing
+    fallbackSize: {x: 1.5, y: 0.9, z: 0.45}
+    cost:
+    - itemId: stone
+      count: 1
+    blowWeight: 1
+  - id: footing_back_3
+    name: Footing
+    step: 0
+    optional: 0
+    ringPosition: {x: 5.4, y: 4.8, z: 0}
+    ringRotZ: 180
+    artId: mod_footing
+    fallbackSize: {x: 1.5, y: 0.9, z: 0.45}
+    cost:
+    - itemId: stone
+      count: 1
+    blowWeight: 1
+  - id: footing_left_0
+    name: Footing
+    step: 0
+    optional: 0
+    ringPosition: {x: 0, y: 0.9, z: 0}
+    ringRotZ: 90
+    artId: mod_footing_side
+    fallbackSize: {x: 1.5, y: 0.75, z: 0.45}
+    cost:
+    - itemId: stone
+      count: 1
+    blowWeight: 1
+  - id: footing_right_0
+    name: Footing
+    step: 0
+    optional: 0
+    ringPosition: {x: 6.3, y: 0.9, z: 0}
+    ringRotZ: -90
+    artId: mod_footing_side
+    fallbackSize: {x: 1.5, y: 0.75, z: 0.45}
+    cost:
+    - itemId: stone
+      count: 1
+    blowWeight: 1
+  - id: footing_left_1
+    name: Footing
+    step: 0
+    optional: 0
+    ringPosition: {x: 0, y: 2.4, z: 0}
+    ringRotZ: 90
+    artId: mod_footing_side
+    fallbackSize: {x: 1.5, y: 0.75, z: 0.45}
+    cost:
+    - itemId: stone
+      count: 1
+    blowWeight: 1
+  - id: footing_right_1
+    name: Footing
+    step: 0
+    optional: 0
+    ringPosition: {x: 6.3, y: 2.4, z: 0}
+    ringRotZ: -90
+    artId: mod_footing_side
+    fallbackSize: {x: 1.5, y: 0.75, z: 0.45}
+    cost:
+    - itemId: stone
+      count: 1
+    blowWeight: 1
+  - id: footing_left_2
+    name: Footing
+    step: 0
+    optional: 0
+    ringPosition: {x: 0, y: 3.9, z: 0}
+    ringRotZ: 90
+    artId: mod_footing_side
+    fallbackSize: {x: 1.5, y: 0.75, z: 0.45}
+    cost:
+    - itemId: stone
+      count: 1
+    blowWeight: 1
+  - id: footing_right_2
+    name: Footing
+    step: 0
+    optional: 0
+    ringPosition: {x: 6.3, y: 3.9, z: 0}
+    ringRotZ: -90
+    artId: mod_footing_side
+    fallbackSize: {x: 1.5, y: 0.75, z: 0.45}
+    cost:
+    - itemId: stone
+      count: 1
+    blowWeight: 1
+  - id: floor_0_0
+    name: Floor
+    step: 1
+    optional: 0
+    ringPosition: {x: 0.9, y: 0.9, z: 0}
+    ringRotZ: 0
+    artId: mod_floor
+    fallbackSize: {x: 1.5, y: 0.2, z: 1.5}
+    cost:
+    - itemId: branches
+      count: 1
+    blowWeight: 1
+  - id: floor_0_1
+    name: Floor
+    step: 1
+    optional: 0
+    ringPosition: {x: 0.9, y: 2.4, z: 0}
+    ringRotZ: 0
+    artId: mod_floor
+    fallbackSize: {x: 1.5, y: 0.2, z: 1.5}
+    cost:
+    - itemId: branches
+      count: 1
+    blowWeight: 1
+  - id: floor_0_2
+    name: Floor
+    step: 1
+    optional: 0
+    ringPosition: {x: 0.9, y: 3.9, z: 0}
+    ringRotZ: 0
+    artId: mod_floor
+    fallbackSize: {x: 1.5, y: 0.2, z: 1.5}
+    cost:
+    - itemId: branches
+      count: 1
+    blowWeight: 1
+  - id: floor_1_0
+    name: Floor
+    step: 1
+    optional: 0
+    ringPosition: {x: 2.4, y: 0.9, z: 0}
+    ringRotZ: 0
+    artId: mod_floor
+    fallbackSize: {x: 1.5, y: 0.2, z: 1.5}
+    cost:
+    - itemId: branches
+      count: 1
+    blowWeight: 1
+  - id: floor_1_1
+    name: Floor
+    step: 1
+    optional: 0
+    ringPosition: {x: 2.4, y: 2.4, z: 0}
+    ringRotZ: 0
+    artId: mod_floor
+    fallbackSize: {x: 1.5, y: 0.2, z: 1.5}
+    cost:
+    - itemId: branches
+      count: 1
+    blowWeight: 1
+  - id: floor_1_2
+    name: Floor
+    step: 1
+    optional: 0
+    ringPosition: {x: 2.4, y: 3.9, z: 0}
+    ringRotZ: 0
+    artId: mod_floor
+    fallbackSize: {x: 1.5, y: 0.2, z: 1.5}
+    cost:
+    - itemId: branches
+      count: 1
+    blowWeight: 1
+  - id: floor_2_0
+    name: Floor
+    step: 1
+    optional: 0
+    ringPosition: {x: 3.9, y: 0.9, z: 0}
+    ringRotZ: 0
+    artId: mod_floor
+    fallbackSize: {x: 1.5, y: 0.2, z: 1.5}
+    cost:
+    - itemId: branches
+      count: 1
+    blowWeight: 1
+  - id: floor_2_1
+    name: Floor
+    step: 1
+    optional: 0
+    ringPosition: {x: 3.9, y: 2.4, z: 0}
+    ringRotZ: 0
+    artId: mod_floor
+    fallbackSize: {x: 1.5, y: 0.2, z: 1.5}
+    cost:
+    - itemId: branches
+      count: 1
+    blowWeight: 1
+  - id: floor_2_2
+    name: Floor
+    step: 1
+    optional: 0
+    ringPosition: {x: 3.9, y: 3.9, z: 0}
+    ringRotZ: 0
+    artId: mod_floor
+    fallbackSize: {x: 1.5, y: 0.2, z: 1.5}
+    cost:
+    - itemId: branches
+      count: 1
+    blowWeight: 1
+  - id: floor_3_0
+    name: Floor
+    step: 1
+    optional: 0
+    ringPosition: {x: 5.4, y: 0.9, z: 0}
+    ringRotZ: 0
+    artId: mod_floor
+    fallbackSize: {x: 1.5, y: 0.2, z: 1.5}
+    cost:
+    - itemId: branches
+      count: 1
+    blowWeight: 1
+  - id: floor_3_1
+    name: Floor
+    step: 1
+    optional: 0
+    ringPosition: {x: 5.4, y: 2.4, z: 0}
+    ringRotZ: 0
+    artId: mod_floor
+    fallbackSize: {x: 1.5, y: 0.2, z: 1.5}
+    cost:
+    - itemId: branches
+      count: 1
+    blowWeight: 1
+  - id: floor_3_2
+    name: Floor
+    step: 1
+    optional: 0
+    ringPosition: {x: 5.4, y: 3.9, z: 0}
+    ringRotZ: 0
+    artId: mod_floor
+    fallbackSize: {x: 1.5, y: 0.2, z: 1.5}
+    cost:
+    - itemId: branches
+      count: 1
+    blowWeight: 1
+  - id: wall_corner_0
+    name: Wall Corner
+    step: 2
+    optional: 0
+    ringPosition: {x: 0, y: 0, z: 0}
+    ringRotZ: 0
+    artId: mod_log_wall_corner
+    fallbackSize: {x: 0.55, y: 3, z: 0.55}
+    cost:
+    - itemId: logs
+      count: 1
+    - itemId: clay
+      count: 1
+    blowWeight: 1
+  - id: wall_corner_1
+    name: Wall Corner
+    step: 2
+    optional: 0
+    ringPosition: {x: 6.3, y: 0, z: 0}
+    ringRotZ: 0
+    artId: mod_log_wall_corner_mirror
+    fallbackSize: {x: 0.55, y: 3, z: 0.55}
+    cost:
+    - itemId: logs
+      count: 1
+    - itemId: clay
+      count: 1
+    blowWeight: 1
+  - id: wall_corner_2
+    name: Wall Corner
+    step: 2
+    optional: 0
+    ringPosition: {x: 6.3, y: 4.8, z: 0}
+    ringRotZ: 180
+    artId: mod_log_wall_corner
+    fallbackSize: {x: 0.55, y: 3, z: 0.55}
+    cost:
+    - itemId: logs
+      count: 1
+    - itemId: clay
+      count: 1
+    blowWeight: 1
+  - id: wall_corner_3
+    name: Wall Corner
+    step: 2
+    optional: 0
+    ringPosition: {x: 0, y: 4.8, z: 0}
+    ringRotZ: 180
+    artId: mod_log_wall_corner_mirror
+    fallbackSize: {x: 0.55, y: 3, z: 0.55}
+    cost:
+    - itemId: logs
+      count: 1
+    - itemId: clay
+      count: 1
+    blowWeight: 1
+  - id: wall_front_0
+    name: Window Wall
+    step: 2
+    optional: 0
+    ringPosition: {x: 0.9, y: 0, z: 0}
+    ringRotZ: 0
+    artId: mod_window_wall
+    fallbackSize: {x: 1.5, y: 2.7, z: 0.3}
+    cost:
+    - itemId: logs
+      count: 1
+    blowWeight: 1
+  - id: wall_back_0
+    name: Log Wall
+    step: 2
+    optional: 0
+    ringPosition: {x: 0.9, y: 4.8, z: 0}
+    ringRotZ: 180
+    artId: mod_log_wall
+    fallbackSize: {x: 1.5, y: 2.7, z: 0.3}
+    cost:
+    - itemId: logs
+      count: 1
+    blowWeight: 1
+  - id: wall_front_1
+    name: Door Wall
+    step: 2
+    optional: 0
+    ringPosition: {x: 2.4, y: 0, z: 0}
+    ringRotZ: 0
+    artId: mod_door_wall
+    fallbackSize: {x: 1.5, y: 2.7, z: 0.3}
+    cost:
+    - itemId: logs
+      count: 1
+    blowWeight: 1
+  - id: wall_back_1
+    name: Window Wall
+    step: 2
+    optional: 0
+    ringPosition: {x: 2.4, y: 4.8, z: 0}
+    ringRotZ: 180
+    artId: mod_window_wall
+    fallbackSize: {x: 1.5, y: 2.7, z: 0.3}
+    cost:
+    - itemId: logs
+      count: 1
+    blowWeight: 1
+  - id: wall_front_2
+    name: Log Wall
+    step: 2
+    optional: 0
+    ringPosition: {x: 3.9, y: 0, z: 0}
+    ringRotZ: 0
+    artId: mod_log_wall
+    fallbackSize: {x: 1.5, y: 2.7, z: 0.3}
+    cost:
+    - itemId: logs
+      count: 1
+    blowWeight: 1
+  - id: wall_back_2
+    name: Log Wall
+    step: 2
+    optional: 0
+    ringPosition: {x: 3.9, y: 4.8, z: 0}
+    ringRotZ: 180
+    artId: mod_log_wall
+    fallbackSize: {x: 1.5, y: 2.7, z: 0.3}
+    cost:
+    - itemId: logs
+      count: 1
+    blowWeight: 1
+  - id: wall_front_3
+    name: Window Wall
+    step: 2
+    optional: 0
+    ringPosition: {x: 5.4, y: 0, z: 0}
+    ringRotZ: 0
+    artId: mod_window_wall
+    fallbackSize: {x: 1.5, y: 2.7, z: 0.3}
+    cost:
+    - itemId: logs
+      count: 1
+    blowWeight: 1
+  - id: wall_back_3
+    name: Log Wall
+    step: 2
+    optional: 0
+    ringPosition: {x: 5.4, y: 4.8, z: 0}
+    ringRotZ: 180
+    artId: mod_log_wall
+    fallbackSize: {x: 1.5, y: 2.7, z: 0.3}
+    cost:
+    - itemId: logs
+      count: 1
+    blowWeight: 1
+  - id: wall_left_0
+    name: Side Wall
+    step: 2
+    optional: 0
+    ringPosition: {x: 0, y: 0.9, z: 0}
+    ringRotZ: 90
+    artId: mod_log_wall_side
+    fallbackSize: {x: 1.5, y: 3, z: 0.3}
+    cost:
+    - itemId: logs
+      count: 1
+    blowWeight: 1
+  - id: wall_right_0
+    name: Side Wall
+    step: 2
+    optional: 0
+    ringPosition: {x: 6.3, y: 0.9, z: 0}
+    ringRotZ: -90
+    artId: mod_log_wall_side
+    fallbackSize: {x: 1.5, y: 3, z: 0.3}
+    cost:
+    - itemId: logs
+      count: 1
+    blowWeight: 1
+  - id: wall_left_1
+    name: Side Window Wall
+    step: 2
+    optional: 0
+    ringPosition: {x: 0, y: 2.4, z: 0}
+    ringRotZ: 90
+    artId: mod_window_wall_side
+    fallbackSize: {x: 1.5, y: 3, z: 0.3}
+    cost:
+    - itemId: logs
+      count: 1
+    blowWeight: 1
+  - id: wall_right_1
+    name: Side Window Wall
+    step: 2
+    optional: 0
+    ringPosition: {x: 6.3, y: 2.4, z: 0}
+    ringRotZ: -90
+    artId: mod_window_wall_side
+    fallbackSize: {x: 1.5, y: 3, z: 0.3}
+    cost:
+    - itemId: logs
+      count: 1
+    blowWeight: 1
+  - id: wall_left_2
+    name: Side Wall
+    step: 2
+    optional: 0
+    ringPosition: {x: 0, y: 3.9, z: 0}
+    ringRotZ: 90
+    artId: mod_log_wall_side
+    fallbackSize: {x: 1.5, y: 3, z: 0.3}
+    cost:
+    - itemId: logs
+      count: 1
+    blowWeight: 1
+  - id: wall_right_2
+    name: Side Wall
+    step: 2
+    optional: 0
+    ringPosition: {x: 6.3, y: 3.9, z: 0}
+    ringRotZ: -90
+    artId: mod_log_wall_side
+    fallbackSize: {x: 1.5, y: 3, z: 0.3}
+    cost:
+    - itemId: logs
+      count: 1
+    blowWeight: 1
+  - id: gable_left
+    name: Gable with Window
+    step: 3
+    optional: 0
+    ringPosition: {x: 0, y: 2.4, z: 0}
+    ringRotZ: 90
+    artId: mod_gable_window_wall
+    fallbackSize: {x: 4.6, y: 1.8, z: 0.3}
+    cost:
+    - itemId: logs
+      count: 2
+    - itemId: clay
+      count: 1
+    blowWeight: 2
+  - id: gable_right
+    name: Gable
+    step: 3
+    optional: 0
+    ringPosition: {x: 6.3, y: 2.4, z: 0}
+    ringRotZ: -90
+    artId: mod_gable_wall
+    fallbackSize: {x: 4.6, y: 1.8, z: 0.3}
+    cost:
+    - itemId: logs
+      count: 2
+    - itemId: clay
+      count: 1
+    blowWeight: 2
+  - id: roof_frame
+    name: Roof Frame
+    step: 4
+    optional: 0
+    ringPosition: {x: 3.15, y: 2.4, z: 0}
+    ringRotZ: 0
+    artId: mod_roof_frame
+    fallbackSize: {x: 7.1, y: 1.5, z: 3.5}
+    cost:
+    - itemId: logs
+      count: 3
+    blowWeight: 3
+  - id: roof_front_0
+    name: Roof Panel
+    step: 4
+    optional: 0
+    ringPosition: {x: 0.45, y: 0, z: 0}
+    ringRotZ: 0
+    artId: mod_roof
+    fallbackSize: {x: 1.8, y: 2.5, z: 3}
+    cost:
+    - itemId: logs
+      count: 1
+    - itemId: branches
+      count: 1
+    blowWeight: 1
+  - id: roof_back_0
+    name: Roof Panel
+    step: 4
+    optional: 0
+    ringPosition: {x: 0.45, y: 4.8, z: 0}
+    ringRotZ: 180
+    artId: mod_roof
+    fallbackSize: {x: 1.8, y: 2.5, z: 3}
+    cost:
+    - itemId: logs
+      count: 1
+    - itemId: branches
+      count: 1
+    blowWeight: 1
+  - id: roof_front_1
+    name: Roof Panel
+    step: 4
+    optional: 0
+    ringPosition: {x: 2.25, y: 0, z: 0}
+    ringRotZ: 0
+    artId: mod_roof
+    fallbackSize: {x: 1.8, y: 2.5, z: 3}
+    cost:
+    - itemId: logs
+      count: 1
+    - itemId: branches
+      count: 1
+    blowWeight: 1
+  - id: roof_back_1
+    name: Roof Panel
+    step: 4
+    optional: 0
+    ringPosition: {x: 2.25, y: 4.8, z: 0}
+    ringRotZ: 180
+    artId: mod_roof
+    fallbackSize: {x: 1.8, y: 2.5, z: 3}
+    cost:
+    - itemId: logs
+      count: 1
+    - itemId: branches
+      count: 1
+    blowWeight: 1
+  - id: roof_front_2
+    name: Roof Panel
+    step: 4
+    optional: 0
+    ringPosition: {x: 4.0499997, y: 0, z: 0}
+    ringRotZ: 0
+    artId: mod_roof
+    fallbackSize: {x: 1.8, y: 2.5, z: 3}
+    cost:
+    - itemId: logs
+      count: 1
+    - itemId: branches
+      count: 1
+    blowWeight: 1
+  - id: roof_back_2
+    name: Roof Panel
+    step: 4
+    optional: 0
+    ringPosition: {x: 4.0499997, y: 4.8, z: 0}
+    ringRotZ: 180
+    artId: mod_roof
+    fallbackSize: {x: 1.8, y: 2.5, z: 3}
+    cost:
+    - itemId: logs
+      count: 1
+    - itemId: branches
+      count: 1
+    blowWeight: 1
+  - id: roof_front_3
+    name: Roof Panel
+    step: 4
+    optional: 0
+    ringPosition: {x: 5.85, y: 0, z: 0}
+    ringRotZ: 0
+    artId: mod_roof
+    fallbackSize: {x: 1.8, y: 2.5, z: 3}
+    cost:
+    - itemId: logs
+      count: 1
+    - itemId: branches
+      count: 1
+    blowWeight: 1
+  - id: roof_back_3
+    name: Roof Panel
+    step: 4
+    optional: 0
+    ringPosition: {x: 5.85, y: 4.8, z: 0}
+    ringRotZ: 180
+    artId: mod_roof
+    fallbackSize: {x: 1.8, y: 2.5, z: 3}
+    cost:
+    - itemId: logs
+      count: 1
+    - itemId: branches
+      count: 1
+    blowWeight: 1
+  - id: trim_left
+    name: Gable Trim
+    step: 4
+    optional: 0
+    ringPosition: {x: 0, y: 2.4, z: 0}
+    ringRotZ: -90
+    artId: mod_gable_trim
+    fallbackSize: {x: 5.8, y: 2.6, z: 0.05}
+    cost:
+    - itemId: branches
+      count: 1
+    blowWeight: 1
+  - id: trim_right
+    name: Gable Trim
+    step: 4
+    optional: 0
+    ringPosition: {x: 6.3, y: 2.4, z: 0}
+    ringRotZ: 90
+    artId: mod_gable_trim
+    fallbackSize: {x: 5.8, y: 2.6, z: 0.05}
+    cost:
+    - itemId: branches
+      count: 1
+    blowWeight: 1
+  - id: front_steps
+    name: Front Steps
+    step: 5
+    optional: 0
+    ringPosition: {x: 2.4, y: 0, z: 0}
+    ringRotZ: 0
+    artId: mod_front_steps
+    fallbackSize: {x: 1.3, y: 1, z: 1.5}
+    cost:
+    - itemId: logs
+      count: 2
+    blowWeight: 1
+  - id: door
+    name: Door
+    step: 6
+    optional: 0
+    ringPosition: {x: 1.895, y: 0, z: 0.37}
+    ringRotZ: 0
+    artId: mod_cabin_door
+    fallbackSize: {x: 1, y: 1.94, z: 0.06}
+    cost:
+    - itemId: logs
+      count: 1
+    blowWeight: 1

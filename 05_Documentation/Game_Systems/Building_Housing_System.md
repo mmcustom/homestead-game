@@ -111,6 +111,8 @@ Purpose:
 
 First permanent residence.
 
+**Rebuilt 2026-12-11 as a modular cabin (Mike + Claude; design in `docs/superpowers/specs/2026-12-11-modular-buildings-design.md`, plan in `docs/superpowers/plans/2026-12-11-modular-small-cabin.md`).** The Build screen's Small Cabin now lays out a blueprint site: 6 m x 4.5 m inside (room for a bed and furnishings), log walls 2.7 m high in 1.5 m sections with staggered corners, a fieldstone footing, a plank floor, log gables, a shake roof, front steps and a door. It goes up in steps: footing, floor, walls, gables, roof frame, roof, then the steps and door. Each of its 63 pieces is brought its own materials with R and hammered in (a few blows each, more for the roof frame and gables); the cabin is finished when every required piece is in. The whole cabin takes 36 Logs, 22 Branches, 18 Stone and 6 Clay. It has no hearth: a cabin heater warms it, and a fireplace is a planned optional add-on, with a porch, shutters and flowerboxes. Taking it down with the Hammer gives back half; a half-built site gives back what is stocked plus half of what is built. Old saves keep their old cabins and sites, which work as before. The requirements list below is the old cabin's.
+
 Requirements:
 
 - Logs (20)

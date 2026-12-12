@@ -106,7 +106,7 @@ public class CabinHeatH1Tests
         Assert.That(cabinHeat, Is.Not.Null);
         string wood = SourceText("Scripts/Managers/WoodManager.cs");
         Assert.That(wood, Does.Contain("PowerShedSite, CabinPropaneHeater, CabinElectricHeater,"), "appended");
-        Assert.That(wood, Does.Contain("CabinHeat.IsKind(fitting) ? host == PileKind.Cabin"));
+        Assert.That(wood, Does.Contain("CabinHeat.IsKind(fitting) ? IsFinishedCabin(host)"));
         Assert.That(wood, Does.Contain("reason = \"take the heater out first\""));
         string fire = SourceText("Scripts/Managers/FireManager.cs");
         Assert.That(fire, Does.Contain("hours * HearthRules.BurnFactor(fire.upgrades, hourNow)"));

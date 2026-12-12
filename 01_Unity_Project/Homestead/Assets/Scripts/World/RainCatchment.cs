@@ -36,4 +36,10 @@ public static class RainCatchment
         side = local.x < 0f ? -1 : 1;
         return true;
     }
+
+    // The modular Small Cabin (CabinLayout.Modular): both long sides have eaves, the door side included.
+    public static float LitresPerHour(CabinLayout layout, float rainMmPerHour, float efficiency) => layout.LitresPerHour(rainMmPerHour, efficiency);
+
+    public static bool IsAtEave(CabinLayout layout, Vector3 cabinPosition, float cabinYaw, Vector3 spot, float minOutside, float maxOutside, out int side) =>
+        layout.IsAtEave(cabinPosition, cabinYaw, spot, minOutside, maxOutside, out side);
 }

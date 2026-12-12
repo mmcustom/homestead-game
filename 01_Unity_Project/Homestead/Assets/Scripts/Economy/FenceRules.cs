@@ -14,7 +14,8 @@ using System.Collections.Generic;
 // (cropDamage). Worked out by the hour while the player is away or asleep; GB4b will show the raiders when the player is near.
 public static class FenceRules
 {
-    public enum Type { Wattle, Deer, Gate }
+    // SplitRail (Fence_Layout_and_Supply.md, Mike 2026-12-07): Logs split into rails, about waist high; it marks a boundary and keeps nothing out. Appended.
+    public enum Type { Wattle, Deer, Gate, SplitRail }
 
     // --- Sizes (metres) ---
 
@@ -26,14 +27,20 @@ public static class FenceRules
     public const float CloseMetres = 0.8f;   // and its far end snaps onto another free end this close, cut to fit
     public const float WattleHeight = 1.0f;
     public const float DeerHeight = 2.1f;
+    public const float SplitRailHeight = 1.2f;
 
     public static float FullLength(Type type) => type == Type.Gate ? GateLength : PanelLength;
-    public static float Height(Type type) => type == Type.Wattle ? WattleHeight : DeerHeight;
+    public static float Height(Type type) => type == Type.Wattle ? WattleHeight : type == Type.SplitRail ? SplitRailHeight : DeerHeight;
 
     // A Gate is as tall as the fence it stands in (Mike, 2026-11-26): deer fence beside it makes it deer-fence height, so a deer-fence ring stays deer-proof;
-    // wattle only, wattle height (that ring lets deer in anyway, by its wattle); on its own, deer-fence height.
-    public static float GateHeight(bool besideDeer, bool besideWattle) => besideDeer || !besideWattle ? DeerHeight : WattleHeight;
-    public static bool DeerProof(Type type) => type != Type.Wattle;
+    // wattle only, wattle height (that ring lets deer in anyway, by its wattle); split rail only, split rail height; on its own, deer-fence height.
+    public static float GateHeight(bool besideDeer, bool besideWattle) => GateHeight(besideDeer, besideWattle, false);
+    public static float GateHeight(bool besideDeer, bool besideWattle, bool besideSplit) =>
+        besideDeer || (!besideWattle && !besideSplit) ? DeerHeight : besideWattle ? WattleHeight : SplitRailHeight;
+    public static bool DeerProof(Type type) => type == Type.Deer || type == Type.Gate;
+
+    // Hammer blows to build a laid-out section or gate (Fence_Layout_and_Supply.md).
+    public const int SectionBlows = 6, GateBlows = 8;
 
     // A pile's length: saved in its jobHours, which a fence has no other use for; 0 (a panel from before it was cut) is the full length.
     public static float LengthOf(Type type, float saved) => saved > 0f ? saved : FullLength(type);
@@ -51,6 +58,42 @@ public static class FenceRules
     public const int WattleSticks = 4, WattleBranches = 6;
     public const int DeerLogs = 1, DeerWire = 1;
     public const int GateLumber = 2, GateCordage = 1;
+    public const int SplitRailLogs = 2;                      // Logs split into rails (Mike may change it)
+    public const int SplitGateLogs = 2, SplitGateCordage = 1;
+
+    public struct Cost
+    {
+        public string itemId;
+        public int count;
+        public Cost(string itemId, int count) { this.itemId = itemId; this.count = count; }
+    }
+
+    // What a section or gate costs; a Gate is made of what its line is (split rail: Logs; otherwise Lumber).
+    public static Cost[] CostOf(Type type, Type line)
+    {
+        switch (type)
+        {
+            case Type.Wattle: return new[] { new Cost(SticksId, WattleSticks), new Cost(BranchesId, WattleBranches) };
+            case Type.Deer: return new[] { new Cost(LogsId, DeerLogs), new Cost(WireMeshId, DeerWire) };
+            case Type.SplitRail: return new[] { new Cost(LogsId, SplitRailLogs) };
+            default:
+                return line == Type.SplitRail ? new[] { new Cost(LogsId, SplitGateLogs), new Cost(CordageId, SplitGateCordage) }
+                                              : new[] { new Cost(LumberId, GateLumber), new Cost(CordageId, GateCordage) };
+        }
+    }
+
+    // --- Supply (Fence_Layout_and_Supply.md): a section draws from the pack, then Fence Supply piles, then Pole Barns within BarnRules.FeedRadius ---
+
+    public static readonly string[] SupplyItems = { SticksId, BranchesId, LogsId, LumberId, CordageId, WireMeshId };
+
+    // How many to take from each source, in order [pack, supplies..., barns...]; they add up to less than want when there isn't enough.
+    public static int[] SupplyTake(int want, int pack, IList<int> supplies, IList<int> barns)
+    {
+        var have = new List<int> { pack };
+        have.AddRange(supplies);
+        have.AddRange(barns);
+        return BarnRules.Allocate(want, have);
+    }
 
     // --- Geometry ---
 
@@ -184,6 +227,62 @@ public static class FenceRules
         return new Point(1f, 0f);
     }
 
+    // --- Laying out a line (Fence_Layout_and_Supply.md) ---
+
+    // The sections one click adds to a line being laid out, from its last end toward the aim. With a free end of the fence standing (or the line's own
+    // start) within SnapMetres of the aim, the run goes to it and closes: one section stretched or shrunk to fit when the gap is at most a section plus
+    // CloseMetres, otherwise full sections first and the last one fitted. Gaps under MinLength are not closed. With nothing to close on, one full section
+    // toward the aim (or on the way the line runs, with the aim on its end).
+    public static List<Placement> Run(Point from, Point aim, IList<Segment> standing, Point? lineStart, Type type)
+    {
+        float full = FullLength(type);
+        var targets = new List<Point>(FreeEnds(standing));
+        if (lineStart.HasValue)
+            targets.Add(lineStart.Value);
+        bool haveTarget = false;
+        Point target = default;
+        float best = SnapMetres;
+        foreach (Point t in targets)
+        {
+            if (Point.Distance(t, from) <= JoinMetres)
+                continue;
+            float d = Point.Distance(t, aim);
+            if (d <= best)
+            {
+                best = d;
+                target = t;
+                haveTarget = true;
+            }
+        }
+        if (haveTarget && Point.Distance(from, target) < MinLength)
+            haveTarget = false;
+
+        var run = new List<Placement>();
+        if (!haveTarget)
+        {
+            float dx = aim.x - from.x, dz = aim.z - from.z, len = (float)Math.Sqrt(dx * dx + dz * dz);
+            Point dir = len > 0.05f ? new Point(dx / len, dz / len) : AwayFrom(standing, from);
+            run.Add(Between(from, new Point(from.x + dir.x * full, from.z + dir.z * full), false));
+            return run;
+        }
+
+        float gap = Point.Distance(from, target);
+        var along = new Point((target.x - from.x) / gap, (target.z - from.z) / gap);
+        int fulls = gap <= full + CloseMetres ? 0 : (int)Math.Ceiling((gap - full - CloseMetres) / full);
+        Point a = from;
+        for (int i = 0; i < fulls; i++)
+        {
+            var b = new Point(a.x + along.x * full, a.z + along.z * full);
+            run.Add(Between(a, b, false));
+            a = b;
+        }
+        run.Add(Between(a, target, true));
+        return run;
+    }
+
+    static Placement Between(Point a, Point b, bool closes) =>
+        new Placement { x = (a.x + b.x) / 2f, z = (a.z + b.z) / 2f, yaw = YawOf(a, b), length = Point.Distance(a, b), snapped = true, closes = closes };
+
     // --- Closed rings ---
 
     // The panels left once every dangling one (with an end joined to nothing) is taken away, again and again until none is: the rings and what joins them.
@@ -233,13 +332,19 @@ public static class FenceRules
     }
 
     // What the fences standing keep out at a bed: rabbits inside any closed ring; deer only inside a ring of deer fence and gates.
+    // A split rail section is a gap to both (Fence_Layout_and_Supply.md), so it is left out of both rings.
     public static Protection ProtectionAt(IList<Segment> fences, Point bed)
     {
         var deerOnly = new List<Segment>();
+        var tight = new List<Segment>();
         foreach (Segment s in fences)
+        {
             if (DeerProof(s.type))
                 deerOnly.Add(s);
-        return new Protection { rabbits = Inside(Rings(fences), bed), deer = Inside(Rings(deerOnly), bed) };
+            if (s.type != Type.SplitRail)
+                tight.Add(s);
+        }
+        return new Protection { rabbits = Inside(Rings(tight), bed), deer = Inside(Rings(deerOnly), bed) };
     }
 
     // --- Raids (light nibbling) ---
@@ -303,11 +408,12 @@ public static class FenceRules
 
     // --- Words ---
 
-    public static string Name(Type type) => type == Type.Wattle ? "Wattle Fence" : type == Type.Deer ? "Deer Fence" : "Gate";
+    public static string Name(Type type) => type == Type.Wattle ? "Wattle Fence" : type == Type.Deer ? "Deer Fence" : type == Type.SplitRail ? "Split Rail Fence" : "Gate";
 
     public static string Header(Type type, float length) =>
         type == Type.Gate ? "Gate - walk into it to open it; it shuts behind you"
         : type == Type.Wattle ? $"Wattle Fence ({length:0.0} m) - keeps rabbits out; deer jump it"
+        : type == Type.SplitRail ? $"Split Rail Fence ({length:0.0} m) - marks a boundary; keeps nothing out"
         : $"Deer Fence ({length:0.0} m) - keeps deer and rabbits out";
 
     public static string DismantlePrompt(Type type) => $"Take the {Name(type)} down  (half the materials back, rounded down)";
@@ -315,14 +421,26 @@ public static class FenceRules
     public const string SnapNote = "joined to the fence";
     public const string CloseNote = "closes the ring - cut to fit";
 
+    // How a fence goes up (Fence_Layout_and_Supply.md, Mike 2026-12-07): the whole line is laid out first, free, then each section is built with the Hammer.
+    public const string LayoutHelp =
+        "Lay out the whole line: each click adds a section, and near the start or another fence end the last one stretches or shrinks to close it (G makes the next one a gate, " +
+        "right click takes the last one back, Enter stops the line). Then bring the materials to a Fence Supply (or a Pole Barn) within 50 m and hold click on each section with the Hammer. " +
+        "E on a laid-out section swaps it for a gate.";
+
     public static readonly string WattleHelp =
-        $"one 8 ft section of woven fence, waist high: {WattleSticks} Sticks for stakes and {WattleBranches} Branches woven between them. It keeps rabbits out of a garden, but deer jump it. " +
-        "Build sections end to end round your beds (each snaps to the last one's free end) and close the ring: the last section is cut to fit. Leave room for a Gate. The Hammer builds it.";
+        $"8 ft sections of woven fence, waist high: {WattleSticks} Sticks for stakes and {WattleBranches} Branches woven between them each. It keeps rabbits out of a garden, but deer jump it. " + LayoutHelp;
 
     public static readonly string DeerHelp =
-        $"one 8 ft section of 7 ft deer fence: {DeerLogs} Log for the posts and {DeerWire} roll of Wire Mesh (Trading Post). It keeps deer and rabbits out. " +
-        "Build sections end to end round your beds (each snaps to the last one's free end) and close the ring; a ring with any wattle in it lets deer jump in. The Hammer builds it.";
+        $"8 ft sections of 7 ft deer fence: {DeerLogs} Log for the posts and {DeerWire} roll of Wire Mesh (Trading Post) each. It keeps deer and rabbits out; a ring with any wattle or split rail in it lets them in. " + LayoutHelp;
+
+    public static readonly string SplitRailHelp =
+        $"8 ft sections of split rail fence, about 4 ft high: {SplitRailLogs} Logs split into rails each. It marks a boundary - a yard, a path, the property line - and keeps nothing out. " + LayoutHelp;
 
     public static readonly string GateHelp =
-        $"an 8 ft gate, as wide as a section and as tall as the fence beside it (waist high in wattle, 7 ft in deer fence), from {GateLumber} Lumber and {GateCordage} Cordage for the hinges. Put it in a fence ring like a section: it swings open as you walk into it and shuts behind you. The Hammer builds it.";
+        $"an 8 ft gate, as wide as a section and as tall as the fence beside it, from {GateLumber} Lumber and {GateCordage} Cordage for the hinges ({SplitGateLogs} Logs and {SplitGateCordage} Cordage in split rail). " +
+        "It swings open as you walk into it and shuts behind you. Lay one out on its own, or press G while laying out a fence (or E on a laid-out section) to put one in the line.";
+
+    public const string SupplyHelp =
+        "a stack for fence materials - Sticks, Branches, Logs, Lumber, Cordage and Wire Mesh. Put it near where a fence is going: every laid-out section within 50 m builds from it " +
+        "(your pack is used first, then Fence Supplies, then a Pole Barn). Free to put down; take it up again once it is empty.";
 }

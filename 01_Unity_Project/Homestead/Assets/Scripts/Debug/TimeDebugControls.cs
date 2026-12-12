@@ -13,6 +13,7 @@ using UnityEngine.InputSystem;
 //   F5  skip 1 day (Shift+F5: skip 10 days; each midnight crossed fires DayChanged, so land payments fall due and go late on the way)
 //   Ctrl+F5 regrow every felled tree that can grow back to full size now, with no days passing (Tree Regrowth; a stump dug out with the Shovel stays cleared)
 //   F6  skip to the start of the next season
+//   (F5, F6 and F8 keep every coop, goat shed and rabbitry fed and watered through the hours they skip: LivestockManager.KeepFedThrough)
 //   F7  cycle fast-forward: x1, x10, x60 (a day in 30s), x360 (a day in 5s) — calendar only, not movement
 //   F8  skip to the start of Winter
 //   F9  refill Hydration, Hunger, Health and Warmth, dry off and cure sickness (SurvivalManager)
@@ -564,11 +565,15 @@ public class TimeDebugControls : MonoBehaviour
         {
             int days = keyboard.shiftKey.isPressed ? 10 : 1; // Shift+F5: 10 days at once, to reach a loan due date or late date
             time.DebugSkipDays(days);
+            if (LivestockManager.Instance != null)
+                LivestockManager.Instance.KeepFedThrough(time.TotalHours); // the animals are fed through the skipped days (Mike, 2026-12-07)
             Show(days == 1 ? "Skipped 1 day" : $"Skipped {days} days", time);
         }
         else if (keyboard.f6Key.wasPressedThisFrame)
         {
             time.DebugSkipToSeason((Season)(((int)time.CurrentSeason + 1) % 4));
+            if (LivestockManager.Instance != null)
+                LivestockManager.Instance.KeepFedThrough(time.TotalHours);
             Show("Skipped to next season", time);
         }
         else if (keyboard.f7Key.wasPressedThisFrame)
@@ -579,6 +584,8 @@ public class TimeDebugControls : MonoBehaviour
         else if (keyboard.f8Key.wasPressedThisFrame)
         {
             time.DebugSkipToSeason(Season.Winter);
+            if (LivestockManager.Instance != null)
+                LivestockManager.Instance.KeepFedThrough(time.TotalHours);
             Show("Skipped to Winter", time);
         }
         else if (keyboard.f9Key.wasPressedThisFrame && SurvivalManager.Instance != null)

@@ -1,92 +1,135 @@
 # Homestead: Art Checklist
 
-Refreshed 2026-12-05 (afternoon). This replaces Art_Needed_List.md as the to-do list (that file stays as the history and the technical notes).
+Refreshed 2026-12-11. This replaces Art_Needed_List.md as the to-do list (that file stays as the history and the technical notes).
 
-How this is kept: Claude checks the game itself and your ComfyUI models folder (`MM Custom Wiring\Development\ComfyUI\Assets`), not the old list. Every item (260), every finished building and every tool has art in the game.
+How this is kept: Claude checks the game itself and your ComfyUI models folder (`MM Custom Wiring\Development\ComfyUI\Assets`), not the old list. Every item (260), every finished building and every tool already has art in the game, so everything below is an upgrade or something new.
 
-How to use it: section 1 is waiting on you or on a decision. Section 2 is images for you to make. Section 3 is for planned features. Save new models in your ComfyUI Assets folder as before.
+How to use it: **section 1 is what you can make now**, in order of how much it adds. Section 2 is sounds. Section 3 is for features not built yet (wait for those). Section 4 is Claude's side, no work for you. Save new models in your ComfyUI Assets folder as before; Claude brings them in next session.
 
-Add this to the end of every prompt, unless the item says otherwise:
+Add this to the end of every image prompt, unless the item says otherwise:
 `single object, centered, whole object in frame, three-quarter view from slightly above, plain white background, soft even studio lighting, no cast shadows, no text, no logos, photorealistic, sharp detail`
 
-## 1. Your models waiting on something
+## 1. Images for you to make now
 
-- [ ] **Sugar maple log, firewood and stump** (and the other species as you make them): Claude brings them in once your wood and tree set is finished, together with the trees below.
-- [ ] **Maple, Oak, Birch, Sycamore and Walnut trees**: with the wood set. Each needs leaves that change with the seasons.
-- [ ] **Violets.glb**, **Wheat Grass.glb**: ground cover, with the trees.
-- [ ] **Apple tree.glb**, **Blackberry bush.glb**, **Raspberry bush.glb**: these have fruit on them, so they become the in-season look. Waiting for the bare versions (section 2).
-- [ ] **Chicken Coop.glb** (new, 11:34): Claude to compare with the coop in the game.
-- [ ] **prop_seedling_tray.glb**: the seedlings in the game's tray grow from bare soil to ready. Yours can be the ready tray; the growing stages need a tray of soil (section 2).
-- [ ] **item_firewood.glb**, **prop_log_stack.glb**: where they go is decided when your wood set is finished.
-- [ ] **tool_syringe.glb**: vet care is done bare-handed today; showing a syringe in hand needs a small hands change. Later.
+### A. Fruit trees and berry bushes without fruit (3)
+The game shows these out of season and your fruited ones (Apple tree.glb, Blackberry bush.glb, Raspberry bush.glb, already in your folder) in season. Both are needed before either goes in.
+- [x] **apple_tree_bare**: received (apple_tree_bare.glb).
+- [x] **Berry bushes** (Mike, 2026-12-07): one bush serves both raspberries and blackberries (separate images didn't come out well). Raspberry_bush_bare.glb is the bare look; the fruited look is Raspberry bush.glb or Blackberry bush.glb. No separate bare blackberry needed.
 
-No place in the game yet (keep for later)
-- **Vets Truck.glb**, **ComfyUI_00041.glb** (coyote): vet visits and coyotes happen off screen today.
-- **Opposum.glb**: there are no opossums in the game yet.
-- **split rail fence.glb**, **split rail gate 1.glb**: the game has wattle and deer fence only. A split rail fence type could be added.
-- **Drill rig.glb**: could show while a drilled well is being drilled.
-- **Processing Station.glb**: a dressing table with a sink; could be a kitchen piece later.
-- **Hide frame with a goat hide.glb**: replaced by the hide set in section 2.
-- **sugar maple wood.glb**: log, splits and a round fused into one piece, so it can't be split up. Could stand as a decorative cut-wood pile.
-- **Golden Po Monkey.glb**: not a Homestead animal; ignore unless you have a plan for it.
+### B. The hide frame and the hides (9)
+The game puts the hide in the frame and draws the lacing, so each hide is its own flat image. Use this ending instead of the usual one for the eight hides: `single object, laid flat, seen straight on from the front, plain white background, soft even lighting, no cast shadows, no text, photorealistic`
+Hides only need the image (PNG or JPG); no 3D model needed.
+- [x] **hide_frame_empty**: received (hide_frame_empty.glb).
+- [x] **hide_deer_fresh**, **hide_deer_rawhide**: received (models; Claude uses their straight-on look).
+- [x] **hide_deer_buckskin**: received (jpg).
+- [x] **hide_goat_fresh**, **hide_goat_rawhide**, **hide_goat_buckskin**: received (jpg; names sorted out 2026-12-07).
+- [x] **furs_fresh**, **furs_soft**: received (jpg).
 
-## 2. Images for you to make
+### C. The processing station, more realistic (3)
+Claude sets them where the station's pieces stand now.
+- [x] **Processing station.glb** (Animals folder, 2026-12-07): the cone on its post, the pot on the grate over the fire ring, and the plucking table, in one model. Claude splits it into its three pieces when bringing it in (the post looks to lean back a little; straightened then).
 
-Fruit trees and berry bushes, bare (the game shows these out of season and your fruited ones in season)
-- [ ] **Apple tree, no fruit**: *old gnarled apple tree in summer, full green leaves, no fruit, no blossoms*
-- [ ] **Blackberry bush, no fruit**: *wild blackberry bramble patch, arching thorny canes, green leaves, no berries, no flowers*
-- [ ] **Raspberry bush, no fruit**: *wild raspberry canes, upright clump, green leaves, no berries, no flowers*
+### D. Seedling tray (1)
+Your prop_seedling_tray.glb becomes the ready tray; the growing stages need the tray with soil only.
+- [x] **seedling_tray_soil**: received (seedling_tray_soil.glb, in Vegitation).
 
-The hide frame and the hides (the game puts the hide in the frame and draws the lacing; use this ending instead of the usual one: `single object, laid flat, seen straight on from the front, plain white background, soft even lighting, no cast shadows, no text, photorealistic`)
-- [ ] **hide_frame_empty**: *empty rustic hide stretching frame made of four peeled poles lashed at the corners with rawhide cord, standing upright, nothing in it* (use the usual ending for this one)
-- [ ] **hide_deer_fresh**: *a whole fresh white-tailed deer hide, hair side up, brown and tan hair, roughly rectangular with leg flaps*
-- [ ] **hide_deer_rawhide**: *a whole scraped deer rawhide, hair removed, stiff translucent pale amber, roughly rectangular with leg flaps*
-- [ ] **hide_deer_buckskin**: *a whole soft brain-tanned buckskin, pale cream-tan suede, slightly wrinkled, roughly rectangular with leg flaps*
-- [ ] **hide_goat_fresh**: *a whole fresh goat hide, hair side up, brown and white patched hair, roughly rectangular with leg flaps*
-- [ ] **hide_goat_rawhide**: *a whole scraped goat rawhide, hair removed, stiff translucent pale amber*
-- [ ] **hide_goat_buckskin**: *a whole soft tanned goatskin, pale cream suede, slightly wrinkled*
-- [ ] **furs_fresh**: *three small fresh animal pelts side by side, a rabbit, a grey squirrel and a red fox, fur side up*
-- [ ] **furs_soft**: *three small soft tanned fur pelts side by side, rabbit, grey squirrel and red fox, fur side up, supple and clean*
+## 1b. Modular Small Cabin pieces (started 2026-12-11)
 
-The processing station, more realistic (three pieces, Claude sets them where they stand now)
-- [ ] **killing_cone_post**: *galvanized metal poultry killing cone mounted on a weathered wooden post, about 1.2 m tall*
-- [ ] **scald_pot_fire_ring**: *large dented enamel or steel stock pot of water sitting on an iron grate over a small ring of fieldstones with a few burning sticks*
-- [ ] **plucking_table**: *rough outdoor wooden work table made of planks on four legs, about 1 m long, a few feathers on it*
+The Small Cabin is being rebuilt piece by piece (see the modular buildings design). Cabin size 6 m x 4.5 m inside; walls are 1.5 m sections, 2.7 m tall (9 logs). Your ComfyUI image-to-3D wall came out as a multi-sided box, so **the structural pieces below are Claude's**, modelled to exact size in Blender (files in `Art\Blender_Work\<piece>\`). The stand-alone pieces are yours from `Art\Modular Cabin\`; Claude only cuts them down and scales them.
 
-Other
-- [ ] **seedling_tray_soil**: *rectangular black plastic seedling tray filled with dark potting soil, no plants*
-- [ ] **turkey_hen**: the hen turkey is still the old model (your tom replaced the male). *adult wild turkey hen, brown and bronze barred feathers, small bare blue-grey head, standing, side view*
-- [ ] **Wood for each tree species**: one log, one firewood split and one stump each (you're on these). Same bark wording for all three pieces of a species, one object per image, "single" at the start.
-- [ ] **wood_poplar_log**, **wood_poplar_firewood**, **wood_poplar_stump**: the world already has tulip poplars. *grey bark with tight interlacing diamond-shaped furrows, yellowish-green heartwood with a pale ring*
+Structural pieces (Claude builds, nothing for you to make):
+- [x] **mod_log_wall**: front/back wall section, side wall section (half a log higher, with sill log), corner and mirrored corner; staggered corners, darker weathered logs, 9 logs (2.7 m).
+- [x] **mod_door_wall**: wall section with a 1 m x 2 m doorway between hewn timbers and a threshold board (door hung separately).
+- [x] **mod_window_wall**: front/back wall section with a framed window opening, plus **mod_window_sash** (six-pane sash with glass, swappable).
+- [x] **mod_window_wall_side**: side wall section with a framed window opening (uses the same sash, set half a log higher).
+- [x] **mod_footing**: fieldstone footing: front/back section, side section (lower, under the sill log) and corner block; sections join with no seam.
+- [x] **mod_floor**: 1.5 m x 1.5 m tile of hewn planks on joists (12 tiles fill the cabin), boards run on across tiles.
+- [x] **mod_gable_wall**, **mod_gable_window_wall**, **mod_gable_trim**: log gables on the side walls, logs cut to the roof slope (one with a small window), and barge boards along the roof edge.
+- [x] **mod_roof**, **mod_roof_frame**: 1.8 m panels of split wood shakes on a plank deck (4 per slope, joining with no seam, ridge cap included), and the ridge pole and purlins. Pitch about 39 degrees, 0.5 m eave overhang.
+- [x] **mod_front_steps**: log-crib front steps up to the door, 4 risers of about 19 cm with split-plank treads and a landing at the door; 1.3 m wide.
+- [ ] **mod_roof_chimney_panel**: roof panel with the chimney opening (with the optional fireplace add-on).
 
-## 3. For features we have planned (not in the game yet)
+Your stand-alone pieces (already made; Claude cuts them down and scales them when their step comes):
+- [x] **Modular Cabin wooden door.glb**: the cabin door (required piece). Done as **mod_cabin_door**: straightened, cut to 9,000 triangles, sized 1.0 m x 1.94 m to the doorway, weathered darker to match the logs, hinges on its left edge.
+- [ ] **mod_window_shutters**, **mod_window_flowerbox**: optional add-ons.
+- [ ] **mod_fireplace**, **mod_roof_chimney**: optional fireplace add-on.
+- [ ] **mod_porch**, **mod_porch_full**, **Modular Porch Roof.glb**, **mod_stairs**, **mod_stair_handrail**, **mod_wooden_handrail**, **mod_wooden_post**: optional porch add-on.
+- [ ] **mod_interior_wall**, **mod_interior_doorway**, **mod_ladder**, **mod_interior_furniture1**: later add-ons.
+
+## 2. Sounds to find
+
+Look for free sounds with a clear licence, CC0 best (freesound.org lets you filter by licence). Keep the licence page or note the author and link for each one, so they can go in Asset_Credits.md. Short clips (1 to 4 seconds), several of each if you can, so they don't repeat. WAV or OGG.
+- [x] **Hen clucks**: felix.blume's chicken recording (CC0). In the game: a clucking loop near the coop while the birds are out. Still nice: a single "bawk" after laying.
+- [x] **Rooster crow**: from PianoFarm's duet (CC BY 4.0, credited). In the game: crows at dawn and now and then by day.
+- [x] **Chick peeps**: received ("Fowl - Chicken; Baby Chick, Peep" by TheKingOfGeeks360, CC0).
+- [x] **Turkey calls**: from the same duet. In the game: wild turkeys call now and then by day. A tom's proper gobble would still be a nice extra.
+- [x] **Goat bleats**: received (842964__papimre__goat-bleating.wav, CC0 per Mike).
+- [x] **Electric drill**: received ("Electric Drill" by innov8_Music, CC0).
+- [x] **Circular saw, close up**: received ("Circular Saw" by derjuli, freesound.org/s/448133, CC0: 18 s of cutting a piece of wood; in Hand Tools). tferrino's city recording isn't needed; keep it out of any asset pack you sell (the author asks that the raw files not be passed on).
+- [x] **Hen's egg song after laying**: received ("Chicken Cackling" by Jofae, freesound.org/s/353252, CC0, 7.3 s; in Chickens). The author asks that his sounds be used only in clean, appropriate projects.
+- [x] **Tom's gobble**: received ("Fowl - Turkey; Two Turkeys, Tom Gobble and Hen Cluck" by TheKingOfGeeks360, freesound.org/s/844562, CC0, 4 s; in Turkey). Rabbit thumps: none found; Claude can make one if wanted.
+
+## 3. For features not built yet (wait until we start them)
 
 Make these when we start the feature, so the art matches what gets built.
-
 - [ ] **structure_power_workbench**: Garage workbench for power tools, with battery charging and storage (about 2 m wide).
   Prompt: *heavy wooden garage workbench with a pegboard back wall, cordless power tools hanging on hooks, a shelf with battery chargers and glowing green charge lights, drawers underneath, extension cord power strip*
 - [ ] **structure_rootcellar_hillside**: Root cellar dug into a hillside (front wall about 3 m wide).
   Prompt: *old farm root cellar built into a grassy hillside, fieldstone front wall, heavy wooden plank door with iron strap hinges, small vent pipe sticking up out of the grass on top*
 
-## 4. Optional touch-ups (no image needed; Claude can do these)
+Already in your folder, waiting for their feature (nothing to make):
+- **Peafowl** (peacock1, peacock2, peahen, peachick): for peafowl as livestock later.
+- **Vets Truck.glb**, **ComfyUI_00041.glb** (coyote): vet visits and coyotes happen off screen today.
+- **Opposum.glb**: no opossums in the game yet.
+- **Drill rig.glb**: could show while a drilled well is being drilled.
+- **tool_syringe.glb**: vet care is bare-handed today; a syringe in hand needs a small hands change.
+- **Processing Station.glb**: a dressing table with a sink; could be a kitchen piece later.
+- **sugar maple wood.glb**: log, splits and round fused into one; could stand as a decorative cut-wood pile.
+- Not used: Hide frame with a goat hide.glb (replaced by the hide set), Golden Po Monkey.glb.
 
-- [ ] Grey coat for the squirrel (recolour of the Furry Squirrel pack's texture).
-- [ ] Fox tail colour (it renders a little dark; texture fix).
-- [ ] In-hand look for the Tent, Sleeping Bag, Leather Pack and Weather Station (they show a plain placeholder shape when held; their dropped models exist).
+## 4. Claude's side (no work for you)
 
-## Done today (2026-12-05), from your models
+- [ ] **Violets.glb**, **Wheat Grass.glb**: place as ground cover in the woods and fields.
+- [ ] **Chicken Coop.glb**: compare with the coop in the game.
+- [ ] **item_firewood.glb**, **prop_log_stack.glb**: your wood set is done, so decide where these go (the split firewood item and the stacked woodpile).
+- [ ] Walnut tree: clean up a few stray leaf bits at its edges.
+- [ ] Sycamores: gather them near the creek and pond, if you want that.
+- [ ] Grey coat for the squirrel; fox tail a little lighter.
+- [ ] In-hand look for the Tent, Sleeping Bag, Leather Pack and Weather Station (a plain placeholder shape when held).
 
-- Chicken coop: feeder and waterer in the run; the auto door (with its own sliding door) on the coop.
-- Rooster on the hens' skeleton (walks, pecks, stands); your chick in place of the cartoon pack chick.
-- Horned buck on the goat's skeleton (walks, grazes, stands).
-- Wild turkey tom, standing and fallen (the hen turkey is still the old one).
+## Done 2026-12-11
+
+- Modular Small Cabin in the game: all 18 pieces are Unity prefabs (`Resources/Art/Modular/`), and the Build screen's Small Cabin is now laid out as 63 see-through pieces you stock and hammer in one by one. Awaiting your playtest.
+- Modular log walls (Claude-built, in `Art\Blender_Work\mod_log_wall\`): 1.5 m front/back and side sections, both corners, the door wall, the front and side window walls and the window sash, plus the stone footing and plank floor (`mod_footing_floor.blend`) and the gables, roof frame, shake roof and gable trim (`mod_roof.blend`) and the front steps (`mod_front_steps.blend`), plus your door fitted (`mod_cabin_door.blend`): the whole cabin shell; walls 2.7 m tall, about 7,000 to 15,000 triangles each, textures in basecolor/normal/mask. Not in the game yet; they go in with the modular building system.
+
+## Done 2026-12-07
+
+- Split rail fence and gate (your split rail fence.glb and split rail gate 1.glb): in the game as the new Split Rail Fence, for looks and boundaries; it keeps nothing out. Straightened, sized to 8 ft sections, and the gate's swinging leaf is the game's own.
+- Fences are laid out a whole line at a time now and built section by section from a Fence Supply (Fence_Layout_and_Supply.md). The Fence Supply is a placeholder: two split rail sections stacked flat. A model of a stack of rails, posts and a wire roll would be welcome.
+- Deer: no more falling over and sliding while down (its animations had been stepping on their own); stands, walks, runs and grazes as the game says.
+- Wild turkeys walk, run and peck now: your tom and hen are on the hen's skeleton. Shot, they drop as your still models.
+- Chickens and chicks: no more keeling over or running in place; they wander the run, stand and peck the ground over and over.
+
+## Done 2026-12-06, from your models
+
+- Wood set: maple, oak, birch, sycamore, walnut and tulip poplar logs and firewood all join the shared wood set (piles mix species).
+- Stumps for all seven species. A felled tree leaves its own species' stump.
+- Hen turkey, standing and fallen.
+- Your Maple, Oak, Birch, Sycamore and Walnut trees in the forest, with season colours and falling leaves. On the map: 289 sugar maples, 1,143 oaks, 668 walnuts, 486 sycamores, 333 birches, alongside 754 beech, 2,991 tulip poplars and 648 plain hardwoods.
+
+## Done 2026-12-05, from your models
+
+- Chicken coop: feeder and waterer in the run; the auto door on the coop.
+- Rooster on the hens' skeleton; your chick in place of the cartoon pack chick.
+- Horned buck on the goat's skeleton.
+- Wild turkey tom, standing and fallen.
 - Cheese crock on the kitchen counter during a batch; milk pail beside the milk stand during milking.
-- Beech log and firewood in the wood set; beech stump on every other felled tree.
+- Beech log, firewood and stump.
 
-## Already done before today (don't redo)
+## Already done before (don't redo)
 
 - Items: all 260 have a model and an icon.
-- Buildings: every finished building. Construction sites stay as stakes and materials on purpose.
+- Buildings: every finished building. Construction sites stay as stakes and materials on purpose (except the Small Cabin, which is moving to modular pieces, section 1b).
 - Tools: all, in hand and dropped.
 - Crops, forage shapes, grass, rocks, sticks; the beech, maple, poplar and viburnum trees.
 - Animals: deer, fox, rabbit, squirrel, ducks; hens, goats, goat kid, rabbits; songbirds and crows.

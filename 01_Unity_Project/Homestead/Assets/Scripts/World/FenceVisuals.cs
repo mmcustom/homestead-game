@@ -30,14 +30,19 @@ public static class FenceVisuals
         boxCenter = type == FenceRules.Type.Gate ? new Vector3(-length / 2f, height / 2f, 0f) : new Vector3(0f, height / 2f, 0f);
         boxSize = type == FenceRules.Type.Gate ? new Vector3(0.12f, height, 0.12f) : new Vector3(length, height, BoxThickness);
 
-        GameObject prefab = Resources.Load<GameObject>("Art/" + ArtId(state.kind));
+        // A Gate in a split rail line has its own model, made at split rail height (Fence_Layout_and_Supply.md).
+        bool splitGate = type == FenceRules.Type.Gate && Mathf.Approximately(height, FenceRules.SplitRailHeight);
+        GameObject prefab = splitGate ? Resources.Load<GameObject>("Art/" + SplitGateArtId) : null;
+        float madeHeight = splitGate ? FenceRules.SplitRailHeight : FenceRules.Height(type);
+        if (prefab == null)
+            prefab = Resources.Load<GameObject>("Art/" + ArtId(state.kind));
         if (prefab != null)
         {
             GameObject art = Object.Instantiate(prefab, parent, false);
             art.name = prefab.name;
             art.transform.localPosition = Vector3.zero;
             art.transform.localRotation = Quaternion.identity;
-            art.transform.localScale = new Vector3(length / FenceRules.FullLength(type), height / FenceRules.Height(type), 1f);
+            art.transform.localScale = new Vector3(length / FenceRules.FullLength(type), height / madeHeight, 1f);
             foreach (Collider c in art.GetComponentsInChildren<Collider>())
                 Object.DestroyImmediate(c);
             pieces?.Add(art);
@@ -48,8 +53,43 @@ public static class FenceVisuals
         {
             case FenceRules.Type.Wattle: Wattle(parent, pieces, length, bark, state.id); break;
             case FenceRules.Type.Deer: Deer(parent, pieces, length, bark); break;
+            case FenceRules.Type.SplitRail: SplitRail(parent, pieces, length, bark); break;
             default: GateFrame(parent, pieces, length, height); break;
         }
+    }
+
+    // The swap point for a Gate standing in split rail: Resources/Art/structure_fencegate_splitrail.prefab, its two posts only (the leaf is the SwingDoor).
+    public const string SplitGateArtId = "structure_fencegate_splitrail";
+
+    // A laid-out Fence Site (Fence_Layout_and_Supply.md): a stake at each end and a string line between them, pale so it reads as a plan, not a fence. Its box is
+    // low (the player steps over it) but long, so the Hammer and E can find it along the whole line.
+    static readonly Color SiteStake = new Color(0.78f, 0.70f, 0.55f);
+    static readonly Color SiteString = new Color(0.92f, 0.90f, 0.82f);
+    public const float SiteStringHeight = 0.9f;
+
+    public static void BuildSite(Transform parent, WoodPileState state, List<GameObject> pieces, out Vector3 boxCenter, out Vector3 boxSize)
+    {
+        FenceRules.Type type = WoodManager.SiteTypeOf(state);
+        float length = FenceRules.LengthOf(type, state.jobHours);
+        boxCenter = new Vector3(0f, 0.12f, 0f);
+        boxSize = new Vector3(length, 0.24f, 0.3f);
+        foreach (float x in new[] { -length / 2f, length / 2f })
+            Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(x, (SiteStringHeight + 0.1f) / 2f, 0f), Vector3.zero, new Vector3(0.05f, SiteStringHeight + 0.1f, 0.05f), null), SiteStake, null);
+        Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, SiteStringHeight, 0f), Vector3.zero, new Vector3(length, 0.012f, 0.012f), null), SiteString, null);
+        // A gate site shows its opening: a second, lower string with a gap in the middle.
+        if (type == FenceRules.Type.Gate)
+            foreach (float side in new[] { -1f, 1f })
+                Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(side * length * 0.375f, 0.3f, 0f), Vector3.zero, new Vector3(length * 0.25f, 0.012f, 0.012f), null), SiteString, null);
+    }
+
+    // Two split posts with three rails between them, about 1.2 m tall (placeholder until Mike's split rail model is in Resources/Art/structure_splitrailfence).
+    static void SplitRail(Transform parent, List<GameObject> pieces, float length, Material bark)
+    {
+        float h = FenceRules.SplitRailHeight;
+        foreach (float x in new[] { -length / 2f, length / 2f })
+            Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(x, (h + 0.05f - 0.3f) / 2f, 0f), Vector3.zero, new Vector3(0.14f, h + 0.05f + 0.3f, 0.12f), bark), Post, bark);
+        foreach (float y in new[] { 0.35f, 0.7f, 1.05f })
+            Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, y, 0f), Vector3.zero, new Vector3(length + 0.2f, 0.1f, 0.07f), bark), Withy, bark);
     }
 
     // Stakes about every 0.6 m with withies woven between them, in and out.

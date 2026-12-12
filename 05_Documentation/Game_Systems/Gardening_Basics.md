@@ -78,6 +78,8 @@ Growth (*proposed*): each crop counts **growing days**, a day counting fully whe
 
 ## 6. Deer, rabbits and fences
 
+> 2026-12-07: fences are no longer placed panel by panel. A whole line is laid out at once as free Fence Sites, then each is built with the Hammer from a Fence Supply, a Pole Barn or the pack within 50 m; the Split Rail Fence (keeps nothing out) was added. See Fence_Layout_and_Supply.md. Rings, raids and gates below are unchanged.
+
 - **Rabbits** nibble young plants and greens (lettuce, kale, beans, carrot tops). **Deer** browse almost everything, especially beans, corn, tomatoes and kale. The animals already wander the property; near an unfenced garden, a nearby one comes to eat at dawn and dusk (*proposed*), taking a share of a square each visit.
 - **Fences** (*proposed*), placed as posts with the ghost, with a gate:
   - **Wattle fence** (Sticks and Branches woven between stakes, waist high): keeps rabbits out, not deer.

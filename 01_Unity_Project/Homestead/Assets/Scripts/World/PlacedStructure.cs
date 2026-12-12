@@ -88,7 +88,9 @@ public static class StructureVisuals
             case PileKind.GardenBed: GardenBeds.Build(parent, state, pieces, out boxCenter, out boxSize); return; // Gardening_Basics.md (GB1)
             case PileKind.WattleFence:
             case PileKind.DeerFence:
-            case PileKind.FenceGate: FenceVisuals.Build(parent, state, bark, pieces, out boxCenter, out boxSize); return; // garden fences (GB4a)
+            case PileKind.FenceGate:
+            case PileKind.SplitRailFence: FenceVisuals.Build(parent, state, bark, pieces, out boxCenter, out boxSize); return; // garden fences (GB4a)
+            case PileKind.FenceSite: FenceVisuals.BuildSite(parent, state, pieces, out boxCenter, out boxSize); return; // a laid-out fence section (Fence_Layout_and_Supply.md)
             case PileKind.ColdFrameSmall:
             case PileKind.ColdFrameMedium:
             case PileKind.ColdFrameLarge: ColdFrameVisuals.Build(parent, state, pieces, out boxCenter, out boxSize); return; // Cold Frames (Greenhouses G1)
@@ -1568,7 +1570,10 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
                 case PileKind.GardenBed: return GardenBeds.ActionE(state);
                 case PileKind.WattleFence:
                 case PileKind.DeerFence:
-                case PileKind.FenceGate: return null; // a fence has nothing for E (GB4a)
+                case PileKind.FenceGate:
+                case PileKind.SplitRailFence: return null; // a fence has nothing for E (GB4a)
+                // A laid-out site not yet started swaps between a section and a gate (Fence_Layout_and_Supply.md).
+                case PileKind.FenceSite: return state.buildProgress > 0f ? null : WoodManager.SiteTypeOf(state) == FenceRules.Type.Gate ? "Make it a section" : "Make it a gate";
                 case PileKind.ColdFrameSmall:
                 case PileKind.ColdFrameMedium:
                 case PileKind.ColdFrameLarge: return ColdFrameRules.LidPrompt(WoodManager.FrameLidIsOpen(state)); // the lid (G1)
@@ -3644,7 +3649,10 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
                 case PileKind.WattleFence:
                 case PileKind.DeerFence:
                 case PileKind.FenceGate:
+                case PileKind.SplitRailFence:
                     return FenceRules.Header(WoodManager.FenceTypeOf(state.kind), FenceRules.LengthOf(WoodManager.FenceTypeOf(state.kind), state.jobHours));
+                case PileKind.FenceSite:
+                    return WoodManager.Instance != null ? WoodManager.Instance.FenceSiteHeader(state) : WoodManager.FenceSiteName(state);
                 case PileKind.ColdFrameSmall:
                 case PileKind.ColdFrameMedium:
                 case PileKind.ColdFrameLarge:
@@ -3756,6 +3764,8 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
                 return VentOpeners.SecondaryPrompt(state);
             if (WoodManager.IsFenceKind(state.kind))
                 return WoodManager.HammerEquipped ? FenceRules.DismantlePrompt(WoodManager.FenceTypeOf(state.kind)) : "";
+            if (WoodManager.IsFenceSite(state.kind))
+                return "Clear the site (free)";
             if (WoodManager.IsColdFrame(state.kind))
                 return WoodManager.HammerEquipped ? ColdFrameRules.DismantlePrompt(WoodManager.ColdFrameSizeOf(state.kind)) : "";
             if (WoodManager.IsHoopHouse(state.kind))
@@ -3818,6 +3828,12 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
         if (WellsAndOuthouses.IsStagedSite(state.kind))
         {
             InteractSite();
+            return;
+        }
+        if (WoodManager.IsFenceSite(state.kind))
+        {
+            if (WoodManager.Instance != null && WoodManager.Instance.ToggleSiteGate(state))
+                ToolStatus.Flash($"Now a {WoodManager.FenceSiteName(state)}", 2.5f);
             return;
         }
         switch (state.kind)
@@ -4031,6 +4047,12 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
     {
         if (state == null || Inventory == null || Rules == null)
             return;
+        if (WoodManager.IsFenceSite(state.kind))
+        {
+            if (WoodManager.Instance != null)
+                WoodManager.Instance.ClearFenceSite(state); // a laid-out section costs nothing to clear (Fence_Layout_and_Supply.md)
+            return;
+        }
         if (WellsAndOuthouses.IsStagedSite(state.kind))
         {
             if (state.kind == PileKind.KitchenRoofSite && CarriedStorable(out _) <= 0 && BarnLoadable(out _) <= 0)

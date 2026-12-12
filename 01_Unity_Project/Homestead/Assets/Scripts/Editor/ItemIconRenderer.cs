@@ -110,6 +110,7 @@ public static class ItemIconRenderer
         if (name == "KitchenRoofSite") return PileKind.Kitchen;
         if (name == "PotterSite") return PileKind.PotterShed;
         if (name == "ChickenCoopKitSite") return PileKind.ChickenCoop; // the coop from its kit (L1a)
+        if (kind == PileKind.FenceSite) return PileKind.SplitRailFence; // a laid-out fence section (Fence_Layout_and_Supply.md)
         if (WoodManager.IsWalkInSite(kind) || WoodManager.IsBarnSite(kind)) return WellsAndOuthouses.FinishedKind(kind); // and PoleBarnSiteSmall becomes PoleBarnSmall (B1) // HoopHouseSiteSmall becomes HoopHouseSmall (Greenhouses G2), GlassHouseSiteSmall GlassHouseSmall (G3)
         if (name.EndsWith("Site") && System.Enum.TryParse(name.Substring(0, name.Length - 4), out PileKind built))
             return built;

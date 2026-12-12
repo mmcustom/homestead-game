@@ -1,0 +1,170 @@
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using Scene = UnityEngine.SceneManagement.Scene;
+
+// The modular Small Cabin's art (Art/Blender_Work/mod_log_wall, docs/superpowers/plans/2026-12-11-modular-small-cabin.md Task 4), made into
+// Resources/Art/Modular/<artId>.prefab for BlueprintArt. The FBX files and texture PNGs are in Resources/Art/Modular/Source.
+//   * Each prefab is a root with the FBX under "Model", turned 180 degrees about Y: the importer brings Blender's (x, y, z) in as (-x, z, -y), so
+//     turned it reads (x, z, y), the frame CabinLayout.RingToLocal places pieces in (along the wall +X, up +Y, toward the back +Z).
+//   * HDRP Lit materials are made from the PNGs, copied from an existing project material (as PackPropBuilder does) so the keywords are right.
+//   * Colliders: a box for footing and floor tiles, a mesh collider per mesh for everything else.
+//   * The window walls get the six-pane sash as a child "Sash" (the side walls' half a log higher); the gable's window has its sash in its model.
+public static class ModularArtBuilder
+{
+    const string Dir = "Assets/Resources/Art/Modular/";
+    const string Src = Dir + "Source/";
+    const string MatDir = Dir + "Materials/";
+    const string Template = "Assets/Resources/Art/tool_axe_wood.mat";
+
+    public static readonly string[] ArtIds =
+    {
+        "mod_footing", "mod_footing_side", "mod_footing_corner", "mod_floor",
+        "mod_log_wall", "mod_log_wall_side", "mod_log_wall_corner", "mod_log_wall_corner_mirror", "mod_door_wall", "mod_window_wall", "mod_window_wall_side",
+        "mod_gable_wall", "mod_gable_window_wall", "mod_roof_frame", "mod_roof", "mod_gable_trim", "mod_front_steps", "mod_cabin_door",
+    };
+
+    // Material name in the FBX -> the texture set it uses (null: a plain colour).
+    static readonly Dictionary<string, string> TextureSets = new Dictionary<string, string>
+    {
+        { "mod_log_wall_log", "mod_log_wall_log" }, { "mod_log_wall_end", "mod_log_wall_end" }, { "mod_log_wall_chink", "mod_log_wall_chink" },
+        { "mod_footing_stone", "mod_footing_stone" }, { "mod_floor_plank", "mod_floor_plank" }, { "mod_roof_shake", "mod_roof_shake" },
+        { "Material_0", "mod_cabin_door" }, { "mod_window_glass", null },
+    };
+
+    [MenuItem("Homestead/Art/Build Modular Cabin Prefabs")]
+    public static void BuildMenu() => Debug.Log(BuildAll());
+
+    public static string BuildAll()
+    {
+        SetUpTextures();
+        var materials = new Dictionary<string, Material>();
+        foreach (var kv in TextureSets)
+            materials[kv.Key] = MakeMaterial(kv.Key == "Material_0" ? "mod_cabin_door" : kv.Key, kv.Value);
+        var done = new List<string>();
+        foreach (string id in ArtIds)
+            done.Add(Build(id, materials));
+        AssetDatabase.SaveAssets();
+        return "[ModularArtBuilder] " + string.Join(", ", done);
+    }
+
+    static void SetUpTextures()
+    {
+        foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { Src.TrimEnd('/') }))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer == null)
+                continue;
+            bool normal = path.EndsWith("_normal.png"), mask = path.EndsWith("_mask.png");
+            TextureImporterType type = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+            bool srgb = !normal && !mask;
+            if (importer.textureType != type || importer.sRGBTexture != srgb)
+            {
+                importer.textureType = type;
+                importer.sRGBTexture = srgb;
+                importer.SaveAndReimport();
+            }
+        }
+    }
+
+    static Material MakeMaterial(string name, string set)
+    {
+        if (!AssetDatabase.IsValidFolder(MatDir.TrimEnd('/')))
+            AssetDatabase.CreateFolder(Dir.TrimEnd('/'), "Materials");
+        string path = MatDir + name + ".mat";
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (mat == null)
+        {
+            mat = new Material(AssetDatabase.LoadAssetAtPath<Material>(Template));
+            AssetDatabase.CreateAsset(mat, path);
+        }
+        mat.SetColor("_BaseColor", Color.white);
+        mat.SetFloat("_Metallic", 0f);
+        if (set == null)
+        {
+            // Window glass: opaque, dark and glossy, which reads as glass from outside without a transparent pass.
+            foreach (string t in new[] { "_BaseColorMap", "_NormalMap", "_MaskMap" })
+                mat.SetTexture(t, null);
+            mat.SetColor("_BaseColor", new Color(0.22f, 0.27f, 0.29f));
+            mat.SetFloat("_Smoothness", 0.95f);
+        }
+        else
+        {
+            mat.SetTexture("_BaseColorMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Src + set + "_basecolor.png"));
+            mat.SetTexture("_NormalMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Src + set + "_normal.png"));
+            mat.SetTexture("_MaskMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Src + set + "_mask.png"));
+            mat.SetFloat("_Smoothness", 0.25f);
+        }
+        EditorUtility.SetDirty(mat);
+        return mat;
+    }
+
+    static GameObject Model(string id, Transform parent, Scene scene, Dictionary<string, Material> materials, string name)
+    {
+        var source = AssetDatabase.LoadAssetAtPath<GameObject>(Src + id + "_model.fbx");
+        if (source == null)
+            return null;
+        var go = (GameObject)PrefabUtility.InstantiatePrefab(source);
+        PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+        UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go, scene);
+        go.name = name;
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = Vector3.zero;
+        go.transform.localRotation = Quaternion.Euler(0f, 180f, 0f) * source.transform.localRotation;   // keep the importer's own turn (Blender Z up)
+        foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true))
+        {
+            Material[] mats = r.sharedMaterials;
+            for (int i = 0; i < mats.Length; i++)
+                if (mats[i] != null && materials.TryGetValue(mats[i].name, out Material m))
+                    mats[i] = m;
+            r.sharedMaterials = mats;
+        }
+        return go;
+    }
+
+    static string Build(string id, Dictionary<string, Material> materials)
+    {
+        Scene scene = EditorSceneManager.NewPreviewScene();
+        try
+        {
+            var root = new GameObject(id);
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root, scene);
+            if (Model(id, root.transform, scene, materials, "Model") == null)
+                return id + " (missing FBX)";
+            if (id == "mod_window_wall" || id == "mod_window_wall_side")   // the gable's small window has its own sash in its model
+            {
+                GameObject sash = Model("mod_window_sash", root.transform, scene, materials, "Sash");
+                // The sash was made for the front wall's window (0.9 to 1.8 m); the side walls' sit half a log higher, the gable's above the side wall.
+                float lift = id == "mod_window_wall" ? 0f : 0.15f;
+                if (sash != null)
+                    sash.transform.localPosition = new Vector3(0f, lift, 0f);
+            }
+            Bounds b = default;
+            bool any = false;
+            foreach (Renderer r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                if (!any) { b = r.bounds; any = true; }
+                else b.Encapsulate(r.bounds);
+            }
+            if (id.StartsWith("mod_footing") || id == "mod_floor")
+            {
+                var box = root.AddComponent<BoxCollider>();
+                box.center = b.center;
+                box.size = b.size;
+            }
+            else
+            {
+                foreach (MeshFilter mf in root.GetComponentsInChildren<MeshFilter>(true))
+                    mf.gameObject.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh;
+            }
+            PrefabUtility.SaveAsPrefabAsset(root, Dir + id + ".prefab");
+            return id + " " + b.size.ToString("F2");
+        }
+        finally
+        {
+            EditorSceneManager.ClosePreviewScene(scene);
+        }
+    }
+}

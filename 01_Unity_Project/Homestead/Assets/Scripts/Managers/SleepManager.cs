@@ -159,7 +159,7 @@ public class SleepManager : MonoBehaviour
         if (shelter != null)
         {
             bool tent = shelter.kind == PileKind.Tent;
-            bool cabin = shelter.kind == PileKind.Cabin;
+            bool cabin = WoodManager.IsFinishedCabin(shelter.kind);
             bool tarp = shelter.kind == PileKind.TarpShelter;
             insulation = cabin ? 0.75f : tent ? 0.6f : tarp ? 0.25f : 0.5f;
             rain = cabin || tent ? 1f : tarp ? 0.9f : 0.8f;
@@ -353,7 +353,7 @@ public class SleepManager : MonoBehaviour
         float bestDistance = float.MaxValue;
         foreach (WoodPileState pile in wood.Piles)
         {
-            if (pile.kind != PileKind.Tent && pile.kind != PileKind.LeanTo && pile.kind != PileKind.Cabin)
+            if (pile.kind != PileKind.Tent && pile.kind != PileKind.LeanTo && !WoodManager.IsFinishedCabin(pile.kind))
                 continue;
             Vector3 d = pile.position - from;
             d.y = 0f;
@@ -372,7 +372,7 @@ public class SleepManager : MonoBehaviour
     {
         yaw = shelter.yaw;
         spot = shelter.position + Vector3.up * (Shelter.FloorHeight + 0.3f);
-        if (shelter.kind == PileKind.Cabin)
+        if (WoodManager.IsFinishedCabin(shelter.kind))
             return;
 
         float radius = shelter.kind == PileKind.Tent ? 1.9f : 2.1f;

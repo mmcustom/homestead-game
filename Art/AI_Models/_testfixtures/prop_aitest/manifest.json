@@ -1,0 +1,19 @@
+{
+ "id": "prop_aitest",
+ "tris": 15000,
+ "size": [
+  0.339,
+  1.0,
+  0.281
+ ],
+ "size_warning": null,
+ "textures": [
+  "prop_aitest_basecolor.png",
+  "prop_aitest_mask.png",
+  "prop_aitest_normal.png"
+ ],
+ "solid_parts": [],
+ "turn": 0,
+ "src": "C:\\Users\\mmcus\\AppData\\Local\\Temp\\prep_tests\\src_basic.glb",
+ "ready": true
+}

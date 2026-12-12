@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -13,8 +14,10 @@ using UnityEngine.InputSystem;
 //
 // The rules are WoodManager.CanBuildPileAt and FireManager.CanBuildAt — the same ones the build itself asks — evaluated at the
 // ghost, so the red reason and the real refusal can never differ. The Rain Barrel ghost snaps to the nearest eave spot.
-// A garden fence panel or gate (GB4a) snaps to the free end of a fence already standing and runs toward the aim; one that reaches another free end is cut to fit
-// and closes the ring (FenceRules.Place). On its own, it is centred on the aim and the mouse wheel turns it.
+// A fence is laid out as a whole line (Fence_Layout_and_Supply.md, Mike 2026-12-07): the first section snaps to a free fence end (or stands on its own, turned by
+// the mouse wheel), then each left click adds sections from the line's end toward the aim (FenceRules.Run); near the line's start or another free end the last
+// one stretches or shrinks to close it, and that ends the layout. G makes the next section a gate, right click takes the last one back, Enter (or a click on
+// the line's end) stops the line, Esc leaves keeping what was laid. Each section is a free Fence Site (WoodManager.PlanFenceSite), built later with the Hammer.
 // Creates itself at startup, so nothing has to be added to a scene.
 public class PlacementMode : MonoBehaviour
 {
@@ -47,9 +50,17 @@ public class PlacementMode : MonoBehaviour
     // The Well Site's preview for the spot under the ghost (WellsAndOuthouses.PreviewWell): extra HUD lines, and whether the ghost is amber.
     string previewInfo;
     bool previewWarn;
-    // A fence panel's placement (GB4a): its facing and length where it snapped, used in place of yaw for the ghost and the build.
+    // Laying out a fence line (Fence_Layout_and_Supply.md): the sites laid so far (for undo), the line's end after each, where the line began,
+    // whether the next section is a gate, and one ghost per section the next click would add.
     bool fence;
-    float fenceYaw, fenceLength;
+    readonly List<WoodPileState> laid = new List<WoodPileState>();
+    readonly List<FenceRules.Point> laidEnds = new List<FenceRules.Point>();
+    FenceRules.Point? lineStart;
+    bool nextIsGate;
+    readonly List<PlacementGhost> runGhosts = new List<PlacementGhost>();
+    readonly List<PileKind> runKinds = new List<PileKind>();
+    const float StopMetres = 0.5f;   // a click this close to the line's end stops the line there
+    public const string LayoutKeys = "Left click: add    G: gate    Right click: undo    Enter: stop here    Esc: done";
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics()
@@ -69,6 +80,10 @@ public class PlacementMode : MonoBehaviour
         instance.placing = false;
         instance.ghost?.DestroyNow();
         instance.ghost = null;
+        foreach (PlacementGhost run in instance.runGhosts)
+            run?.DestroyNow();
+        instance.runGhosts.Clear();
+        instance.runKinds.Clear();
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -113,6 +128,7 @@ public class PlacementMode : MonoBehaviour
             case PileKind.WoodShedSite:
             case PileKind.KitchenSite:
             case PileKind.CabinSite:
+            case PileKind.CabinBlueprintSite:   // the door side faces the way it is turned
             case PileKind.OuthouseSite:
             case PileKind.HandCartSite:
             case PileKind.WorkshopSite:
@@ -137,6 +153,7 @@ public class PlacementMode : MonoBehaviour
             case PileKind.WattleFence:
             case PileKind.DeerFence:
             case PileKind.FenceGate:
+            case PileKind.SplitRailFence:
             case PileKind.ColdFrameSmall:
             case PileKind.ColdFrameMedium:
             case PileKind.ColdFrameLarge:
@@ -171,8 +188,13 @@ public class PlacementMode : MonoBehaviour
         yaw = player.transform.eulerAngles.y;
         if (!isCampfire && pileKind == PileKind.WoodShedSite)
             yaw = WellsAndOuthouses.DownwindYaw(); // the open front starts facing away from the wind; the wheel turns it
-        ghost = tripod ? PlacementGhost.ForTripod() : campfire ? PlacementGhost.ForCampfire() : PlacementGhost.ForPile(kind);
-        ghost.SetVisible(false);
+        // A fence line draws one ghost per section in runGhosts instead.
+        ghost = fence ? null : tripod ? PlacementGhost.ForTripod() : campfire ? PlacementGhost.ForCampfire() : PlacementGhost.ForPile(kind);
+        ghost?.SetVisible(false);
+        laid.Clear();
+        laidEnds.Clear();
+        lineStart = null;
+        nextIsGate = false;
         placing = true;
         beganFrame = Time.frameCount;
     }
@@ -180,6 +202,8 @@ public class PlacementMode : MonoBehaviour
     void OnDestroy()
     {
         ghost?.Destroy();
+        foreach (PlacementGhost run in runGhosts)
+            run?.Destroy();
         if (instance == this)
             instance = null;
     }
@@ -199,6 +223,11 @@ public class PlacementMode : MonoBehaviour
         Keyboard keyboard = Keyboard.current;
         Mouse mouse = Mouse.current;
         bool settled = Time.frameCount > beganFrame + 1; // the click that pressed Build doesn't also confirm or cancel
+        if (fence)
+        {
+            UpdateFenceLayout(keyboard, mouse, settled);
+            return;
+        }
         if (settled && ((keyboard != null && keyboard.escapeKey.wasPressedThisFrame) || (mouse != null && mouse.rightButton.wasPressedThisFrame)))
         {
             End("Placement cancelled — nothing was spent.");
@@ -220,10 +249,7 @@ public class PlacementMode : MonoBehaviour
 
         if (haveSpot)
         {
-            ghost.SetPose(spot.point, fence ? fenceYaw : yaw);
-            // A panel cut to fit is drawn that much shorter.
-            if (fence && ghost.Root != null)
-                ghost.Root.transform.localScale = new Vector3(fenceLength / FenceRules.FullLength(WoodManager.FenceTypeOf(kind)), 1f, 1f);
+            ghost.SetPose(spot.point, yaw);
             ghost.SetValid(valid, previewWarn);
         }
         ghost.SetVisible(haveSpot);
@@ -279,7 +305,7 @@ public class PlacementMode : MonoBehaviour
         }
         else
         {
-            built = fence ? WoodManager.Instance.BuildPile(kind, player, spot, fenceYaw, fenceLength) : WoodManager.Instance.BuildPile(kind, player, spot, yaw);
+            built = WoodManager.Instance.BuildPile(kind, player, spot, yaw);
             builtMessage = $"{Name} built — {CraftingScreen.PileHelp(kind)}";
         }
 
@@ -295,6 +321,14 @@ public class PlacementMode : MonoBehaviour
         endedFrame = Time.frameCount;
         ghost?.Destroy();
         ghost = null;
+        foreach (PlacementGhost run in runGhosts)
+            run?.Destroy();
+        runGhosts.Clear();
+        runKinds.Clear();
+        laid.Clear();
+        laidEnds.Clear();
+        lineStart = null;
+        nextIsGate = false;
         if (!string.IsNullOrEmpty(message))
             ToolStatus.Flash(message, 3.5f);
     }
@@ -358,12 +392,6 @@ public class PlacementMode : MonoBehaviour
             return;
         }
 
-        if (fence)
-        {
-            EvaluateFence(aim, out spot, out haveSpot, out valid, out reason, out note);
-            return;
-        }
-
         spot = aim;
         haveSpot = true;
         if (TooFar(spot.point))
@@ -398,31 +426,179 @@ public class PlacementMode : MonoBehaviour
 
     bool TooFar(Vector3 point) => Vector3.Distance(player.transform.position, point) > reach;
 
-    // A fence panel: where FenceRules.Place puts it for this aim (snapped to a free end, maybe cut to fit), on the ground at its middle.
-    void EvaluateFence(BuildSpot aim, out BuildSpot spot, out bool haveSpot, out bool valid, out string reason, out string note)
+    // --- Laying out a fence line (Fence_Layout_and_Supply.md) ---
+
+    FenceRules.Type LineType => WoodManager.FenceTypeOf(kind);
+
+    // What section i of the next click becomes: a Gate entry lays gates; otherwise G turns the first one of the click into a gate.
+    FenceRules.Type SiteTypeFor(int i) => kind == PileKind.FenceGate || (i == 0 && nextIsGate) ? FenceRules.Type.Gate : LineType;
+
+    string LaidMessage => laid.Count == 0 ? null
+        : $"Fence laid out ({laid.Count} {(laid.Count == 1 ? "section" : "sections")}) - put the materials in a Fence Supply nearby, then hold click on each with the Hammer.";
+
+    void UpdateFenceLayout(Keyboard keyboard, Mouse mouse, bool settled)
     {
-        spot = default;
-        haveSpot = false;
-        valid = false;
-        reason = "";
-        note = null;
-        FenceRules.Type type = WoodManager.FenceTypeOf(kind);
-        FenceRules.Placement place = FenceRules.Place(WoodManager.Instance.FenceSegments(), new FenceRules.Point(aim.point.x, aim.point.z), type, yaw);
-        fenceYaw = place.yaw;
-        fenceLength = place.length;
-        if (!GroundAt(new Vector3(place.x, aim.point.y, place.z), out spot))
+        if (settled && keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
         {
-            reason = "Aim at the ground nearby.";
+            End(laid.Count > 0 ? LaidMessage : "Placement cancelled — nothing was spent.");
             return;
         }
-        haveSpot = true;
-        if (TooFar(spot.point))
+        if (settled && mouse != null && mouse.rightButton.wasPressedThisFrame)
         {
-            reason = TooFarText;
+            if (laid.Count == 0)
+            {
+                End("Placement cancelled — nothing was spent.");
+                return;
+            }
+            UndoLast();
+        }
+        if (settled && keyboard != null && keyboard.gKey.wasPressedThisFrame && kind != PileKind.FenceGate)
+            nextIsGate = !nextIsGate;
+        if (settled && laid.Count > 0 && keyboard != null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame))
+        {
+            End(LaidMessage);
             return;
         }
-        valid = WoodManager.Instance.CanBuildPileAt(kind, player, spot, fenceYaw, true, out reason, fenceLength);
-        note = place.closes ? FenceRules.CloseNote : place.snapped ? FenceRules.SnapNote : null;
+        if (laid.Count == 0 && Rotatable && mouse != null)
+        {
+            float scroll = mouse.scroll.ReadValue().y;
+            if (scroll != 0f)
+                yaw = Mathf.Repeat(yaw + Mathf.Sign(scroll) * rotationStepDegrees, 360f);
+        }
+
+        var run = new List<FenceRules.Placement>();
+        var spots = new List<BuildSpot>();
+        var oks = new List<bool>();
+        bool valid = false, stopHere = false;
+        string reason = "Aim at the ground nearby.";
+        if (player.AimRaycast(aimRange, out RaycastHit ray))
+        {
+            var aim = new FenceRules.Point(ray.point.x, ray.point.z);
+            List<FenceRules.Segment> standing = WoodManager.Instance.FenceSegments(true);
+            if (laid.Count == 0)
+                run.Add(FenceRules.Place(standing, aim, LineType, yaw));
+            else
+            {
+                FenceRules.Point end = laidEnds[laidEnds.Count - 1];
+                stopHere = FenceRules.Point.Distance(end, aim) <= StopMetres;
+                if (!stopHere)
+                    run = FenceRules.Run(end, aim, standing, lineStart, LineType);
+            }
+            valid = run.Count > 0;
+            reason = "";
+            for (int i = 0; i < run.Count; i++)
+            {
+                string why = "";
+                bool ok = GroundAt(new Vector3(run[i].x, ray.point.y, run[i].z), out BuildSpot ground);
+                if (!ok)
+                    why = "Aim at the ground nearby.";
+                else if (TooFar(ground.point) && TooFar(ray.point))
+                {
+                    ok = false;
+                    why = TooFarText;
+                }
+                else
+                    ok = WoodManager.Instance.CanPlanFenceAt(SiteTypeFor(i), ground, run[i].yaw, run[i].length, out why);
+                spots.Add(ground);
+                oks.Add(ok);
+                if (!ok && valid)
+                {
+                    valid = false;
+                    reason = why;
+                }
+            }
+        }
+        ShowRun(run, spots, oks);
+
+        bool closes = run.Count > 0 && run[run.Count - 1].closes;
+        string head;
+        if (stopHere)
+            head = "Click to stop the line here";
+        else if (!valid)
+            head = reason;
+        else if (laid.Count == 0)
+            head = $"Lay out {Name} here" + (run[0].closes ? $" — {FenceRules.CloseNote}" : run[0].snapped ? $" — {FenceRules.SnapNote}" : "");
+        else
+            head = closes ? $"Close the line ({run.Count} {(run.Count == 1 ? "section" : "sections")}, the last fitted)" : $"Add {run.Count} {(run.Count == 1 ? "section" : "sections")}";
+        if (nextIsGate)
+            head += "  (the next one is a gate)";
+        if (laid.Count > 0)
+            head += $"\n{laid.Count} laid out so far";
+        ToolStatus.Report(head + "\n" + LayoutKeys + (laid.Count == 0 && Rotatable ? "    Mouse wheel: turn" : ""), -1f, true, false);
+
+        if (!settled || mouse == null || !mouse.leftButton.wasPressedThisFrame)
+            return;
+        if (stopHere)
+        {
+            End(LaidMessage);
+            return;
+        }
+        if (!valid)
+        {
+            ToolStatus.Flash(reason, 2.5f);
+            return;
+        }
+        LayRun(run, spots);
+        if (laid.Count > 0 && (closes || kind == PileKind.FenceGate))
+            End(LaidMessage);
+    }
+
+    // Lays the sections of one click as Fence Sites, in order, and moves the line's end along.
+    void LayRun(List<FenceRules.Placement> run, List<BuildSpot> spots)
+    {
+        for (int i = 0; i < run.Count; i++)
+        {
+            WoodPileState site = WoodManager.Instance.PlanFenceSite(SiteTypeFor(i), LineType, spots[i], run[i].yaw, run[i].length);
+            if (site == null)
+                break; // the ground changed under it a moment ago: stop here, the line ends at the last one laid
+            FenceRules.Point d = FenceRules.Direction(run[i].yaw);
+            float h = run[i].length / 2f;
+            if (!lineStart.HasValue)
+                lineStart = new FenceRules.Point(run[i].x - d.x * h, run[i].z - d.z * h);
+            laid.Add(site);
+            laidEnds.Add(new FenceRules.Point(run[i].x + d.x * h, run[i].z + d.z * h));
+        }
+        nextIsGate = false;
+    }
+
+    // Right click: the last section laid comes up again (it cost nothing).
+    void UndoLast()
+    {
+        int last = laid.Count - 1;
+        WoodManager.Instance.RemovePile(laid[last]);
+        laid.RemoveAt(last);
+        laidEnds.RemoveAt(last);
+        if (laid.Count == 0)
+            lineStart = null;
+    }
+
+    // One ghost per section the next click would add, each the panel it becomes, drawn as long as it is and red where it can't go.
+    void ShowRun(List<FenceRules.Placement> run, List<BuildSpot> spots, List<bool> oks)
+    {
+        for (int i = 0; i < run.Count; i++)
+        {
+            FenceRules.Type type = SiteTypeFor(i);
+            PileKind panel = WoodManager.PanelKindFor(type);
+            if (i >= runGhosts.Count)
+            {
+                runGhosts.Add(PlacementGhost.ForPile(panel));
+                runKinds.Add(panel);
+            }
+            else if (runKinds[i] != panel)
+            {
+                runGhosts[i].Destroy();
+                runGhosts[i] = PlacementGhost.ForPile(panel);
+                runKinds[i] = panel;
+            }
+            PlacementGhost g = runGhosts[i];
+            g.SetPose(spots[i].point, run[i].yaw);
+            if (g.Root != null)
+                g.Root.transform.localScale = new Vector3(run[i].length / FenceRules.FullLength(type), 1f, 1f);
+            g.SetValid(oks[i], false);
+            g.SetVisible(true);
+        }
+        for (int i = run.Count; i < runGhosts.Count; i++)
+            runGhosts[i].SetVisible(false);
     }
 
     // The Tripod's ghost sits on the nearest fire within TripodRules.SnapMetres of where the player aims, facing the way the fire does; it is

@@ -42,7 +42,7 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
                                 state.IsWaterBarrel || state.kind == PileKind.FoodCache ||
                                 state.kind == PileKind.StorageBin || state.kind == PileKind.SaltBarrel || state.kind == PileKind.CompostBin || state.kind == PileKind.DryingRack || state.kind == PileKind.ToolRack ||
                                 state.kind == PileKind.WoodShed || state.kind == PileKind.Shelving || state.kind == PileKind.HandCart || state.kind == PileKind.RootCellar ||
-                                state.kind == PileKind.DeliveryPad || WoodManager.IsBarn(state.kind);
+                                state.kind == PileKind.DeliveryPad || WoodManager.IsBarn(state.kind) || state.kind == PileKind.FenceSupply;
 
     // A felled tree's pile (and anything dropped as one) opens the take-only screen on E: the player picks what to take and the rest stays
     // (Mike, 2026-10-24). A Small Cabin's CabinSite keeps its instant E.
@@ -868,6 +868,7 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
             case PileKind.RainBarrel: return 2;                     // the barrel and its rim
             case PileKind.FoodCache: return 2;                      // the box and its lid
             case PileKind.StorageBin: return 2;                     // the bin and its dark inside
+            case PileKind.FenceSupply: return 2;                    // the two bearer logs (Fence_Layout_and_Supply.md)
             case PileKind.SaltBarrel: return 4;                     // the barrel, two hoops and the lid
             case PileKind.CompostBin: return 2;                     // the slatted bin and the heap inside
             case PileKind.DryingRack: return 5;                     // two posts and three rails (the hanging food stays drawn)
@@ -925,6 +926,7 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
             case PileKind.RainBarrel: BuildBarrel(); return;
             case PileKind.FoodCache: BuildBox(new Vector3(1f, 0.6f, 0.7f), 0.8f, true); return;
             case PileKind.StorageBin: BuildBox(new Vector3(1.1f, 0.55f, 0.75f), 1.15f, false); return;
+            case PileKind.FenceSupply: BuildBox(new Vector3(1.6f, 0.5f, 0.9f), 0.9f, false); return; // its art (structure_fencesupply) replaces the box
             case PileKind.SaltBarrel: BuildSaltBarrel(); return;
             case PileKind.CompostBin: BuildBox(new Vector3(0.9f, 0.7f, 0.9f), 0.9f, false); return;
             case PileKind.DryingRack: BuildDryingRack(); return;

@@ -499,6 +499,8 @@ A Wood Stove replaces the cabin's open hearth. It burns half the wood for the sa
 
 For warmth with no fire to tend, build a Cabin Propane Heater or a Cabin Electric Heater in the cabin's heater spot on the left wall. E switches it on and R sets the warmth (16, 19 or 22 C). It holds the cabin there, awake or asleep, as far as it can lift it above the weather. The propane one burns 20 lb tanks (R loads them); the electric one needs the cabin wired to the Power Shed.
 
+The Small Cabin you build piece by piece (footing, floor, walls, gables, roof, front steps and door, each brought its own materials with R and hammered in) has no hearth of its own. A cabin heater in its spot on the left wall is what warms it.
+
 ## 43. Keeping Chickens
 
 Trigger: a Chicken Coop Site marked out, the coop opened, birds ordered, or Chicken Feed, a Coop Kit box or eggs first held.

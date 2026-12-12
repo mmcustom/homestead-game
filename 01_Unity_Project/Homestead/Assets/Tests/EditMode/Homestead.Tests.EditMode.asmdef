@@ -8,7 +8,8 @@
         "Homestead.CreekCrossing",
         "Homestead.Setbacks",
         "Homestead.Economy",
-        "UnityEngine.UI"
+        "UnityEngine.UI",
+        "Homestead.Blueprints"
     ],
     "includePlatforms": [
         "Editor"

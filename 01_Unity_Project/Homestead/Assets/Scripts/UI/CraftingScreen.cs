@@ -755,6 +755,7 @@ public class CraftingScreen : GameScreen
             case PileKind.Tent:
             case PileKind.LeanTo:
             case PileKind.CabinSite:
+            case PileKind.CabinBlueprintSite:
             case PileKind.Cabin:
             case PileKind.CabinPropaneHeater:
             case PileKind.CabinElectricHeater: return BuildCategories[0];
@@ -795,6 +796,8 @@ public class CraftingScreen : GameScreen
             case PileKind.WattleFence:
             case PileKind.DeerFence:
             case PileKind.FenceGate:
+            case PileKind.SplitRailFence:
+            case PileKind.FenceSupply:
             case PileKind.ColdFrameSmall:
             case PileKind.ColdFrameMedium:
             case PileKind.ColdFrameLarge:
@@ -905,7 +908,18 @@ public class CraftingScreen : GameScreen
         };
 
         e.can = wood.CanStartBuild(kind, player, out e.reason);
-        if (kind == PileKind.CabinSite)
+        if (kind == PileKind.CabinBlueprintSite)
+        {
+            // The modular Small Cabin: free to lay out, then each piece is brought its own materials and hammered in. What the whole
+            // cabin takes, against the pack; nothing is spent now.
+            e.actionLabel = "Place Site";
+            e.info = "Free to place. Then bring each piece its materials (R) and hammer it in.";
+            var required = new List<MaterialLine>();
+            foreach (BlueprintCost c in BlueprintRules.TotalCost(SmallCabinBlueprint.Load(), false))
+                required.Add(new MaterialLine(ItemName(c.itemId), Pack(inventory, c.itemId), c.count));
+            e.sets.Add(required);
+        }
+        else if (kind == PileKind.CabinSite)
         {
             e.actionLabel = "Place Site";
             e.info = "Free to place. Then deposit the materials at the site (R).";
@@ -966,6 +980,12 @@ public class CraftingScreen : GameScreen
                 if (kind == PileKind.LeachHopperSite)
                     e.notes.Add(("Once built, loading it takes 1 Ash and 1 L of water each; the worst water goes in first.", 0));
             }
+        }
+        else if (WoodManager.IsFenceKind(kind))
+        {
+            // Laying out is free; each section is built later from a Fence Supply, a Pole Barn or the pack within 50 m (Fence_Layout_and_Supply.md).
+            e.notes.Add(("Free to lay out. Each " + (kind == PileKind.FenceGate ? "gate" : "section") + " is built with the Hammer from " + wood.CostText(kind).Substring(wood.CostText(kind).IndexOf("takes ") + 6) +
+                         ", taken from your pack, a Fence Supply or a Pole Barn within 50 m.", 0));
         }
         else
         {
@@ -1080,6 +1100,8 @@ public class CraftingScreen : GameScreen
             case PileKind.WattleFence: return FenceRules.WattleHelp;
             case PileKind.DeerFence: return FenceRules.DeerHelp;
             case PileKind.FenceGate: return FenceRules.GateHelp;
+            case PileKind.SplitRailFence: return FenceRules.SplitRailHelp;
+            case PileKind.FenceSupply: return FenceRules.SupplyHelp;
             case PileKind.ColdFrameSmall: return ColdFrameRules.Help(ColdFrameRules.Size.Small);
             case PileKind.ColdFrameMedium: return ColdFrameRules.Help(ColdFrameRules.Size.Medium);
             case PileKind.ColdFrameLarge: return ColdFrameRules.Help(ColdFrameRules.Size.Large);
@@ -1181,6 +1203,7 @@ public class CraftingScreen : GameScreen
             case PileKind.Grill: return "a stone-and-clay firebox with a flat stone top and a rack of green sticks, in a slot of a finished Covered Outdoor Kitchen. It comes with its own fire, a second campfire: light it with Flint and Steel or the Bow Drill, feed it Firewood, and cook meat and fish at it from the Inventory. Under the roof the Bow Drill catches as well as in calm weather. Equip the Hammer to build it; R with the Hammer takes it down when its fire is out.";
             case PileKind.SlopSink: return "a clay basin on a table that holds up to 20 L of water of any quality, in a slot of a finished Covered Outdoor Kitchen. R pours carried water in, E fills your Bucket or Canteen from it, and R with nothing to pour drains it onto the ground. Washing has no effect yet. Equip the Hammer to build it; R with the Hammer takes it down when it is empty.";
             case PileKind.OuthouseSite: return "a pit privy, built in stages because its Logs are heavy. Mark the site out (free, no Hammer; turn it with the wheel so the door faces where you want), deliver 2 Logs, 6 Branches and 3 Tall Grass with R over as many trips as it takes (no Hammer), then equip the Hammer and hold click on the site until the shack is built (once you start, the wood is built in). A working outhouse within 60 m of where you sleep makes the homestead sanitary: a little less illness and a little better rest. The pit fills over about a season; then dig a new one with the Shovel (E). Must stand 30 m from water and any well, 7.5 m from buildings, below any well.";
+            case PileKind.CabinBlueprintSite: return "Lay out the cabin, then build it piece by piece: bring each piece its materials (R) and hammer it in. Whole cabin: 36 Logs, 22 Branches, 18 Stone, 6 Clay.";
             case PileKind.CabinSite: return "an empty building site — deposit Logs, Branches, Tall Grass, Stone and Clay into it (R) over however many trips it takes, take any of it back any time (E). Fully stocked, equip the Hammer and hold click on the site until the cabin is built (once you start, the materials are built in). Placed one by mistake? With the Hammer equipped, E on it when it's empty, or R with nothing to store, takes it down.";
             default: return "store wood (R), take it back (E).";
         }

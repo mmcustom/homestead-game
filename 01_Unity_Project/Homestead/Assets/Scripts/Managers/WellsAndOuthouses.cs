@@ -1053,7 +1053,8 @@ public class WellsAndOuthouses : MonoBehaviour
                 continue;
             switch (pile.kind)
             {
-                case PileKind.Cabin: sites.Add(new SiteInfo { kind = SiteKind.Building, position = pile.position, name = "Small Cabin" }); break;
+                case PileKind.Cabin:
+                case PileKind.ModularCabin: sites.Add(new SiteInfo { kind = SiteKind.Building, position = pile.position, name = "Small Cabin" }); break;
                 case PileKind.CabinSite: sites.Add(new SiteInfo { kind = SiteKind.Building, position = pile.position, name = "Small Cabin site" }); break;
                 case PileKind.Well:
                 case PileKind.DrilledWell:
@@ -1093,6 +1094,8 @@ public class WellsAndOuthouses : MonoBehaviour
         {
             case PileKind.Cabin:
             case PileKind.CabinSite: return 2.5f;      // half the cabin's depth
+            case PileKind.ModularCabin:
+            case PileKind.CabinBlueprintSite: return 3.0f;  // the modular cabin: about half its depth under the roof (CabinLayout.Modular)
             case PileKind.PoleBarnSiteSmall:
             case PileKind.PoleBarnSiteMedium:
             case PileKind.PoleBarnSiteLarge:
@@ -2050,7 +2053,7 @@ public class WellsAndOuthouses : MonoBehaviour
         bool found = false;
         foreach (WoodPileState pile in wood.Piles)
         {
-            if (pile.kind != PileKind.Cabin && pile.kind != PileKind.Tent && pile.kind != PileKind.LeanTo && pile.kind != PileKind.TarpShelter)
+            if (!WoodManager.IsFinishedCabin(pile.kind) && pile.kind != PileKind.Tent && pile.kind != PileKind.LeanTo && pile.kind != PileKind.TarpShelter)
                 continue;
             float d = Setbacks.Flat(pile.position, player.transform.position);
             if (d < best)

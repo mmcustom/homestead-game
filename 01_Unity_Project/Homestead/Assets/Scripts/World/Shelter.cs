@@ -40,6 +40,8 @@ public class Shelter : MonoBehaviour, IInteractable, ISecondaryInteractable
     public WoodPileState State => state;
     bool IsTent => state.kind == PileKind.Tent;
     bool IsCabin => state.kind == PileKind.Cabin;
+    bool IsModularCabin => state.kind == PileKind.ModularCabin;
+    bool IsAnyCabin => IsCabin || IsModularCabin;
     bool IsTarp => state.kind == PileKind.TarpShelter;
     string Name => WoodManager.PileName(state.kind);
 
@@ -47,6 +49,19 @@ public class Shelter : MonoBehaviour, IInteractable, ISecondaryInteractable
     {
         state = shelterState;
         bark = barkMaterial;
+        if (IsModularCabin)
+        {
+            // The finished modular cabin is its blueprint's pieces, all built (BlueprintSiteView draws them with their colliders), and the door
+            // piece swings open as the player walks into it. No old geometry, no art swap and no hearth.
+            BlueprintSiteView pieces = GetComponent<BlueprintSiteView>();
+            if (pieces == null)
+                pieces = gameObject.AddComponent<BlueprintSiteView>();
+            pieces.Bind(state);
+            Transform door = pieces.PieceTransform("door");
+            if (door != null && door.GetComponentInParent<SwingDoor>() == null)
+                SwingDoor.Wrap(door, 1.0f, 1.94f);
+            return;
+        }
         if (IsTent)
             BuildTent();
         else if (IsCabin)
@@ -106,7 +121,7 @@ public class Shelter : MonoBehaviour, IInteractable, ISecondaryInteractable
         {
             if (state == null)
                 return "";
-            if (IsCabin)
+            if (IsAnyCabin)
             {
                 // Shown only with the Hammer in hand, so a cabin you're just walking past stays uncluttered.
                 WoodManager wood = WoodManager.Instance;
@@ -129,7 +144,7 @@ public class Shelter : MonoBehaviour, IInteractable, ISecondaryInteractable
         if (state == null || inventory == null || wood == null)
             return;
 
-        if (IsCabin)
+        if (IsAnyCabin)
         {
             DismantleCabin(wood);
             return;

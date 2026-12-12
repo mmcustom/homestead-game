@@ -44,7 +44,7 @@ public class FelledTree
 // Kitchen add-ons, batch 1: Countertop, Shelving, Grill (a Wood-Fired Grill: a second furnished fire) and SlopSink stand in the four fixed slots of a finished Kitchen
 // (Setbacks.KitchenLayout; WoodManager.AddonSlots). Single-step builds with the Hammer; the slot is just their position, so there is no parent link saved.
 // (Saved as numbers, so new kinds go on the end.)
-public enum PileKind { Felled, WoodStorage, RockStorage, WaterBarrel, FoodCache, StorageBin, Tent, LeanTo, Cabin, CabinSite, ToolRack, TarpShelter, RainBarrel, WellSite, Well, Outhouse, OuthouseSite, WaterBarrelSite, RainBarrelSite, FoodCacheSite, WoodShedSite, WoodShed, KitchenSite, KitchenRoofSite, Kitchen, Countertop, Shelving, Grill, SlopSink, LeachHopperSite, LeachHopper, HandCartSite, HandCart, WorkshopSite, Workshop, PotterSite, PotterShed, KilnSite, Kiln, CharcoalPitSite, CharcoalPit, BloomerySite, Bloomery, SmithySite, Smithy, CompostBin, DryingRack, SmokehouseSite, Smokehouse, RootCellarSite, RootCellar, SawPitSite, SawPit, SaltBarrel, HideFrame, TanningVat, SawmillSite, Sawmill, GardenBed, TanningVatSite, RaisedBedSite, WattleFence, DeerFence, FenceGate, ColdFrameSmall, ColdFrameMedium, ColdFrameLarge, HoopHouseSiteSmall, HoopHouseSiteMedium, HoopHouseSiteLarge, HoopHouseSmall, HoopHouseMedium, HoopHouseLarge, GlassHouseSiteSmall, GlassHouseSiteMedium, GlassHouseSiteLarge, GlassHouseSmall, GlassHouseMedium, GlassHouseLarge, SeedlingBench, GreenhouseStove, PropaneHeater, WaterBarrels, HoseBib, HoseReel, HandPump, FuelPump, VentOpener, DeliveryPad, PoleBarnSiteSmall, PoleBarnSiteMedium, PoleBarnSiteLarge, PoleBarnSmall, PoleBarnMedium, PoleBarnLarge, DrilledWellSite, DrilledWell, PowerShed, SolarRack, Generator, ThermostatController, ElectricHeater, SinkFaucet, BatteryCharger, PowerShedSite, CabinPropaneHeater, CabinElectricHeater, ChickenCoopSite, ChickenCoopKitSite, ChickenCoop, ProcessingStation, GoatShedSite, GoatShed, MilkStand, RabbitrySite, Rabbitry }
+public enum PileKind { Felled, WoodStorage, RockStorage, WaterBarrel, FoodCache, StorageBin, Tent, LeanTo, Cabin, CabinSite, ToolRack, TarpShelter, RainBarrel, WellSite, Well, Outhouse, OuthouseSite, WaterBarrelSite, RainBarrelSite, FoodCacheSite, WoodShedSite, WoodShed, KitchenSite, KitchenRoofSite, Kitchen, Countertop, Shelving, Grill, SlopSink, LeachHopperSite, LeachHopper, HandCartSite, HandCart, WorkshopSite, Workshop, PotterSite, PotterShed, KilnSite, Kiln, CharcoalPitSite, CharcoalPit, BloomerySite, Bloomery, SmithySite, Smithy, CompostBin, DryingRack, SmokehouseSite, Smokehouse, RootCellarSite, RootCellar, SawPitSite, SawPit, SaltBarrel, HideFrame, TanningVat, SawmillSite, Sawmill, GardenBed, TanningVatSite, RaisedBedSite, WattleFence, DeerFence, FenceGate, ColdFrameSmall, ColdFrameMedium, ColdFrameLarge, HoopHouseSiteSmall, HoopHouseSiteMedium, HoopHouseSiteLarge, HoopHouseSmall, HoopHouseMedium, HoopHouseLarge, GlassHouseSiteSmall, GlassHouseSiteMedium, GlassHouseSiteLarge, GlassHouseSmall, GlassHouseMedium, GlassHouseLarge, SeedlingBench, GreenhouseStove, PropaneHeater, WaterBarrels, HoseBib, HoseReel, HandPump, FuelPump, VentOpener, DeliveryPad, PoleBarnSiteSmall, PoleBarnSiteMedium, PoleBarnSiteLarge, PoleBarnSmall, PoleBarnMedium, PoleBarnLarge, DrilledWellSite, DrilledWell, PowerShed, SolarRack, Generator, ThermostatController, ElectricHeater, SinkFaucet, BatteryCharger, PowerShedSite, CabinPropaneHeater, CabinElectricHeater, ChickenCoopSite, ChickenCoopKitSite, ChickenCoop, ProcessingStation, GoatShedSite, GoatShed, MilkStand, RabbitrySite, Rabbitry, SplitRailFence, FenceSite, FenceSupply, CabinBlueprintSite, ModularCabin }
 
 [Serializable]
 public class WoodPileState
@@ -86,6 +86,13 @@ public class WoodPileState
     public int picksTaken;
     public float soilSpent;   // Gardening GB2: how worn a Garden Bed's soil is, 0 rich (a bed from before GB2) to 1 spent (GardenRules)
     public float chillDays;   // Gardening GB3b: the cold days a carrot or kale square saved for seed has had over winter (GardenRules.ChillDaysNeeded)
+    // Fence Layout (Fence_Layout_and_Supply.md, appended so older saves load 0): a Fence Site's FenceRules.Type once built, and the type of the line it was laid in
+    // (a Gate in a split rail line is made of Logs). Its length is in jobHours, as a panel's is.
+    public int fenceSiteType;
+    public int fenceLineType;
+    // A modular building site's pieces: built or not, Hammer progress, what is stocked in each (docs/superpowers/specs/2026-12-11-modular-buildings-design.md).
+    // Empty for every other pile, and for piles saved before modular buildings.
+    public List<BlueprintPieceState> blueprintPieces = new List<BlueprintPieceState>();
 
     public int Count(string itemId)
     {
@@ -287,13 +294,13 @@ public class WoodPileState
 
     public bool IsEmpty => contents.Count == 0;
     public bool IsRock => kind == PileKind.RockStorage;
-    public bool IsShelter => kind == PileKind.Tent || kind == PileKind.LeanTo || kind == PileKind.Cabin || kind == PileKind.TarpShelter;
+    public bool IsShelter => kind == PileKind.Tent || kind == PileKind.LeanTo || kind == PileKind.Cabin || kind == PileKind.TarpShelter || kind == PileKind.ModularCabin;
     public bool IsWoodPile => kind == PileKind.Felled || kind == PileKind.WoodStorage;
     // A pile of wood with no roof, which rain wets (WoodManager.RainOnOpenPiles); the Wood Shed keeps its wood dry.
     public bool IsOpenWoodPile => IsWoodPile;
     public bool IsWoodShed => kind == PileKind.WoodShed;
     // Drawn and handled by PlacedStructure, not WoodPile or Shelter.
-    public bool IsPlacedStructure => kind == PileKind.WellSite || kind == PileKind.Well || kind == PileKind.DrilledWellSite || kind == PileKind.DrilledWell || PowerStructures.IsPowerKind(kind) || PoweredUpgrades.IsKind(kind) || kind == PileKind.BatteryCharger || kind == PileKind.PowerShedSite || CabinHeat.IsKind(kind) || kind == PileKind.Outhouse || kind == PileKind.Kitchen || kind == PileKind.Countertop || kind == PileKind.Grill || kind == PileKind.SlopSink || kind == PileKind.LeachHopper || kind == PileKind.Workshop || kind == PileKind.PotterShed || kind == PileKind.Kiln || kind == PileKind.CharcoalPit || kind == PileKind.Bloomery || kind == PileKind.Smithy || kind == PileKind.Smokehouse || kind == PileKind.SawPit || kind == PileKind.HideFrame || kind == PileKind.TanningVat || kind == PileKind.Sawmill || kind == PileKind.GardenBed || WoodManager.IsFenceKind(kind) || WoodManager.IsColdFrame(kind) || WoodManager.IsWalkIn(kind) || kind == PileKind.SeedlingBench || WoodManager.IsHeatKind(kind) || WateringFittings.IsWaterKind(kind) || kind == PileKind.VentOpener || WellsAndOuthouses.IsStagedSite(kind) || kind == PileKind.ChickenCoop || kind == PileKind.ProcessingStation || kind == PileKind.GoatShed || kind == PileKind.MilkStand || kind == PileKind.Rabbitry;
+    public bool IsPlacedStructure => kind == PileKind.WellSite || kind == PileKind.Well || kind == PileKind.DrilledWellSite || kind == PileKind.DrilledWell || PowerStructures.IsPowerKind(kind) || PoweredUpgrades.IsKind(kind) || kind == PileKind.BatteryCharger || kind == PileKind.PowerShedSite || CabinHeat.IsKind(kind) || kind == PileKind.Outhouse || kind == PileKind.Kitchen || kind == PileKind.Countertop || kind == PileKind.Grill || kind == PileKind.SlopSink || kind == PileKind.LeachHopper || kind == PileKind.Workshop || kind == PileKind.PotterShed || kind == PileKind.Kiln || kind == PileKind.CharcoalPit || kind == PileKind.Bloomery || kind == PileKind.Smithy || kind == PileKind.Smokehouse || kind == PileKind.SawPit || kind == PileKind.HideFrame || kind == PileKind.TanningVat || kind == PileKind.Sawmill || kind == PileKind.GardenBed || WoodManager.IsFenceLike(kind) || WoodManager.IsColdFrame(kind) || WoodManager.IsWalkIn(kind) || kind == PileKind.SeedlingBench || WoodManager.IsHeatKind(kind) || WateringFittings.IsWaterKind(kind) || kind == PileKind.VentOpener || WellsAndOuthouses.IsStagedSite(kind) || kind == PileKind.ChickenCoop || kind == PileKind.ProcessingStation || kind == PileKind.GoatShed || kind == PileKind.MilkStand || kind == PileKind.Rabbitry;
     public bool IsKitchen => kind == PileKind.KitchenSite || kind == PileKind.KitchenRoofSite || kind == PileKind.Kitchen;
     // A Countertop, Shelving, Grill or Slop Sink: stands in one of a finished Kitchen's four fixed slots (Setbacks.KitchenLayout).
     public bool IsKitchenAddon => WoodManager.IsKitchenAddon(kind);
@@ -315,6 +322,8 @@ public class WoodPileState
             case PileKind.RainBarrel: return WoodManager.IsWater(itemId);
             case PileKind.FoodCache: return WoodManager.IsStorableFood(itemId);
             case PileKind.StorageBin: return WoodManager.IsDryGoods(itemId);
+            // The Fence Supply (Fence_Layout_and_Supply.md) holds what fences are made of; fence sites within 50 m build from it.
+            case PileKind.FenceSupply: return System.Array.IndexOf(FenceRules.SupplyItems, itemId) >= 0;
             case PileKind.SaltBarrel: return WoodManager.IsDryGoods(itemId); // Salt and the same dry goods, up to SaltBarrelRules.CapacityKg (WoodPile.RoomFor)
             case PileKind.CompostBin: return CompostRules.Accepts(itemId); // Rot and Tall Grass (Food_Spoilage_and_Preservation.md 2)
             case PileKind.DryingRack: return DryingRules.Accepts(itemId);  // fresh fruit, mushrooms, meat and fish, and dried food (section 3)
@@ -410,7 +419,9 @@ public class WoodPileState
             // Garden fences (GB4a) hold nothing.
             case PileKind.WattleFence:
             case PileKind.DeerFence:
-            case PileKind.FenceGate: return false;
+            case PileKind.FenceGate:
+            case PileKind.SplitRailFence:
+            case PileKind.FenceSite: return false;
             // Cold Frames (Greenhouses G1): their soil is their own Garden Beds; the frame holds nothing.
             case PileKind.ColdFrameSmall:
             case PileKind.ColdFrameMedium:
@@ -448,7 +459,9 @@ public class WoodPileState
             case PileKind.Tent:
             case PileKind.LeanTo:
             case PileKind.TarpShelter:
-            case PileKind.Cabin: return false;
+            case PileKind.Cabin:
+            case PileKind.ModularCabin:
+            case PileKind.CabinBlueprintSite: return false;
             default: return WoodManager.IsWood(itemId);
         }
     }
@@ -835,11 +848,19 @@ public class WoodManager : MonoBehaviour, ISaveable
         WorldLoaded && index >= 0 && index < originalTrees.Length && BeechRules.IsBeech(index, Prototype(index), originalTrees[index].heightScale);
 
     public int DrawnPrototype(int index) =>
-        BeechRules.DrawnPrototype(index, Prototype(index), originalTrees[index].heightScale, HeightScale(index), data.treePrototypes.Length);
+        TreeSpeciesRules.DrawnPrototype(index, Prototype(index), originalTrees[index].heightScale, HeightScale(index), data.treePrototypes.Length);
 
-    // What the player sees a tree called: Beech or Young Beech, else its kind (TreeName).
+    // Mike's tree species (TreeSpeciesRules): what a tree is drawn as, which also picks its stump.
+    public TreeSpecies SpeciesOf(int index) =>
+        index >= 0 && index < originalTrees.Length ? TreeSpeciesRules.SpeciesOf(index, Prototype(index), originalTrees[index].heightScale) : TreeSpecies.Hardwood;
+
+    // Whether the tree is drawn with its species' own art (a species tree whose art is there).
+    bool DrawnAsSpecies(int index) => DrawnPrototype(index) >= TreeSpeciesRules.MaplePrototype;
+
+    // What the player sees a tree called: Beech or Young Beech, its species when it is drawn as one (TreeSpeciesRules), else its kind.
     public string NameOf(int index) =>
-        IsBeech(index) ? BeechRules.Name(BeechRules.IsYoung(HeightScale(index))) : TreeName(Prototype(index));
+        IsBeech(index) ? BeechRules.Name(BeechRules.IsYoung(HeightScale(index)))
+        : DrawnAsSpecies(index) ? TreeSpeciesRules.Name(SpeciesOf(index)) : TreeName(Prototype(index));
     // A tree's scales as it stands now: the original's, times the growth scale while it regrows (so blows, Logs, trunk, height and whether it is a Maple all
     // follow how grown it is). Full-grown trees and every tree of an old save are exactly the original's.
     public float HeightScale(int index) => originalTrees[index].heightScale * GrowthScale(index);
@@ -1132,7 +1153,7 @@ public class WoodManager : MonoBehaviour, ISaveable
         {
             if (!pile.IsBuilt)
                 continue; // a felled tree's own heap lies clear of the trunk
-            RegrowRules.Blocker kind = pile.kind == PileKind.Cabin || pile.kind == PileKind.CabinSite ? RegrowRules.Blocker.Cabin
+            RegrowRules.Blocker kind = IsFinishedCabin(pile.kind) || pile.kind == PileKind.CabinSite || pile.kind == PileKind.CabinBlueprintSite ? RegrowRules.Blocker.Cabin
                                      : pile.IsKitchen ? RegrowRules.Blocker.Kitchen
                                      : IsWorkshop(pile.kind) ? RegrowRules.Blocker.Workshop
                                      : IsPotter(pile.kind) ? RegrowRules.Blocker.Pottery
@@ -1273,6 +1294,8 @@ public class WoodManager : MonoBehaviour, ISaveable
         }
         if (pileViews.TryGetValue(pile.id, out GameObject view) && view != null && view.TryGetComponent(out WoodPile woodPile))
             woodPile.Rebuild();
+        else if (view != null && view.TryGetComponent(out BlueprintSiteView blueprintSite))
+            blueprintSite.Refresh();
         else if (view != null && view.TryGetComponent(out PlacedStructure structure))
             structure.Rebuild();
         PileChanged?.Invoke(pile);
@@ -1682,7 +1705,7 @@ public class WoodManager : MonoBehaviour, ISaveable
             }
             if (other.kind == PileKind.SeedlingBench || IsHouseFitting(other.kind) || (other.kind == PileKind.GardenBed && (other.cropFlags & GardenRules.FlagInFrame) != 0 && HouseAt(other.position) != null))
                 continue; // inside another house: that house was checked above
-            if (IsFenceKind(other.kind))
+            if (IsFenceLike(other.kind))
             {
                 FenceRules.Segment seg = FenceSegmentOf(other);
                 var a = new Vector3(seg.a.x, spot.point.y, seg.a.z);
@@ -1761,7 +1784,7 @@ public class WoodManager : MonoBehaviour, ISaveable
 
     // What a fitting can go in: a walk-in greenhouse, or for the Vent Opener (G6) a Cold Frame too.
     public static bool IsFittingHost(PileKind fitting, PileKind host) =>
-        CabinHeat.IsKind(fitting) ? host == PileKind.Cabin : IsWalkIn(host) || (fitting == PileKind.VentOpener && IsColdFrame(host)); // a cabin heater goes only in a Small Cabin (H1)
+        CabinHeat.IsKind(fitting) ? IsFinishedCabin(host) : IsWalkIn(host) || (fitting == PileKind.VentOpener && IsColdFrame(host)); // a cabin heater goes only in a Small Cabin (H1)
 
     // The Cold Frame or greenhouse a Vent Opener is fitted to (G6), or null.
     public WoodPileState OpenerHost(WoodPileState opener)
@@ -1788,7 +1811,7 @@ public class WoodManager : MonoBehaviour, ISaveable
         // A cabin heater (H1): the Small Cabin's heater spot on its left wall, facing into the room.
         if (CabinHeat.IsKind(heatKind))
         {
-            if (house.kind != PileKind.Cabin)
+            if (!IsFinishedCabin(house.kind))
                 return false;
             world = CabinHeat.SpotOf(house);
             yaw = house.yaw + CabinHeat.SpotYaw;
@@ -1940,17 +1963,17 @@ public class WoodManager : MonoBehaviour, ISaveable
         }
         foreach (WoodPileState other in piles)
         {
-            float off = IsFenceKind(other.kind)
+            float off = IsFenceLike(other.kind)
                 ? Mathf.Min(FenceRules.DistanceToSegment(line.a, FenceSegmentOf(other)), FenceRules.DistanceToSegment(line.b, FenceSegmentOf(other)),
                             FenceRules.DistanceToSegment(new FenceRules.Point(spot.point.x, spot.point.z), FenceSegmentOf(other)))
                 : FenceRules.DistanceToSegment(new FenceRules.Point(other.position.x, other.position.z), line);
-            float need = IsFenceKind(other.kind) ? ColdFrameRules.Depth / 2f + 0.05f
+            float need = IsFenceLike(other.kind) ? ColdFrameRules.Depth / 2f + 0.05f
                        : IsBedKind(other.kind) ? ColdFrameRules.Depth / 2f + GardenRules.BedSize / 2f + 0.05f
                        : IsColdFrame(other.kind) ? ColdFrameRules.Depth + 0.1f
                        : ColdFrameRules.Depth / 2f + 0.9f;
             if (off < need)
             {
-                reason = IsBedKind(other.kind) ? "Overlaps a garden bed." : IsFenceKind(other.kind) ? "Runs into a fence." : $"Too close to the {PileName(other.kind)}.";
+                reason = IsBedKind(other.kind) ? "Overlaps a garden bed." : IsFenceLike(other.kind) ? "Runs into a fence." : $"Too close to the {PileName(other.kind)}.";
                 return false;
             }
         }
@@ -1969,23 +1992,355 @@ public class WoodManager : MonoBehaviour, ISaveable
     }
 
     // A garden fence panel or gate (GB4a, FenceRules): placed end to end round beds, its own spacing rules.
-    public static bool IsFenceKind(PileKind kind) => kind == PileKind.WattleFence || kind == PileKind.DeerFence || kind == PileKind.FenceGate;
+    // A Fence Site (Fence_Layout_and_Supply.md) is not one: it keeps nothing out and sets no gate's height until it is built.
+    public static bool IsFenceKind(PileKind kind) => kind == PileKind.WattleFence || kind == PileKind.DeerFence || kind == PileKind.FenceGate || kind == PileKind.SplitRailFence;
 
     public static FenceRules.Type FenceTypeOf(PileKind kind) =>
-        kind == PileKind.WattleFence ? FenceRules.Type.Wattle : kind == PileKind.DeerFence ? FenceRules.Type.Deer : FenceRules.Type.Gate;
+        kind == PileKind.WattleFence ? FenceRules.Type.Wattle : kind == PileKind.DeerFence ? FenceRules.Type.Deer
+        : kind == PileKind.SplitRailFence ? FenceRules.Type.SplitRail : FenceRules.Type.Gate;
+
+    // --- Fence Sites (Fence_Layout_and_Supply.md): a section or gate laid out, waiting for its materials and the Hammer ---
+
+    public static bool IsFenceSite(PileKind kind) => kind == PileKind.FenceSite;
+
+    // --- Modular buildings (docs/superpowers/specs/2026-12-11-modular-buildings-design.md): a blueprint site's pieces ---
+
+    static BuildingBlueprint smallCabinBlueprint;
+
+    // The blueprint a site (or a finished modular cabin) is built from: the Small Cabin's, from Resources/Blueprints/SmallCabin when it is there.
+    public BuildingBlueprint BlueprintOf(WoodPileState site) => smallCabinBlueprint != null ? smallCabinBlueprint : (smallCabinBlueprint = SmallCabinBlueprint.Load());
+
+    public BlueprintPiece BlueprintPieceOf(WoodPileState site, string pieceId) => BlueprintOf(site).pieces.Find(p => p.id == pieceId);
+
+    // Gives a site a saved state for every piece of its blueprint (a new site, or a blueprint that gained pieces since it was saved).
+    public void EnsureBlueprintStates(WoodPileState site)
+    {
+        if (site.blueprintPieces == null)
+            site.blueprintPieces = new List<BlueprintPieceState>();
+        foreach (BlueprintPiece p in BlueprintOf(site).pieces)
+            if (BlueprintRules.StateFor(site.blueprintPieces, p.id) == null)
+                site.blueprintPieces.Add(new BlueprintPieceState { id = p.id });
+    }
+
+    // R on a piece: moves what the player carries into it, only what it still needs and only once its step is open. Returns how many moved.
+    public int StockBlueprintPiece(WoodPileState site, string pieceId)
+    {
+        InventoryManager inventory = InventoryManager.Instance;
+        BuildingBlueprint bp = BlueprintOf(site);
+        BlueprintPiece piece = BlueprintPieceOf(site, pieceId);
+        BlueprintPieceState state = BlueprintRules.StateFor(site.blueprintPieces, pieceId);
+        if (inventory == null || piece == null || state == null)
+            return 0;
+        int moved = 0;
+        foreach (BlueprintCost c in piece.cost)
+        {
+            int take = BlueprintRules.Accepts(bp, site.blueprintPieces, piece, state, c.itemId, inventory.Player.Count(c.itemId));
+            int removed = take > 0 ? inventory.Player.Remove(c.itemId, take) : 0;
+            if (removed <= 0)
+                continue;
+            BlueprintCost have = state.stocked.Find(s => s.itemId == c.itemId);
+            if (have != null) have.count += removed;
+            else state.stocked.Add(new BlueprintCost { itemId = c.itemId, count = removed });
+            moved += removed;
+        }
+        if (moved > 0)
+            NotifyChanged(site);
+        return moved;
+    }
+
+    // E on a piece: gives its stocked materials back to the pack (what doesn't fit is dropped at the site), until the Hammer has started on it.
+    public int TakeBackBlueprintPiece(WoodPileState site, string pieceId)
+    {
+        BlueprintPieceState state = BlueprintRules.StateFor(site.blueprintPieces, pieceId);
+        if (!BlueprintRules.CanTakeBack(state) || state.stocked.Count == 0)
+            return 0;
+        InventoryManager inventory = InventoryManager.Instance;
+        int back = 0;
+        foreach (BlueprintCost c in state.stocked)
+        {
+            int added = inventory != null ? inventory.AddToPlayer(c.itemId, c.count) : 0;
+            if (added < c.count)
+                DropPile(site.position, c.itemId, c.count - added);
+            back += c.count;
+        }
+        state.stocked.Clear();
+        NotifyChanged(site);
+        return back;
+    }
+
+    // One Hammer blow on a piece (AxeTool.UpdateHammering). Returns true on the blow that finishes the piece; the view shows it built.
+    public bool BlueprintBlow(WoodPileState site, string pieceId, float efficiency)
+    {
+        BlueprintPiece piece = BlueprintPieceOf(site, pieceId);
+        BlueprintPieceState state = BlueprintRules.StateFor(site.blueprintPieces, pieceId);
+        if (piece == null || !BlueprintRules.TryBlow(BlueprintOf(site), site.blueprintPieces, piece, state, efficiency, out bool finished))
+            return false;
+        if (finished)
+            NotifyChanged(site);
+        return finished;
+    }
+
+    // When the last required piece is in, the site becomes a modular Small Cabin in place. It has no hearth: a fireplace (an add-on, later) or a
+    // cabin heater warms it.
+    public bool CompleteBlueprint(WoodPileState site)
+    {
+        if (site.kind != PileKind.CabinBlueprintSite || !BlueprintRules.Complete(BlueprintOf(site), site.blueprintPieces))
+            return false;
+        site.kind = PileKind.ModularCabin;
+        site.buildProgress = 0f;
+        if (pileViews.TryGetValue(site.id, out GameObject oldView) && oldView != null)
+            Destroy(oldView);
+        pileViews.Remove(site.id);
+        SpawnPile(site);
+        PileChanged?.Invoke(site);
+        return true;
+    }
+
+    // A Small Cabin you can live in: the old one, or the modular one once its last piece is in. Neither its site counts.
+    public static bool IsFinishedCabin(PileKind k) => k == PileKind.Cabin || k == PileKind.ModularCabin;
+
+    public static bool IsModularCabin(PileKind k) => k == PileKind.ModularCabin || k == PileKind.CabinBlueprintSite;
+
+    // The modular cabin's shape for placement, eaves and rain. Only the modular kinds have one; the old cabin keeps Shelter's own numbers.
+    public static CabinLayout CabinLayoutFor(PileKind kind) => CabinLayout.Modular;
+
+    // How far other things keep from a cabin's centre: the old cabin's cabinFootprint, or the modular cabin's half length plus a metre to walk round it.
+    float CabinClearance(PileKind kind) => IsModularCabin(kind) ? Mathf.Max(cabinFootprint, CabinLayoutFor(kind).FootprintHalf.x + 1f) : cabinFootprint;
+
+    // What taking a modular cabin down gives back: a finished one half of what its required pieces took (the old cabin's rule); a site still going up
+    // everything stocked into unbuilt pieces and half of what the built ones took (BlueprintRules.Refund).
+    public List<BlueprintCost> DismantleRefund(WoodPileState pile)
+    {
+        if (pile == null)
+            return new List<BlueprintCost>();
+        if (pile.kind == PileKind.ModularCabin)
+            return BlueprintRules.FinishedRefund(BlueprintOf(pile));
+        if (pile.kind == PileKind.CabinBlueprintSite)
+            return BlueprintRules.Refund(BlueprintOf(pile), pile.blueprintPieces);
+        return new List<BlueprintCost>();
+    }
+
+    // Taking a modular cabin site down (two presses of E with the Hammer, BlueprintPieceView). What the pack can't carry is left on the ground.
+    public string DismantleBlueprintSite(WoodPileState site, Transform view)
+    {
+        if (site == null || site.kind != PileKind.CabinBlueprintSite)
+            return "Not a cabin site.";
+        if (!HammerEquipped)
+            return "Equip the Hammer to take the site down.";
+        var refund = new StructureRefund(site.position, view);
+        foreach (BlueprintCost c in DismantleRefund(site))
+            refund.Return(c.itemId, c.count);
+        RemovePile(site);
+        return refund.Describe("Small Cabin site");
+    }
+
+    // A built panel or a laid-out site: what other builds keep clear of (a line on the ground either way).
+    public static bool IsFenceLike(PileKind kind) => IsFenceKind(kind) || IsFenceSite(kind);
+
+    public static FenceRules.Type SiteTypeOf(WoodPileState site) => (FenceRules.Type)site.fenceSiteType;
+
+    public static FenceRules.Type SiteLineOf(WoodPileState site) => (FenceRules.Type)site.fenceLineType;
+
+    public static PileKind PanelKindFor(FenceRules.Type type) =>
+        type == FenceRules.Type.Wattle ? PileKind.WattleFence : type == FenceRules.Type.Deer ? PileKind.DeerFence
+        : type == FenceRules.Type.SplitRail ? PileKind.SplitRailFence : PileKind.FenceGate;
+
+    // "Wattle Fence site", "Gate site".
+    public static string FenceSiteName(WoodPileState site) => $"{FenceRules.Name(SiteTypeOf(site))} site";
+
+    // A site's line when aimed at: its name and length, and what building it still needs from the pack, a Fence Supply or a Pole Barn near it.
+    public string FenceSiteHeader(WoodPileState site)
+    {
+        string head = $"{FenceSiteName(site)} ({FenceRules.LengthOf(SiteTypeOf(site), site.jobHours):0.0} m)";
+        if (site.buildProgress > 0f)
+            return head + " - being built; hold click with the Hammer";
+        string needs = FenceSiteNeeds(site);
+        return needs == null ? head + " - ready: hold click with the Hammer to build it" : head + " - " + FenceNeedText(needs);
+    }
+
+    public static string FenceNeedText(string needs) => $"Need {needs} - bring them to a Fence Supply, a Pole Barn or your pack";
+
+    // --- Fence supply (Fence_Layout_and_Supply.md): a site draws from the pack, then Fence Supply piles, then Pole Barns within BarnRules.FeedRadius of it ---
+
+    // The Fence Supply piles that feed a spot, nearest first.
+    public List<WoodPileState> SuppliesFeeding(Vector3 at)
+    {
+        var list = new List<WoodPileState>();
+        foreach (WoodPileState pile in piles)
+            if (pile.kind == PileKind.FenceSupply && BarnRules.Feeds(pile.position.x - at.x, pile.position.z - at.z))
+                list.Add(pile);
+        list.Sort((p, q) => (p.position - at).sqrMagnitude.CompareTo((q.position - at).sqrMagnitude));
+        return list;
+    }
+
+    // What a fence site at a spot can draw of an item: the pack, the supplies and the barns that feed it.
+    public int FenceHave(Vector3 at, string itemId)
+    {
+        int n = InventoryManager.Instance != null ? InventoryManager.Instance.Player.Count(itemId) : 0;
+        foreach (WoodPileState supply in SuppliesFeeding(at))
+            n += supply.Count(itemId);
+        return n + BarnStock(at, itemId);
+    }
+
+    // Spends an item for a fence site at a spot, in FenceRules.SupplyTake's order. Returns how many were spent.
+    public int SpendForFence(Vector3 at, string itemId, int count)
+    {
+        if (count <= 0)
+            return 0;
+        int pack = InventoryManager.Instance != null ? InventoryManager.Instance.Player.Count(itemId) : 0;
+        List<WoodPileState> supplies = SuppliesFeeding(at);
+        var supplyHave = new List<int>();
+        foreach (WoodPileState s in supplies)
+            supplyHave.Add(s.Count(itemId));
+        List<WoodPileState> barns = BarnsFeeding(at);
+        var barnHave = new List<int>();
+        foreach (WoodPileState b in barns)
+            barnHave.Add(b.Count(itemId));
+        int[] take = FenceRules.SupplyTake(count, pack, supplyHave, barnHave);
+        int spent = take[0] > 0 && InventoryManager.Instance != null ? InventoryManager.Instance.RemoveFromPlayer(itemId, take[0]) : 0;
+        for (int i = 0; i < supplies.Count; i++)
+            if (take[1 + i] > 0)
+            {
+                foreach (WoodStack batch in supplies[i].Take(itemId, take[1 + i]))
+                    spent += batch.count;
+                NotifyChanged(supplies[i]);
+            }
+        for (int i = 0; i < barns.Count; i++)
+            if (take[1 + supplies.Count + i] > 0)
+            {
+                foreach (WoodStack batch in barns[i].Take(itemId, take[1 + supplies.Count + i]))
+                    spent += batch.count;
+                NotifyChanged(barns[i]);
+            }
+        return spent;
+    }
+
+    // What a site still lacks to be built ("2 Logs, 1 Cordage"), or null when the pack, supplies and barns near it have it all.
+    public string FenceSiteNeeds(WoodPileState site)
+    {
+        var missing = new List<string>();
+        foreach (WoodStack cost in FenceSiteCost(site))
+        {
+            int lack = cost.count - FenceHave(site.position, cost.itemId);
+            if (lack > 0)
+                missing.Add($"{lack} more {ItemDatabase.Get(cost.itemId)?.DisplayName ?? cost.itemId}");
+        }
+        return missing.Count == 0 ? null : string.Join(", ", missing);
+    }
+
+    // Lays out one section or gate of a fence line (Fence_Layout_and_Supply.md): free, no Hammer, the same ground rules as the panel itself. The site
+    // remembers what it becomes and the line it is in. Returns null where it can't go (CanPlanFenceAt says why).
+    public WoodPileState PlanFenceSite(FenceRules.Type siteType, FenceRules.Type lineType, BuildSpot spot, float yaw, float length)
+    {
+        if (!CanPlanFenceAt(siteType, spot, yaw, length, out _))
+            return null;
+        var site = new WoodPileState
+        {
+            id = nextPileId++,
+            kind = PileKind.FenceSite,
+            position = spot.point,
+            yaw = yaw,
+            jobHours = length,
+            fenceSiteType = (int)siteType,
+            fenceLineType = (int)lineType,
+        };
+        piles.Add(site);
+        SpawnPile(site);
+        PileChanged?.Invoke(site);
+        return site;
+    }
+
+    public bool CanPlanFenceAt(FenceRules.Type siteType, BuildSpot spot, float yaw, float length, out string reason) =>
+        CanBuildFenceAt(PanelKindFor(siteType), spot, yaw, length, true, out reason, false);
+
+    // One Hammer blow on a Fence Site. The first takes its whole cost (pack, then supplies, then barns near it) and locks it in; with anything missing
+    // it does nothing. Returns true on the blow that finishes it (the caller then completes it).
+    public bool FenceBlow(WoodPileState site, float efficiency)
+    {
+        if (site == null || !IsFenceSite(site.kind))
+            return false;
+        if (site.buildProgress <= 0f)
+        {
+            if (FenceSiteNeeds(site) != null)
+                return false;
+            foreach (WoodStack cost in FenceSiteCost(site))
+                SpendForFence(site.position, cost.itemId, cost.count);
+        }
+        int blows = SiteTypeOf(site) == FenceRules.Type.Gate ? FenceRules.GateBlows : FenceRules.SectionBlows;
+        site.buildProgress = WellsAndOuthouses.AdvanceBuild(Mathf.Max(site.buildProgress, 0.0001f), efficiency, blows);
+        return site.buildProgress >= 1f;
+    }
+
+    // Turns a finished Fence Site into the panel or gate it was laid out as, in place: the same kind, length and saves as a panel built before layouts.
+    public bool CompleteFenceSite(WoodPileState site)
+    {
+        if (site == null || !IsFenceSite(site.kind))
+            return false;
+        FenceRules.Type type = SiteTypeOf(site);
+        site.kind = PanelKindFor(SiteTypeOf(site));
+        site.buildProgress = 0f;
+        site.fenceSiteType = 0;
+        site.fenceLineType = 0;
+        if (Mathf.Abs(site.jobHours - FenceRules.FullLength(type)) <= 0.01f)
+            site.jobHours = 0f; // a full-length panel saves 0, as BuildPile does
+        Respawn(site);
+        RefreshGatesBeside(site); // a gate beside the new section takes its height
+        if (JournalManager.Instance != null)
+            JournalManager.Instance.NoteHappening(KnowHowRules.Happening.FencePlaced);
+        return true;
+    }
+
+    // E on a laid-out site that has not been started: a section becomes a gate and a gate a section (of the line it was laid in). Built panels never swap.
+    public bool ToggleSiteGate(WoodPileState site)
+    {
+        if (site == null || !IsFenceSite(site.kind) || site.buildProgress > 0f)
+            return false;
+        FenceRules.Type now = SiteTypeOf(site);
+        site.fenceSiteType = (int)(now == FenceRules.Type.Gate ? SiteLineOf(site) : FenceRules.Type.Gate);
+        Respawn(site);
+        return true;
+    }
+
+    // Clearing a laid-out site: nothing was spent on it, so nothing comes back; a started one gives back what its first blow took.
+    public void ClearFenceSite(WoodPileState site)
+    {
+        if (site == null || !IsFenceSite(site.kind))
+            return;
+        if (site.buildProgress > 0f && InventoryManager.Instance != null)
+            foreach (WoodStack cost in FenceSiteCost(site))
+                InventoryManager.Instance.AddToPlayer(cost.itemId, cost.count);
+        RemovePile(site);
+    }
+
+    // What a site will cost to build: a Gate is made of what its line is.
+    public static WoodStack[] FenceSiteCost(WoodPileState site) => Stacks(FenceRules.CostOf(SiteTypeOf(site), SiteLineOf(site)));
+
+    static WoodStack[] Stacks(FenceRules.Cost[] costs)
+    {
+        var stacks = new WoodStack[costs.Length];
+        for (int i = 0; i < costs.Length; i++)
+            stacks[i] = new WoodStack { itemId = costs[i].itemId, count = costs[i].count };
+        return stacks;
+    }
+
+    // The type a fence pile stands for: a panel's own, or what a site will become.
+    public static FenceRules.Type LineTypeOf(WoodPileState pile) => IsFenceSite(pile.kind) ? SiteTypeOf(pile) : FenceTypeOf(pile.kind);
 
     public static FenceRules.Segment FenceSegmentOf(WoodPileState pile)
     {
-        FenceRules.Type type = FenceTypeOf(pile.kind);
+        FenceRules.Type type = LineTypeOf(pile);
         return FenceRules.SegmentOf(pile.position.x, pile.position.z, pile.yaw, FenceRules.LengthOf(type, pile.jobHours), type);
     }
 
     // Every fence panel and gate standing, as segments on the ground.
-    public List<FenceRules.Segment> FenceSegments()
+    public List<FenceRules.Segment> FenceSegments() => FenceSegments(false);
+
+    // With includeSites, the laid-out Fence Sites too (what a new line snaps to and must not run over).
+    public List<FenceRules.Segment> FenceSegments(bool includeSites)
     {
         var list = new List<FenceRules.Segment>();
         foreach (WoodPileState pile in piles)
-            if (IsFenceKind(pile.kind))
+            if (IsFenceKind(pile.kind) || (includeSites && IsFenceSite(pile.kind)))
                 list.Add(FenceSegmentOf(pile));
         return list;
     }
@@ -1994,7 +2349,7 @@ public class WoodManager : MonoBehaviour, ISaveable
     public float GateHeightOf(WoodPileState gate)
     {
         FenceRules.Segment g = FenceSegmentOf(gate);
-        bool deer = false, wattle = false;
+        bool deer = false, wattle = false, split = false;
         foreach (WoodPileState pile in piles)
         {
             if (pile == gate || !IsFenceKind(pile.kind) || pile.kind == PileKind.FenceGate)
@@ -2007,9 +2362,10 @@ public class WoodManager : MonoBehaviour, ISaveable
             if (!joined)
                 continue;
             if (pile.kind == PileKind.DeerFence) deer = true;
+            else if (pile.kind == PileKind.SplitRailFence) split = true;
             else wattle = true;
         }
-        return FenceRules.GateHeight(deer, wattle);
+        return FenceRules.GateHeight(deer, wattle, split);
     }
 
     // Redraws the Gates joined to this section, so their height follows it (a section built or taken down beside a gate).
@@ -2039,8 +2395,8 @@ public class WoodManager : MonoBehaviour, ISaveable
         FenceRules.ProtectionAt(FenceSegments(), new FenceRules.Point(point.x, point.z));
 
     public static readonly PileKind[] Buildable =
-        { PileKind.WoodStorage, PileKind.RockStorage, PileKind.WaterBarrelSite, PileKind.RainBarrelSite, PileKind.FoodCacheSite, PileKind.WoodShedSite, PileKind.StorageBin, PileKind.SaltBarrel, PileKind.CompostBin, PileKind.DryingRack, PileKind.HideFrame, PileKind.ToolRack, PileKind.TarpShelter, PileKind.Tent, PileKind.LeanTo, PileKind.CabinSite,
-          PileKind.WellSite, PileKind.OuthouseSite, PileKind.KitchenSite, PileKind.LeachHopperSite, PileKind.HandCartSite, PileKind.WorkshopSite, PileKind.PotterSite, PileKind.KilnSite, PileKind.CharcoalPitSite, PileKind.BloomerySite, PileKind.SmithySite, PileKind.SmokehouseSite, PileKind.RootCellarSite, PileKind.SawPitSite, PileKind.SawmillSite, PileKind.GardenBed, PileKind.RaisedBedSite, PileKind.WattleFence, PileKind.DeerFence, PileKind.FenceGate, PileKind.ColdFrameSmall, PileKind.ColdFrameMedium, PileKind.ColdFrameLarge, PileKind.HoopHouseSiteSmall, PileKind.HoopHouseSiteMedium, PileKind.HoopHouseSiteLarge, PileKind.GlassHouseSiteSmall, PileKind.GlassHouseSiteMedium, PileKind.GlassHouseSiteLarge, PileKind.GreenhouseStove, PileKind.PropaneHeater, PileKind.WaterBarrels, PileKind.HoseBib, PileKind.HoseReel, PileKind.HandPump, PileKind.FuelPump, PileKind.VentOpener, PileKind.DeliveryPad, PileKind.PoleBarnSiteSmall, PileKind.PoleBarnSiteMedium, PileKind.PoleBarnSiteLarge, PileKind.DrilledWellSite, PileKind.PowerShed, PileKind.SolarRack, PileKind.Generator, PileKind.ThermostatController, PileKind.ElectricHeater, PileKind.SinkFaucet, PileKind.BatteryCharger, PileKind.PowerShedSite, PileKind.CabinPropaneHeater, PileKind.CabinElectricHeater, PileKind.TanningVatSite, PileKind.ChickenCoopSite, PileKind.ChickenCoopKitSite, PileKind.ProcessingStation, PileKind.GoatShedSite, PileKind.MilkStand, PileKind.RabbitrySite,
+        { PileKind.WoodStorage, PileKind.RockStorage, PileKind.WaterBarrelSite, PileKind.RainBarrelSite, PileKind.FoodCacheSite, PileKind.WoodShedSite, PileKind.StorageBin, PileKind.SaltBarrel, PileKind.CompostBin, PileKind.DryingRack, PileKind.HideFrame, PileKind.ToolRack, PileKind.TarpShelter, PileKind.Tent, PileKind.LeanTo, PileKind.CabinBlueprintSite,
+          PileKind.WellSite, PileKind.OuthouseSite, PileKind.KitchenSite, PileKind.LeachHopperSite, PileKind.HandCartSite, PileKind.WorkshopSite, PileKind.PotterSite, PileKind.KilnSite, PileKind.CharcoalPitSite, PileKind.BloomerySite, PileKind.SmithySite, PileKind.SmokehouseSite, PileKind.RootCellarSite, PileKind.SawPitSite, PileKind.SawmillSite, PileKind.GardenBed, PileKind.RaisedBedSite, PileKind.WattleFence, PileKind.DeerFence, PileKind.SplitRailFence, PileKind.FenceGate, PileKind.FenceSupply, PileKind.ColdFrameSmall, PileKind.ColdFrameMedium, PileKind.ColdFrameLarge, PileKind.HoopHouseSiteSmall, PileKind.HoopHouseSiteMedium, PileKind.HoopHouseSiteLarge, PileKind.GlassHouseSiteSmall, PileKind.GlassHouseSiteMedium, PileKind.GlassHouseSiteLarge, PileKind.GreenhouseStove, PileKind.PropaneHeater, PileKind.WaterBarrels, PileKind.HoseBib, PileKind.HoseReel, PileKind.HandPump, PileKind.FuelPump, PileKind.VentOpener, PileKind.DeliveryPad, PileKind.PoleBarnSiteSmall, PileKind.PoleBarnSiteMedium, PileKind.PoleBarnSiteLarge, PileKind.DrilledWellSite, PileKind.PowerShed, PileKind.SolarRack, PileKind.Generator, PileKind.ThermostatController, PileKind.ElectricHeater, PileKind.SinkFaucet, PileKind.BatteryCharger, PileKind.PowerShedSite, PileKind.CabinPropaneHeater, PileKind.CabinElectricHeater, PileKind.TanningVatSite, PileKind.ChickenCoopSite, PileKind.ChickenCoopKitSite, PileKind.ProcessingStation, PileKind.GoatShedSite, PileKind.MilkStand, PileKind.RabbitrySite,
           PileKind.Countertop, PileKind.Shelving, PileKind.Grill, PileKind.SlopSink };
 
     public const string TentId = "tent";
@@ -2075,6 +2431,9 @@ public class WoodManager : MonoBehaviour, ISaveable
             case PileKind.WattleFence: return "Wattle Fence";
             case PileKind.DeerFence: return "Deer Fence";
             case PileKind.FenceGate: return "Gate";
+            case PileKind.SplitRailFence: return "Split Rail Fence";
+            case PileKind.FenceSite: return "Fence Site";   // FenceSiteName says which
+            case PileKind.FenceSupply: return "Fence Supply";
             case PileKind.ColdFrameSmall: return "Small Cold Frame";
             case PileKind.ColdFrameMedium: return "Medium Cold Frame";
             case PileKind.ColdFrameLarge: return "Large Cold Frame";
@@ -2111,6 +2470,8 @@ public class WoodManager : MonoBehaviour, ISaveable
             case PileKind.TarpShelter: return "Tarp Shelter";
             case PileKind.LeanTo: return "Lean-To";
             case PileKind.Cabin: return "Small Cabin";
+            case PileKind.ModularCabin: return "Small Cabin";
+            case PileKind.CabinBlueprintSite: return "Small Cabin (being built)";
             case PileKind.CabinSite: return "Small Cabin Site";
             case PileKind.WellSite: return "Well Site";
             case PileKind.Well: return "Well";
@@ -2178,8 +2539,11 @@ public class WoodManager : MonoBehaviour, ISaveable
     // What building one takes. A CabinSite is free to place — what Small Cabin needs is deposited into it afterwards,
     // over as many trips as it takes (WoodPileState.Accepts caps each material at CabinRequired).
     // What this one standing structure took: the same as its kind's, except a Well, whose Stone lining is its own depth's (what Dismantle halves).
+    // A Gate in a split rail line was made of Logs (Fence_Layout_and_Supply.md), so that is what taking it down gives back.
     public WoodStack[] CostOf(WoodPileState pile) =>
-        pile.kind == PileKind.Well ? WellsAndOuthouses.WellCostFor(pile) : CostOf(pile.kind);
+        pile.kind == PileKind.Well ? WellsAndOuthouses.WellCostFor(pile)
+        : pile.kind == PileKind.FenceGate && Mathf.Approximately(GateHeightOf(pile), FenceRules.SplitRailHeight) ? Stacks(FenceRules.CostOf(FenceRules.Type.Gate, FenceRules.Type.SplitRail))
+        : CostOf(pile.kind);
 
     public WoodStack[] CostOf(PileKind kind)
     {
@@ -2200,6 +2564,10 @@ public class WoodManager : MonoBehaviour, ISaveable
             case PileKind.WattleFence: return new[] { new WoodStack { itemId = FenceRules.SticksId, count = FenceRules.WattleSticks }, new WoodStack { itemId = FenceRules.BranchesId, count = FenceRules.WattleBranches } };
             case PileKind.DeerFence: return new[] { new WoodStack { itemId = FenceRules.LogsId, count = FenceRules.DeerLogs }, new WoodStack { itemId = FenceRules.WireMeshId, count = FenceRules.DeerWire } };
             case PileKind.FenceGate: return new[] { new WoodStack { itemId = FenceRules.LumberId, count = FenceRules.GateLumber }, new WoodStack { itemId = FenceRules.CordageId, count = FenceRules.GateCordage } };
+            case PileKind.SplitRailFence: return Stacks(FenceRules.CostOf(FenceRules.Type.SplitRail, FenceRules.Type.SplitRail));
+            // Laying out a fence and marking a Fence Supply cost nothing (Fence_Layout_and_Supply.md); a site's own cost is FenceSiteCost.
+            case PileKind.FenceSite:
+            case PileKind.FenceSupply: return new WoodStack[0];
             // Cold Frames (G1): old Window Sashes (Trading Post) and Lumber, by the bed squares.
             case PileKind.ColdFrameSmall:
             case PileKind.ColdFrameMedium:
@@ -2320,6 +2688,14 @@ public class WoodManager : MonoBehaviour, ISaveable
             return $"free to mark out; the {PileName(finished)} then takes " + CostText(finished) + " over several trips";
         }
         WoodStack[] cost = CostOf(kind);
+        // A fence is laid out free; each section is built from the pack, a Fence Supply or a Pole Barn within 50 m (Fence_Layout_and_Supply.md).
+        if (IsFenceKind(kind))
+        {
+            var each = new List<string>();
+            foreach (WoodStack c in cost)
+                each.Add($"{c.count} {ItemDatabase.Get(c.itemId)?.DisplayName ?? c.itemId}");
+            return $"free to lay out; each {(kind == PileKind.FenceGate ? "gate" : "section")} then takes {string.Join(", ", each)}";
+        }
         if (cost.Length == 0)
             return "free";
         var parts = new List<string>();
@@ -2340,7 +2716,7 @@ public class WoodManager : MonoBehaviour, ISaveable
         }
 
         // Placing a CabinSite is free and needs no tool — the Hammer only gates CompleteCabin, once it's fully stocked.
-        bool cabin = kind == PileKind.CabinSite;
+        bool cabin = kind == PileKind.CabinSite || kind == PileKind.CabinBlueprintSite;
 
 
         // One site in progress at a time (Mike placed two by accident, 2026-10-04). A finished cabin isn't a site, so
@@ -2349,7 +2725,7 @@ public class WoodManager : MonoBehaviour, ISaveable
         {
             foreach (WoodPileState other in piles)
             {
-                if (other.kind == PileKind.CabinSite)
+                if (other.kind == PileKind.CabinSite || other.kind == PileKind.CabinBlueprintSite)
                 {
                     float away = Vector3.Distance(other.position, player.transform.position);
                     reason = $"You already have a Small Cabin site, {away:0} m away — finish it (stock it and pound it with the Hammer), or take it down first.";
@@ -2366,7 +2742,8 @@ public class WoodManager : MonoBehaviour, ISaveable
         }
 
         var shortfalls = new List<(string, int)>();
-        foreach (WoodStack c in CostOf(kind))
+        // Laying out a fence is free (Fence_Layout_and_Supply.md): each section's materials are asked for when the Hammer builds it.
+        foreach (WoodStack c in IsFenceKind(kind) ? new WoodStack[0] : CostOf(kind))
             shortfalls.Add((c.itemId, c.count - Have(c.itemId))); // the pack and the barns near the player (B1b)
         string needs = Crafting.NeedsText(shortfalls);
         if (needs != null)
@@ -2383,7 +2760,7 @@ public class WoodManager : MonoBehaviour, ISaveable
     // Placement Mode aims instead; this stays for anything that still builds "just in front of you".
     BuildSpot ProbeAhead(PileKind kind, PlayerController player)
     {
-        float distance = kind == PileKind.CabinSite ? cabinBuildDistance : buildDistance;
+        float distance = kind == PileKind.CabinSite || kind == PileKind.CabinBlueprintSite ? cabinBuildDistance : buildDistance;
         Vector3 forward = Vector3.ProjectOnPlane(player.transform.forward, Vector3.up).normalized;
         Vector3 probe = player.transform.position + forward * distance + Vector3.up * 3f;
         if (!Physics.Raycast(probe, Vector3.down, out RaycastHit hit, 8f, ~0, QueryTriggerInteraction.Ignore))
@@ -2482,9 +2859,9 @@ public class WoodManager : MonoBehaviour, ISaveable
         if (IsKitchenAddon(kind))
             return CanBuildAddonAt(kind, spot, out reason);
 
-        bool cabin = kind == PileKind.CabinSite;
+        bool cabin = kind == PileKind.CabinSite || kind == PileKind.CabinBlueprintSite;
         bool workshop = IsWideShed(kind); // the Workshop or the Potter's Shed: the same wide-shed clearances
-        float spacing = cabin ? cabinFootprint : workshop ? WorkshopRules.SpacingMetres : minSpacing;
+        float spacing = cabin ? CabinClearance(kind) : workshop ? WorkshopRules.SpacingMetres : minSpacing;
         if (!spot.onTerrain)
         {
             reason = aimed ? "No clear ground there." : "No clear ground in front of you.";
@@ -2506,7 +2883,7 @@ public class WoodManager : MonoBehaviour, ISaveable
             reason = "Too close to a tree - a garden bed needs open sky.";
             return false;
         }
-        if (cabin && FindTree(spot.point, cabinFootprint) >= 0)
+        if (cabin && FindTree(spot.point, CabinClearance(kind)) >= 0)
         {
             reason = "Clear the trees off the building site first.";
             return false;
@@ -2519,7 +2896,7 @@ public class WoodManager : MonoBehaviour, ISaveable
         }
         if (cabin)
         {
-            foreach (Collider nearby in Physics.OverlapSphere(spot.point, cabinFootprint, ~0, QueryTriggerInteraction.Ignore))
+            foreach (Collider nearby in Physics.OverlapSphere(spot.point, CabinClearance(kind), ~0, QueryTriggerInteraction.Ignore))
             {
                 if (nearby.GetComponent<Stump>() == null)
                     continue;
@@ -2573,7 +2950,7 @@ public class WoodManager : MonoBehaviour, ISaveable
             if (other.kind == PileKind.GardenBed && (other.cropFlags & GardenRules.FlagInFrame) != 0)
                 continue;
             // A fence (GB4a) keeps only its own line clear: a bed may stand right beside it, anything else a little off it.
-            if (IsFenceKind(other.kind))
+            if (IsFenceLike(other.kind))
             {
                 float off = FenceRules.DistanceToSegment(new FenceRules.Point(spot.point.x, spot.point.z), FenceSegmentOf(other));
                 if (off < (IsBedKind(kind) ? GardenRules.BedSize / 2f + FenceBedGap : FenceOtherGap))
@@ -2593,19 +2970,21 @@ public class WoodManager : MonoBehaviour, ISaveable
                 }
                 continue;
             }
-            if (rainBarrel && other.kind == PileKind.Cabin)
+            if (rainBarrel && IsFinishedCabin(other.kind))
                 continue; // the eave band already keeps it off the wall; the 3.2 m cabin clearance would rule out every eave
-            bool otherIsCabin = other.kind == PileKind.Cabin || other.kind == PileKind.CabinSite;
+            bool otherIsCabin = IsFinishedCabin(other.kind) || other.kind == PileKind.CabinSite || other.kind == PileKind.CabinBlueprintSite;
+            // The modular cabin is bigger than the old one (7.2 x 5.8 m with its roof), so either side's own clearance counts.
+            float cabinGap = Mathf.Max(cabin ? CabinClearance(kind) : 0f, otherIsCabin ? CabinClearance(other.kind) : 0f);
             float clearance = rainBarrel && IsRainBarrel(other.kind)
                 ? rainBarrelSpacing
                 // The Workshop is a wide shed: its own clearance from every pile, and from a parked cart (so the cart's exemption cannot put one on the other).
                 : workshop || IsWideShed(other.kind)
-                    ? WorkshopRules.PairClearance(IsHandCart(kind) || IsHandCart(other.kind), cabin || otherIsCabin, cabinFootprint)
+                    ? WorkshopRules.PairClearance(IsHandCart(kind) || IsHandCart(other.kind), cabin || otherIsCabin, cabinGap)
                 : IsHandCart(kind) || IsHandCart(other.kind)
                     // A parked cart is exempt from the 2 m spacing so it can stand beside a site it feeds (Mike, 2026-10-30): only enough
                     // room that two things do not overlap, and still the full cabin clearance next to a cabin or a cabin site.
-                    ? (cabin || otherIsCabin ? cabinFootprint : CartRules.SpacingMetres)
-                    : Mathf.Max(spacing, otherIsCabin ? cabinFootprint : minSpacing);
+                    ? (cabin || otherIsCabin ? cabinGap : CartRules.SpacingMetres)
+                    : Mathf.Max(spacing, otherIsCabin ? cabinGap : minSpacing);
             if (Vector3.Distance(other.position, spot.point) < clearance)
             {
                 reason = cabin ? "Too close to another pile or building." : "Too close to another pile.";
@@ -2637,7 +3016,8 @@ public class WoodManager : MonoBehaviour, ISaveable
     const float FenceTreeGap = 0.35f;   // no trunk this close to its line
     const float FenceSlope = 30f;       // steeper than this along its line and the panel won't stand
 
-    bool CanBuildFenceAt(PileKind kind, BuildSpot spot, float yaw, float fenceLength, bool aimed, out string reason)
+    // needHammer false: the line is only being laid out (PlanFenceSite); the Hammer comes in when each site is built.
+    bool CanBuildFenceAt(PileKind kind, BuildSpot spot, float yaw, float fenceLength, bool aimed, out string reason, bool needHammer = true)
     {
         FenceRules.Type type = FenceTypeOf(kind);
         float length = fenceLength > 0f ? fenceLength : FenceRules.FullLength(type);
@@ -2683,7 +3063,8 @@ public class WoodManager : MonoBehaviour, ISaveable
         var mid = new FenceRules.Point(spot.point.x, spot.point.z);
         foreach (WoodPileState other in piles)
         {
-            if (IsFenceKind(other.kind))
+            // A laid-out Fence Site counts here like a built panel: a new section may not lie on it, and it does not push other fence away.
+            if (IsFenceKind(other.kind) || IsFenceSite(other.kind))
             {
                 FenceRules.Segment o = FenceSegmentOf(other);
                 // The same line twice: one fence there already.
@@ -2706,7 +3087,7 @@ public class WoodManager : MonoBehaviour, ISaveable
             reason = "Too close to the fire.";
             return false;
         }
-        if (!HammerEquipped)
+        if (needHammer && !HammerEquipped)
         {
             reason = WellsAndOuthouses.EquipHammerToBuild;
             return false;
@@ -2736,9 +3117,7 @@ public class WoodManager : MonoBehaviour, ISaveable
             case PileKind.Shelving:
             case PileKind.Grill:
             case PileKind.SlopSink:
-            case PileKind.WattleFence:
-            case PileKind.DeerFence:
-            case PileKind.FenceGate:
+            // Fences are laid out without it and built with it, site by site (Fence_Layout_and_Supply.md), so they are not on this list.
             case PileKind.ColdFrameSmall:
             case PileKind.ColdFrameMedium:
             case PileKind.ColdFrameLarge:
@@ -2841,7 +3220,7 @@ public class WoodManager : MonoBehaviour, ISaveable
     // fenceLength: a fence panel's cut-to-fit length (0: full), saved in its jobHours (FenceRules.LengthOf).
     public bool BuildPile(PileKind kind, PlayerController player, BuildSpot spot, float yaw, float fenceLength)
     {
-        if (kind == PileKind.Felled || kind == PileKind.Cabin || kind == PileKind.Well || kind == PileKind.Outhouse ||
+        if (kind == PileKind.Felled || kind == PileKind.Cabin || kind == PileKind.ModularCabin || kind == PileKind.Well || kind == PileKind.Outhouse ||
             kind == PileKind.WaterBarrel || kind == PileKind.RainBarrel || kind == PileKind.FoodCache || kind == PileKind.WoodShed || kind == PileKind.LeachHopper || kind == PileKind.HandCart || kind == PileKind.KitchenRoofSite || kind == PileKind.Kitchen || !CanBuildPileAt(kind, player, spot, yaw, true, out _, fenceLength))
             return false;
 
@@ -2924,8 +3303,12 @@ public class WoodManager : MonoBehaviour, ISaveable
     {
         foreach (WoodPileState pile in piles)
         {
-            if (pile.kind == PileKind.Cabin &&
-                RainCatchment.IsAtEave(pile.position, pile.yaw, spot, eaveMinOutside, eaveMaxOutside, out side))
+            bool atEave = pile.kind == PileKind.Cabin
+                ? RainCatchment.IsAtEave(pile.position, pile.yaw, spot, eaveMinOutside, eaveMaxOutside, out side)
+                : pile.kind == PileKind.ModularCabin
+                    ? RainCatchment.IsAtEave(CabinLayout.Modular, pile.position, pile.yaw, spot, eaveMinOutside, eaveMaxOutside, out side)
+                    : (side = 0) != 0;
+            if (atEave)
             {
                 cabin = pile;
                 return true;
@@ -2954,9 +3337,24 @@ public class WoodManager : MonoBehaviour, ISaveable
         int steps = Mathf.FloorToInt(Shelter.RoofPanelDepth / 2f / step);
         foreach (WoodPileState pile in piles)
         {
-            if (pile.kind != PileKind.Cabin || Vector3.Distance(pile.position, near) > range + Shelter.CabinDepth)
+            if (!IsFinishedCabin(pile.kind) || Vector3.Distance(pile.position, near) > range + Shelter.CabinDepth + 2f)
                 continue;
             Quaternion turn = Quaternion.Euler(0f, pile.yaw, 0f);
+            if (pile.kind == PileKind.ModularCabin)
+            {
+                // The modular cabin's ridge runs along its width (local X), so its eaves are the front and back walls (local -Z and +Z).
+                CabinLayout layout = CabinLayout.Modular;
+                float across = layout.EaveOffset + (eaveMinOutside + eaveMaxOutside) / 2f;
+                int along = Mathf.FloorToInt(layout.RoofHalfLength / step);
+                foreach (int side in new[] { -1, 1 })
+                    for (int k = -along; k <= along; k++)
+                    {
+                        Vector3 spot = pile.position + turn * new Vector3(k * step, 0f, side * across);
+                        if (Vector3.Distance(spot, near) <= range)
+                            spots.Add((spot, side, pile));
+                    }
+                continue;
+            }
             foreach (int side in new[] { -1, 1 })
             {
                 for (int k = -steps; k <= steps; k++)
@@ -2991,7 +3389,7 @@ public class WoodManager : MonoBehaviour, ISaveable
 
             (int, int) slope = (cabin.id, side);
             if (!remaining.TryGetValue(slope, out float pool))
-                pool = slopeLitres;
+                pool = cabin.kind == PileKind.ModularCabin ? RainCatchment.LitresPerHour(CabinLayout.Modular, mm, rainEfficiency) : slopeLitres;
             rainCarry.TryGetValue(barrel.id, out float carry);
 
             float available = pool + carry;
@@ -3259,7 +3657,7 @@ public class WoodManager : MonoBehaviour, ISaveable
     public bool CanDismantleCabin(WoodPileState cabin, out string reason)
     {
         reason = "";
-        if (cabin == null || cabin.kind != PileKind.Cabin)
+        if (cabin == null || !IsFinishedCabin(cabin.kind))
         {
             reason = "not a finished cabin";
             return false;
@@ -3269,7 +3667,7 @@ public class WoodManager : MonoBehaviour, ISaveable
             reason = "equip the Hammer";
             return false;
         }
-        CampfireState hearth = HearthOf(cabin);
+        CampfireState hearth = cabin.kind == PileKind.Cabin ? HearthOf(cabin) : null; // the modular cabin has no hearth of its own
         if (hearth != null && hearth.lit)
         {
             reason = "put the hearth fire out first";
@@ -3292,6 +3690,13 @@ public class WoodManager : MonoBehaviour, ISaveable
             return $"Can't dismantle the Small Cabin — {reason}.";
 
         var refund = new StructureRefund(cabin.position, view);
+        if (cabin.kind == PileKind.ModularCabin)
+        {
+            foreach (BlueprintCost c in DismantleRefund(cabin))
+                refund.Return(c.itemId, c.count);
+            RemovePile(cabin);
+            return refund.Describe("Small Cabin");
+        }
         foreach (WoodStack cost in CostOf(PileKind.Cabin))
             refund.Return(cost.itemId, cost.count / 2);
 
@@ -3621,7 +4026,9 @@ public class WoodManager : MonoBehaviour, ISaveable
     {
         var go = new GameObject($"{PileName(pile.kind)} {pile.id}");
         go.transform.SetPositionAndRotation(pile.position, Quaternion.Euler(0f, pile.yaw, 0f));
-        if (pile.IsShelter)
+        if (pile.kind == PileKind.CabinBlueprintSite)
+            go.AddComponent<BlueprintSiteView>().Bind(pile);   // a modular Small Cabin going up piece by piece
+        else if (pile.IsShelter)
             go.AddComponent<Shelter>().Bind(pile, BarkMaterial());
         else if (pile.IsPlacedStructure)
             go.AddComponent<PlacedStructure>().Bind(pile, BarkMaterial());
@@ -3702,7 +4109,7 @@ public class WoodManager : MonoBehaviour, ISaveable
         Material bark = BarkMaterial();
         if (bark != null)
             stump.GetComponent<MeshRenderer>().sharedMaterial = bark;
-        UseStumpArtVariant(stump, radius, height, 0.05f, index);
+        UseStumpArtFrom(stump, radius, height, 0.05f, StumpArtFor(SpeciesOf(index)));
         stumps.Add(stump);
     }
 
@@ -3710,15 +4117,36 @@ public class WoodManager : MonoBehaviour, ISaveable
     // cut about 0.41 m up, is shown instead of the cylinder. It is widened with the trunk (a sapling's small stump, a big
     // hardwood's wide one) but keeps its height. The cylinder stays as the collider the Shovel digs at, its renderer hidden.
     internal const string StumpArtPath = "Art/world_stump";
-    // Mike's beech stump (2026-12-05), made to the same 0.30 m trunk with its pivot at the ground: every other tree's stump, for variety.
-    internal const string StumpArtPathB = "Art/world_stump_beech";
+    // Mike's species stumps (2026-12-06), each made to the same 0.30 m trunk with its pivot at the ground. A felled tree leaves
+    // its own species' stump: a maple a maple stump, a tall hardwood (tulip poplar) a poplar stump, a beech a beech stump.
+    // Oak, birch, sycamore and walnut trees (TreeSpeciesRules) leave theirs too.
+    internal const string StumpArtMaple = "Art/world_stump_maple";
+    internal const string StumpArtPoplar = "Art/world_stump_poplar";
+    internal const string StumpArtBeech = "Art/world_stump_beech";
+
+    internal const string StumpArtArtPrefix = "Art/world_stump_";
+
+    internal static string StumpArtFor(TreeSpecies species)
+    {
+        switch (species)
+        {
+            case TreeSpecies.Maple: return StumpArtMaple;
+            case TreeSpecies.Poplar: return StumpArtPoplar;
+            case TreeSpecies.Beech: return StumpArtBeech;
+            case TreeSpecies.Oak:
+            case TreeSpecies.Birch:
+            case TreeSpecies.Sycamore:
+            case TreeSpecies.Walnut: return StumpArtArtPrefix + species.ToString().ToLowerInvariant();
+            default: return StumpArtPath;
+        }
+    }
     internal const float StumpArtRadius = 0.30f;
 
-    internal static void UseStumpArt(GameObject stump, float radius, float height, float sink) => UseStumpArtVariant(stump, radius, height, sink, 0);
+    internal static void UseStumpArt(GameObject stump, float radius, float height, float sink) => UseStumpArtFrom(stump, radius, height, sink, StumpArtPath);
 
-    internal static void UseStumpArtVariant(GameObject stump, float radius, float height, float sink, int variant)
+    internal static void UseStumpArtFrom(GameObject stump, float radius, float height, float sink, string artPath)
     {
-        GameObject prefab = (variant & 1) == 1 ? Resources.Load<GameObject>(StumpArtPathB) : null;
+        GameObject prefab = artPath != StumpArtPath ? Resources.Load<GameObject>(artPath) : null;
         if (prefab == null)
             prefab = Resources.Load<GameObject>(StumpArtPath);
         if (prefab == null)

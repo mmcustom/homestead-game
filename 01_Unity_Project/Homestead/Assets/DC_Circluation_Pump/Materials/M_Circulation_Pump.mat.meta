@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 25d7e5a8cf0c04caf8e32493b1ec33fe
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 431554
+  packageName: Heating Circulation Pump - Industrial Prop
+  packageVersion: 1.0
+  assetPath: Assets/DC_Circluation_Pump/Materials/M_Circulation_Pump.mat
+  uploadId: 1053704

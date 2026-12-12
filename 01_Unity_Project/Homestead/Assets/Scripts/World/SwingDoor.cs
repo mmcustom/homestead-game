@@ -33,6 +33,31 @@ public class SwingDoor : MonoBehaviour
         return door;
     }
 
+    // Swings a door leaf that already exists (the modular cabin's door piece): it is hung on a new "Door" hinge where it stands and turns about
+    // its own origin, which is its hinge edge. Its own colliders give way to one box the size of the leaf, as Create's do.
+    public static SwingDoor Wrap(Transform leaf, float width, float height)
+    {
+        if (leaf == null)
+            return null;
+        var hinge = new GameObject("Door").transform;
+        hinge.SetParent(leaf.parent, false);
+        hinge.localPosition = leaf.localPosition;
+        hinge.localRotation = leaf.localRotation;
+        leaf.SetParent(hinge, false);
+        leaf.localPosition = Vector3.zero;
+        leaf.localRotation = Quaternion.identity;
+        foreach (Collider c in leaf.GetComponentsInChildren<Collider>(true))
+            Destroy(c);
+        var door = hinge.gameObject.AddComponent<SwingDoor>();
+        door.width = width;
+        door.height = height;
+        door.leaf = leaf;
+        door.leafCollider = leaf.gameObject.AddComponent<BoxCollider>();
+        door.leafCollider.center = new Vector3(width / 2f, height / 2f, 0f);
+        door.leafCollider.size = new Vector3(width, height, 0.06f);
+        return door;
+    }
+
     static readonly Color Weathered = new Color(0.36f, 0.29f, 0.21f);
 
     void Build(float thickness, Material material)

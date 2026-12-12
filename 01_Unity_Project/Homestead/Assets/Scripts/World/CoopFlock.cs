@@ -20,6 +20,7 @@ public class CoopFlock : MonoBehaviour
         public float wait;         // seconds to stand before walking on
         public bool walking;
         public bool wasChick;
+        public bool rooster;
         public Vector3 baseScale;  // the prefab's own scale, before the bird's age and sex
     }
 
@@ -96,7 +97,7 @@ public class CoopFlock : MonoBehaviour
             body.SetParent(transform, false);
             body.localPosition = RandomSpot();
             body.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
-            var bird = new Bird { id = state.id, body = body, animator = body.GetComponentInChildren<Animator>(), target = body.localPosition, wait = Random.Range(0f, 4f), wasChick = ChickenRules.IsChick(state.ageDays), baseScale = body.localScale / BodyScale(state) };
+            var bird = new Bird { id = state.id, body = body, animator = body.GetComponentInChildren<Animator>(), target = body.localPosition, wait = Random.Range(0f, 4f), wasChick = ChickenRules.IsChick(state.ageDays), rooster = state.rooster && ChickenRules.IsGrown(state.ageDays), baseScale = body.localScale / BodyScale(state) };
             birds.Add(bird);
             Play(bird, "idle");
         }
@@ -166,6 +167,59 @@ public class CoopFlock : MonoBehaviour
             bird.animator.CrossFade(hash, 0.2f);
     }
 
+    // --- Voices (AnimalVoices, 2026-12-07) ---
+    // A grown rooster crows: the morning chorus from just before the birds come out (from inside the house, then the run), now and then
+    // through the day, never at night. The hens cluck on a loop near the coop while they are out, when the coop_hens_loop clip is there.
+    AudioSource crowSource, henSource;
+    float nextCrow = -1f;
+
+    void Voices(bool night)
+    {
+        if (crowSource == null)
+        {
+            crowSource = AnimalVoices.Source(gameObject, 220f);
+            AudioClip loop = AnimalVoices.Loop("coop_hens_loop");
+            if (loop != null)
+            {
+                henSource = AnimalVoices.Source(gameObject, 35f, true);
+                henSource.clip = loop;
+                henSource.volume = 0.55f;
+            }
+        }
+
+        bool anyRooster = false, anyBird = false;
+        foreach (Bird b in birds)
+        {
+            anyBird |= b.body != null;
+            anyRooster |= b.body != null && b.rooster;
+        }
+        float hour = AnimalVoices.Hour;
+        if (anyRooster && Time.time >= nextCrow)
+        {
+            float wait = AnimalVoices.NextCrow(hour, Random.value);
+            if (wait >= 0f)
+            {
+                if (nextCrow >= 0f)
+                    AnimalVoices.PlayOne(crowSource, AnimalVoices.Clips("rooster_crow"), 1f);
+                nextCrow = Time.time + wait;
+            }
+            else
+                nextCrow = Time.time + 30f; // night: look again in a while
+        }
+
+        if (henSource != null)
+        {
+            bool cluck = anyBird && !night;
+            if (cluck && !henSource.isPlaying)
+            {
+                henSource.time = Random.Range(0f, henSource.clip.length * 0.9f);
+                henSource.Play();
+            }
+            else if (!cluck && henSource.isPlaying)
+                henSource.Stop();
+        }
+    }
+
     static bool Night()
     {
         TimeManager time = TimeManager.Instance;
@@ -190,6 +244,7 @@ public class CoopFlock : MonoBehaviour
                         b.body.localPosition = ChickenCoop.DoorLocal; // out of the pop door in the morning
                 }
         }
+        Voices(night);
         if (night)
             return;
         float dt = Time.deltaTime;

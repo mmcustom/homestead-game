@@ -16,6 +16,9 @@ public static class CabinHeat
     // The heater spot in the cabin's own frame: against the left wall, a little toward the back, facing into the room.
     public static readonly Vector3 SpotLocal = new Vector3(-1.62f, 0f, -0.55f);
     public const float SpotYaw = 90f;
+    // The modular cabin's (6 x 4.5 m inside, the door at the front, -Z): against its left wall, a little toward the back, facing into the room.
+    public static readonly Vector3 ModularSpotLocal = new Vector3(-2.6f, 0f, 0.4f);
+    const float ModularInsideHalfX = 3.0f, ModularInsideHalfZ = 2.25f;
 
     static InventoryManager Inventory => InventoryManager.Instance;
     static int Carried(string id) => Inventory != null ? Inventory.Player.Count(id) : 0;
@@ -27,7 +30,7 @@ public static class CabinHeat
     public static int Target(WoodPileState s) => HearthRules.TargetOf(s.litres);
 
     // The heater spot of a cabin, on the ground plane under the cabin (Placement Mode reads the terrain under the floor), and its facing.
-    public static Vector3 SpotOf(WoodPileState cabin) => cabin.position + Quaternion.Euler(0f, cabin.yaw, 0f) * SpotLocal;
+    public static Vector3 SpotOf(WoodPileState cabin) => cabin.position + Quaternion.Euler(0f, cabin.yaw, 0f) * (cabin.kind == PileKind.ModularCabin ? ModularSpotLocal : SpotLocal);
 
     // The cabin a heater stands in, or null.
     public static WoodPileState CabinOf(WoodPileState heater)
@@ -37,7 +40,7 @@ public static class CabinHeat
             return null;
         foreach (WoodPileState pile in wood.Piles)
         {
-            if (pile.kind != PileKind.Cabin)
+            if (!WoodManager.IsFinishedCabin(pile.kind))
                 continue;
             Vector3 spot = SpotOf(pile);
             if (Vector2.Distance(new Vector2(spot.x, spot.z), new Vector2(heater.position.x, heater.position.z)) < 0.4f)
@@ -83,7 +86,9 @@ public static class CabinHeat
     public static bool Inside(WoodPileState cabin, Vector3 point)
     {
         Vector3 local = Quaternion.Inverse(Quaternion.Euler(0f, cabin.yaw, 0f)) * (point - cabin.position);
-        return Mathf.Abs(local.x) < Shelter.CabinWidth / 2f && Mathf.Abs(local.z) < Shelter.CabinDepth / 2f && local.y > -0.5f && local.y < Shelter.RidgeHeight;
+        bool modular = cabin.kind == PileKind.ModularCabin;
+        float halfX = modular ? ModularInsideHalfX : Shelter.CabinWidth / 2f, halfZ = modular ? ModularInsideHalfZ : Shelter.CabinDepth / 2f;
+        return Mathf.Abs(local.x) < halfX && Mathf.Abs(local.z) < halfZ && local.y > -0.5f && local.y < Shelter.RidgeHeight;
     }
 
     // The air the player breathes at a point: the weather's, or a running heater's held warmth inside its cabin.

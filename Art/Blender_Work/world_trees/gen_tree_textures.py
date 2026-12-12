@@ -23,13 +23,32 @@ LEAF_SHAPES = {
                    notches=((0, 0.05, 0.35), (1.4, 0.06, 0.16), (-1.4, 0.06, 0.16), (3.14159, 0.06, 0.2)), teeth=0.0),
     # viburnum (Understory Shrub): an oval leaf with a short point and fine teeth all round
     "viburnum": dict(base=0.33, lobes=((0, 0.57, 0.5), (3.14159, 0.36, 0.8)), notches=(), teeth=0.0, serrate=0.035, veins=6),
+    # Mike's species (2026-12-06)
+    # white oak: rounded fingers with deep sinuses, widest past the middle
+    "oak": dict(profile="oak", base=0.25, lobes=(), notches=(), teeth=0.0, veins=5),
+    # birch: small pointed oval, doubly toothed
+    "birch": dict(base=0.27, lobes=((0, 0.6, 0.38), (3.14159, 0.3, 0.9)), notches=(), teeth=0.0, serrate=0.06, veins=7),
+    # sycamore: broad, shallow three-to-five lobes, coarse teeth
+    "sycamore": dict(base=0.36, lobes=((0, 0.56, 0.34), (1.15, 0.52, 0.32), (-1.15, 0.52, 0.32), (2.15, 0.4, 0.3), (-2.15, 0.4, 0.3)),
+                     notches=((3.14159, 0.1, 0.25),), teeth=0.05),
+    # black walnut: long narrow leaflets, finely toothed
+    "walnut": dict(base=0.15, lobes=((0, 0.62, 0.26), (3.14159, 0.34, 0.45)), notches=(), teeth=0.0, serrate=0.03, veins=8),
 }
 
 # leaves per cluster and their size (fraction of the cluster cell)
-CLUSTER = {"maple": (24, 0.2, 0.3), "poplar": (24, 0.2, 0.3), "viburnum": (36, 0.15, 0.21)}
+CLUSTER = {"maple": (24, 0.2, 0.3), "poplar": (24, 0.2, 0.3), "viburnum": (36, 0.15, 0.21),
+           "oak": (26, 0.19, 0.28), "birch": (44, 0.12, 0.17), "sycamore": (18, 0.25, 0.34), "walnut": (48, 0.14, 0.2)}
 
 def leaf_outline(shape, n=400):
     """A leaf in leaf space: petiole at (0,0), tip at about (0,1). Returns polygon points and the leaf centre."""
+    if shape.get("profile") == "oak":
+        # Oak (2026-12-06): a midrib leaf whose half-width rises and falls in rounded lobes, widest above the middle.
+        y = np.linspace(0.0, 1.0, n // 2)
+        env = 0.36 * np.sin(np.pi * y) ** 0.75 * (0.55 + 0.7 * y) * (1 - 0.35 * y ** 6)
+        lobe = (0.5 + 0.5 * np.cos(2 * np.pi * 3.2 * (y - 0.16))) ** 0.55
+        w = env * (0.3 + 0.7 * lobe)
+        pts = np.concatenate([np.stack([w, y], 1), np.stack([-w[::-1], y[::-1]], 1)])
+        return pts, np.array([0.0, 0.5])
     c = np.array([0.0, 0.42])
     th = np.linspace(-np.pi, np.pi, n, endpoint=False)          # 0 = up the midrib
     r = np.full_like(th, shape["base"])
@@ -44,7 +63,7 @@ def leaf_outline(shape, n=400):
     for a, depth, w in shape["notches"]:
         d = np.angle(np.exp(1j * (th - a)))
         r -= depth * np.exp(-(d / w) ** 2)
-    x = c[0] + r * np.sin(th); y = c[1] + r * np.cos(th)
+    x = c[0] + r * np.sin(th) * shape.get("aspect", 1.0); y = c[1] + r * np.cos(th)
     return np.stack([x, y], 1), c
 
 LEAF, LEAF_C, LOBE_TIPS = None, None, None

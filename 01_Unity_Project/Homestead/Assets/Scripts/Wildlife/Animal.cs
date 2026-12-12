@@ -47,6 +47,7 @@ public class Animal : MonoBehaviour
     public string SpeciesId => speciesId;
     public GameTier Tier => tier;
     public bool IsDead => state == State.Dead;
+    public bool IsFleeing => state == State.Flee;
     public bool IsBuck => antlers != null && antlers.activeSelf;
     public bool IsMale { get; private set; }
     public bool Swims => swims;
@@ -183,6 +184,10 @@ public class Animal : MonoBehaviour
         ShowSex(artAlive);
         if (artAlive != null)
             FitBody(artAlive);
+        // Its voice (AnimalVoices): a species with <species>_call clips (the turkey) calls now and then by day.
+        AudioClip[] calls = AnimalVoices.Clips(speciesId + "_call");
+        if (calls.Length > 0)
+            gameObject.AddComponent<WildCall>().Begin(this, calls);
         EnterIdle();
     }
 

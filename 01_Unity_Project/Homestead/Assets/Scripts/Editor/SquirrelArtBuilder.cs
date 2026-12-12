@@ -109,8 +109,35 @@ public static class SquirrelArtBuilder
 
     // --- The controller: the state names Animal.Animate asks for ---
 
+    // The pack imports its clips play-once, so a squirrel ran one 1 s cycle and then slid along frozen (Mike, 2026-12-07). Every clip the controller plays
+    // loops; Dying (Pose_Dead's last frame) stays one-shot.
+    static bool Looped(string clipName) => !clipName.EndsWith("Dying");
+
+    [MenuItem("Homestead/Art/Loop Squirrel Clips")]
+    public static void LoopClips()
+    {
+        var importer = AssetImporter.GetAtPath(Pack + "Meshes/Squirrel.fbx") as ModelImporter;
+        if (importer == null)
+            return;
+        ModelImporterClipAnimation[] clips = importer.clipAnimations.Length > 0 ? importer.clipAnimations : importer.defaultClipAnimations;
+        bool changed = false;
+        foreach (ModelImporterClipAnimation clip in clips)
+        {
+            bool want = Looped(clip.name);
+            if (clip.loopTime == want)
+                continue;
+            clip.loopTime = Looped(clip.name);
+            changed = true;
+        }
+        if (!changed)
+            return;
+        importer.clipAnimations = clips;
+        importer.SaveAndReimport();
+    }
+
     static AnimatorController BuildController()
     {
+        LoopClips();
         string path = ArtDir + "animal_squirrel_controller.controller";
         AssetDatabase.DeleteAsset(path);
         AnimatorController c = AnimatorController.CreateAnimatorControllerAtPath(path);

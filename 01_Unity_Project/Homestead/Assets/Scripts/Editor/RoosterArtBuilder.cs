@@ -25,13 +25,17 @@ public static class RoosterArtBuilder
 
     // Any static AiArtImporter animal (id: its _model.fbx and .mat in Resources/Art) skinned onto a rigged template prefab's skeleton, saved as Resources/Art/<id>.prefab.
     // The chick (Mike's Chick.glb as livestock_chick_mike, 2026-12-05) uses the Animal pack deluxe v2 chick (livestock_chick_0).
-    public static string Skin(string Id, string HenId)
+    public static string Skin(string Id, string HenId) => Skin(Id, HenId, Id);
+
+    // The same, saved under another name (the turkey's rigs, 2026-12-07: animal_turkey_tom_rig, whose still animal_turkey_tom stays for the carcass).
+    public static string Skin(string ModelId, string HenId, string Id)
     {
+        string modelId = ModelId;
         var henPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ArtDir + HenId + ".prefab");
-        var model = AssetDatabase.LoadAssetAtPath<GameObject>(ArtDir + Id + "_model.fbx");
-        var mat = AssetDatabase.LoadAssetAtPath<Material>(ArtDir + Id + ".mat");
+        var model = AssetDatabase.LoadAssetAtPath<GameObject>(ArtDir + modelId + "_model.fbx");
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(ArtDir + modelId + ".mat");
         if (henPrefab == null || model == null || mat == null)
-            return "[RoosterArtBuilder] needs " + HenId + ".prefab, " + Id + "_model.fbx and " + Id + ".mat (AiArtImporter.Import first)";
+            return "[RoosterArtBuilder] needs " + HenId + ".prefab, " + modelId + "_model.fbx and " + modelId + ".mat (AiArtImporter.Import first)";
 
         Scene scene = EditorSceneManager.NewPreviewScene();
         try

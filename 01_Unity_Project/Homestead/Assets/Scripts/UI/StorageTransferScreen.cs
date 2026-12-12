@@ -337,6 +337,7 @@ public class StorageTransferScreen : GameScreen
             case PileKind.CompostBin: return "A Compost Bin takes Rot and Tall Grass: 4 Rot and 2 Tall Grass make 1 Fertilizer in about 7 days.";
             case PileKind.DryingRack: return "A Drying Rack takes fresh berries, apples, pawpaws, mushrooms, raw meat and raw fish, up to 12 at a time. They dry in daylight while it is not raining.";
             case PileKind.ToolRack: return "A Tool Rack only holds Tools.";
+            case PileKind.FenceSupply: return "A Fence Supply holds fence materials: Sticks, Branches, Logs, Lumber, Cordage and Wire Mesh. Laid-out fence sites within 50 m build from it.";
             case PileKind.WoodShed: return "A Wood Shed only holds wood.";
             case PileKind.HandCart: return CartRules.HoldsText;
             case PileKind.DeliveryPad: return "A Delivery Pad holds anything but water. Trading Post deliveries are left here.";

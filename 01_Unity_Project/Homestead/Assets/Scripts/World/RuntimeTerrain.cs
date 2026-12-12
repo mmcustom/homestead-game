@@ -25,6 +25,7 @@ public class RuntimeTerrain : MonoBehaviour
         owner.copy = Instantiate(terrain.terrainData);
         owner.copy.name = terrain.terrainData.name + " (runtime)";
         BeechPrototypes.Add(owner.copy); // Forest F2: the beech art, as prototypes 3 and 4
+        SpeciesPrototypes.Add(owner.copy); // Mike's tree species (TreeSpeciesRules), as prototypes 5 to 9
         terrain.terrainData = owner.copy;
         if (terrain.TryGetComponent(out TerrainCollider terrainCollider))
             terrainCollider.terrainData = owner.copy;

@@ -926,6 +926,117 @@ public static class PropertyTerrainBuilder
         return true;
     }
 
+    // --- Mike's tree species (TreeSpeciesRules, 2026-12-06) -------------------------------------------------------------
+    // His generated Maple, Oak, Birch, Sycamore and Walnut trees, rebuilt in Blender (Art/Blender_Work/world_trees/tree_mike_bg.py) into
+    // the tree art's four slots: bark and leaves split by colour, remeshed and baked from his model (the leaves baked pale so SeasonalTrees
+    // tints them), crown snow, branch snow, and a drop value per clump of leaves in UV1.x. SpeciesPrototypes adds them at play time.
+    sealed class SpeciesLook
+    {
+        public string id; public float trunkRadius; public float[] lods;
+        public Color spring, summer, fall, fallAlt, winter; public float winterKeep;
+    }
+
+    static readonly SpeciesLook[] SpeciesLooks =
+    {
+        // Sugar maple: blazing orange-red, with yellow-orange ones among them.
+        new SpeciesLook { id = "sugarmaple", trunkRadius = 0.26f, lods = new[] { 0.25f, 0.08f, 0.004f },
+            spring = new Color(0.32f, 0.46f, 0.15f), summer = new Color(0.19f, 0.33f, 0.12f), fall = new Color(0.74f, 0.26f, 0.05f), fallAlt = new Color(0.8f, 0.52f, 0.07f) },
+        // Oak: russet and deep red, holding some dead brown leaves into Winter.
+        new SpeciesLook { id = "oak", trunkRadius = 0.22f, lods = new[] { 0.25f, 0.08f, 0.004f },
+            spring = new Color(0.33f, 0.44f, 0.14f), summer = new Color(0.17f, 0.3f, 0.11f), fall = new Color(0.5f, 0.18f, 0.07f), fallAlt = new Color(0.52f, 0.32f, 0.1f),
+            winterKeep = 0.2f, winter = new Color(0.48f, 0.34f, 0.2f) },
+        // Birch: clear bright yellow.
+        new SpeciesLook { id = "birch", trunkRadius = 0.22f, lods = new[] { 0.25f, 0.08f, 0.004f },
+            spring = new Color(0.36f, 0.5f, 0.16f), summer = new Color(0.22f, 0.36f, 0.12f), fall = new Color(0.82f, 0.66f, 0.1f), fallAlt = new Color(0.74f, 0.56f, 0.08f) },
+        // Sycamore: dull yellow-tan going brown.
+        new SpeciesLook { id = "sycamore", trunkRadius = 0.3f, lods = new[] { 0.3f, 0.1f, 0.004f },
+            spring = new Color(0.32f, 0.45f, 0.16f), summer = new Color(0.2f, 0.34f, 0.13f), fall = new Color(0.62f, 0.46f, 0.15f), fallAlt = new Color(0.5f, 0.34f, 0.12f) },
+        // Black walnut: yellow, early.
+        new SpeciesLook { id = "walnut", trunkRadius = 0.3f, lods = new[] { 0.25f, 0.08f, 0.004f },
+            spring = new Color(0.34f, 0.47f, 0.16f), summer = new Color(0.2f, 0.34f, 0.12f), fall = new Color(0.74f, 0.64f, 0.14f), fallAlt = new Color(0.62f, 0.52f, 0.12f) },
+    };
+
+    [MenuItem("Homestead/Art/Build Species Trees")]
+    static void BuildSpeciesTreesMenu() => BuildSpeciesTrees();
+
+    public static string BuildSpeciesTrees()
+    {
+        var foliageMask = AssetDatabase.LoadAssetAtPath<Texture2D>(ArtFolder + "/Textures/Foliage Mask.png");
+        Material branchSnow = UseWind(LitMaterial("Tree Snow", new Color(0.9f, 0.92f, 0.95f), 0.3f, foliageMask, alphaCutoff: 1f), TreeLeafFlutter);
+        var built = new List<string>();
+        foreach (SpeciesLook look in SpeciesLooks)
+            if (BuildSpecies(look, branchSnow))
+                built.Add(look.id);
+        AssetDatabase.SaveAssets();
+        string report = $"[PropertyTerrainBuilder] Built {built.Count} of {SpeciesLooks.Length} species tree(s): {string.Join(", ", built)}";
+        Debug.Log(report);
+        return report;
+    }
+
+    static bool BuildSpecies(SpeciesLook look, Material branchSnow)
+    {
+        string species = "world_tree_" + look.id;
+        string prefix = $"{TreeArtFolder}/{species}";
+        var art = AssetDatabase.LoadAssetAtPath<GameObject>(prefix + "_model.fbx");
+        if (art == null)
+            return false;
+        foreach (string map in new[] { "_bark_normal.png", "_leaves_normal.png" })
+            if (AssetImporter.GetAtPath(prefix + map) is TextureImporter normal && normal.textureType != TextureImporterType.NormalMap)
+            {
+                normal.textureType = TextureImporterType.NormalMap;
+                normal.SaveAndReimport();
+            }
+
+        float k = ArtLeafTintBoost;
+        Material bark = ArtTreeMaterial(species + "_bark", Color.white, 0.15f, -1f, false, 0f,
+            AssetDatabase.LoadAssetAtPath<Texture2D>(prefix + "_bark_basecolor.png"),
+            AssetDatabase.LoadAssetAtPath<Texture2D>(prefix + "_bark_normal.png"), null);
+        var leafMap = AssetDatabase.LoadAssetAtPath<Texture2D>(prefix + "_leaves_basecolor.png");
+        var leafNormal = AssetDatabase.LoadAssetAtPath<Texture2D>(prefix + "_leaves_normal.png");
+        Material leaves = ArtTreeMaterial(species + "_leaves", Brighter(look.summer, k), 0.2f, 0f, true, TreeLeafFlutter, leafMap, leafNormal, null);
+        Material crownSnow = ArtTreeMaterial(species + "_snow_leaves", new Color(0.95f, 0.96f, 1f), 0.3f, 1f, true, TreeLeafFlutter, leafMap, leafNormal, null);
+
+        var go = new GameObject(species);
+        var parts = new List<Transform>();
+        foreach (Transform part in art.transform)
+            if (part.GetComponent<MeshFilter>() != null)
+                parts.Add(part);
+        parts.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+        var lods = new List<LOD>();
+        for (int i = 0; i < parts.Count; i++)
+        {
+            var child = new GameObject("LOD" + i);
+            child.transform.SetParent(go.transform, false);
+            child.AddComponent<MeshFilter>().sharedMesh = parts[i].GetComponent<MeshFilter>().sharedMesh;
+            var renderer = child.AddComponent<MeshRenderer>();
+            renderer.sharedMaterials = new[] { bark, leaves, crownSnow, branchSnow };
+            lods.Add(new LOD(look.lods[Mathf.Min(i, look.lods.Length - 1)], new Renderer[] { renderer }));
+        }
+        var group = go.AddComponent<LODGroup>();
+        group.SetLODs(lods.ToArray());
+        group.RecalculateBounds();
+
+        var foliage = go.AddComponent<SeasonalFoliage>();
+        foliage.springColor = Brighter(look.spring, k);
+        foliage.summerColor = Brighter(look.summer, k);
+        foliage.fallColor = Brighter(look.fall, k);
+        foliage.fallAltColor = Brighter(look.fallAlt, k);
+        foliage.winterKeep = look.winterKeep;
+        if (look.winterKeep > 0f)
+            foliage.winterColor = Brighter(look.winter, k);
+
+        var trunk = go.AddComponent<CapsuleCollider>();
+        trunk.radius = look.trunkRadius;
+        trunk.height = 6f;
+        trunk.center = new Vector3(0f, 3f, 0f);
+
+        string path = prefix + ".prefab";
+        PrefabUtility.SaveAsPrefabAsset(go, path);
+        Object.DestroyImmediate(go);
+        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+        return true;
+    }
+
     // The tree art onto the existing tree prefabs, in place (same prefab files, so every placed tree swaps over).
     [MenuItem("Homestead/Art/Apply Tree Art")]
     public static void ApplyTreeArt()
