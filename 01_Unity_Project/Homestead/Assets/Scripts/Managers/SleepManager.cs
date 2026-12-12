@@ -110,6 +110,9 @@ public class SleepManager : MonoBehaviour
         IsSleeping = true;
         // Where the player sleeps is the homestead's heart for the sanitary-homestead test (WellsAndOuthouses).
         PlayerController sleeper = FindAnyObjectByType<PlayerController>();
+        // Nobody sleeps on a ladder step (Step ladders, 2026-12-12).
+        if (sleeper != null && sleeper.OnLadder)
+            sleeper.ClimbDown();
         if (shelter != null)
             WellsAndOuthouses.NoteSleepPlace(shelter.position);
         else if (sleeper != null)

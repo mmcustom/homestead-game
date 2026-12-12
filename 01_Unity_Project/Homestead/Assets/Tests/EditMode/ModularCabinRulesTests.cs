@@ -20,6 +20,39 @@ public class ModularCabinRulesTests
                 BlueprintRules.StateFor(states, p.id).built = true;
     }
 
+    // Playtest 2026-12-12: once placed, only the step being built shows as ghosts (later steps hid the footing and caught the aim);
+    // what is built shows as itself; optional add-ons show only once built.
+    [Test]
+    public void OnlyTheStepBeingBuiltIsShown()
+    {
+        var bp = Cabin;
+        var states = BlueprintRules.NewStates(bp);
+        BlueprintPiece footing = First(bp, "mod_footing"), wall = First(bp, "mod_log_wall");
+        Assert.That(BlueprintRules.ShownWhileBuilding(footing, BlueprintRules.StateFor(states, footing.id), 0), Is.True);
+        Assert.That(BlueprintRules.ShownWhileBuilding(wall, BlueprintRules.StateFor(states, wall.id), 0), Is.False);
+        BuildSteps(bp, states, 1);
+        Assert.That(BlueprintRules.ShownWhileBuilding(footing, BlueprintRules.StateFor(states, footing.id), 2), Is.True, "built stays");
+        Assert.That(BlueprintRules.ShownWhileBuilding(wall, BlueprintRules.StateFor(states, wall.id), 2), Is.True);
+        BlueprintPiece optional = bp.pieces.FirstOrDefault(p => p.optional);
+        if (optional != null)
+            Assert.That(BlueprintRules.ShownWhileBuilding(optional, BlueprintRules.StateFor(states, optional.id), optional.step), Is.False);
+    }
+
+    [Test]
+    public void TheHeaderCountsTheStep()
+    {
+        var bp = Cabin;
+        var states = BlueprintRules.NewStates(bp);
+        Assert.That(BlueprintRules.StepProgress(bp, states, 0, out int total), Is.EqualTo(0));
+        Assert.That(total, Is.EqualTo(18));
+        BlueprintPiece footing = First(bp, "mod_footing");
+        BlueprintRules.StateFor(states, footing.id).built = true;
+        Assert.That(BlueprintRules.StepProgress(bp, states, 0, out _), Is.EqualTo(1));
+        BlueprintPiece corner = bp.pieces.First(p => p.step == 0 && p.id != footing.id);
+        string header = BlueprintRules.PieceHeader(bp, states, corner, _ => 0, id => id);
+        Assert.That(header, Does.StartWith(corner.name + " (Step 1 of 7: Foundation, 1 of 18 built)"));
+    }
+
     [Test]
     public void TheCabinHasSevenStepsInOrder()
     {
@@ -148,7 +181,7 @@ public class ModularCabinRulesTests
 
         BlueprintPiece wall = First(bp, "mod_log_wall");
         string notYet = BlueprintRules.PieceHeader(bp, states, wall, pack, name);
-        Assert.That(notYet, Does.StartWith("Log Wall (Step 3 of 7: Walls)"));
+        Assert.That(notYet, Does.StartWith("Log Wall (Step 3 of 7: Walls, 0 of "));
         Assert.That(notYet, Does.Contain("Build the Foundation first"));
 
         BlueprintPiece footing = First(bp, "mod_footing");

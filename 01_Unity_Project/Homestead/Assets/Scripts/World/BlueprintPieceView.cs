@@ -17,6 +17,44 @@ public class BlueprintPieceView : MonoBehaviour, IInteractable, ISecondaryIntera
         pieceId = id;
     }
 
+    // A ghost piece lights up while the player aims at it (playtest 2026-12-12), so it is clear which piece R and the Hammer act on.
+    Renderer[] ghostRenderers;
+    bool lit;
+    static PlayerController player;
+    static float nextPlayerSearch;
+
+    public void MarkGhost() => ghostRenderers = GetComponentsInChildren<Renderer>(true);
+
+    // Only a ghost: the piece isn't built yet (a Step Ladder can't stand on it, WoodManager.CanSetUpLadderAt).
+    public bool IsGhost => ghostRenderers != null;
+
+    void Update()
+    {
+        if (ghostRenderers == null)
+            return;
+        if (player == null && Time.unscaledTime >= nextPlayerSearch)
+        {
+            nextPlayerSearch = Time.unscaledTime + 1f;
+            player = FindAnyObjectByType<PlayerController>();
+        }
+        bool aimed = player != null && ReferenceEquals(player.Focus, this);
+        if (aimed == lit)
+            return;
+        lit = aimed;
+        Material shown = aimed ? BlueprintArt.Highlight : BlueprintArt.GhostMaterial;
+        if (shown == null)
+            return;
+        foreach (Renderer r in ghostRenderers)
+        {
+            if (r == null)
+                continue;
+            var mats = new Material[r.sharedMaterials.Length];
+            for (int i = 0; i < mats.Length; i++)
+                mats[i] = shown;
+            r.sharedMaterials = mats;
+        }
+    }
+
     BuildingBlueprint Blueprint => site.Blueprint;
     BlueprintPiece Piece => Blueprint.pieces.Find(p => p.id == pieceId);
     BlueprintPieceState State => BlueprintRules.StateFor(Site.blueprintPieces, pieceId);
@@ -52,7 +90,7 @@ public class BlueprintPieceView : MonoBehaviour, IInteractable, ISecondaryIntera
                 return "Take materials back";
             if (!WoodManager.HammerEquipped)
                 return "";
-            return Confirming ? "Press E again to take the cabin site down" : "Take the cabin site down  (gives back what's stocked and half of what's built)";
+            return Confirming ? "Confirm: take the whole site down" : "Take the whole site down  (gives back what's stocked and half of what's built)";
         }
     }
 
@@ -72,7 +110,7 @@ public class BlueprintPieceView : MonoBehaviour, IInteractable, ISecondaryIntera
         if (!Confirming)
         {
             confirmUntil = Time.unscaledTime + ConfirmSeconds;
-            ToolStatus.Flash("Take the cabin site down? Press E again to confirm.", ConfirmSeconds);
+            ToolStatus.Flash("Take the whole site down? Use E on it again within 5 seconds to confirm.", ConfirmSeconds);
             return;
         }
         confirmUntil = 0f;

@@ -54,4 +54,16 @@ public class ModularCabinLayoutTests
         Assert.That(half.x, Is.GreaterThan(2.5f), "bigger than the old 4 x 5 m cabin both ways");
         Assert.That(half.y, Is.GreaterThan(2.0f));
     }
+
+    // Playtest 2026-12-12: the footing (0.9 m deep below the floor line) was buried. The site stands on the highest ground under its footing
+    // with 0.4 m of stone showing, and ground falling more than 0.5 m across it is too uneven (the footing would hang in the air).
+    [Test]
+    public void TheCabinStandsOnItsHighestGround()
+    {
+        float y = CabinLayout.SiteHeight(new[] { 10f, 10.2f, 10.5f, 10.1f }, out float fall);
+        Assert.That(y, Is.EqualTo(10.5f + CabinLayout.FootingShowing).Within(0.001f));
+        Assert.That(fall, Is.EqualTo(0.5f).Within(0.001f));
+        Assert.That(CabinLayout.FootingShowing, Is.EqualTo(0.4f));
+        Assert.That(CabinLayout.MaxGroundFall, Is.EqualTo(0.5f));
+    }
 }

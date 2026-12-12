@@ -182,6 +182,8 @@ public static class LedgerCategories
         { ClothingRules.Pieces[2].itemId, LedgerCategory.BuyShelterBedding }, { ClothingRules.Pieces[3].itemId, LedgerCategory.BuyShelterBedding },
         { ClothingRules.Pieces[4].itemId, LedgerCategory.BuyShelterBedding },
         { SmithyRules.NailsId, LedgerCategory.BuyOtherGoods }, // on the shelf since G3
+        // Step ladders (2026-12-12): building gear.
+        { LadderRules.Ladder6Id, LedgerCategory.BuyBuildingMaterials }, { LadderRules.Ladder8Id, LedgerCategory.BuyBuildingMaterials }, { LadderRules.Ladder10Id, LedgerCategory.BuyBuildingMaterials },
     };
 
     // The expense category for buying a stocked item; anything unlisted (a future stock item) is "other goods".

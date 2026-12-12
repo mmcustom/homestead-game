@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -374,7 +374,9 @@ public static class ArtSwap
         return null;
     }
 
-    public static string StructureId(PileKind kind) => "structure_" + kind.ToString().ToLowerInvariant();
+    public static string StructureId(PileKind kind) =>
+        WoodManager.IsLadderKind(kind) ? "structure_" + LadderRules.IdFor(WoodManager.LadderFeet(kind))   // structure_step_ladder_8ft (2026-12-12)
+        : "structure_" + kind.ToString().ToLowerInvariant();
 
     // --- Finding the prefab ---
 

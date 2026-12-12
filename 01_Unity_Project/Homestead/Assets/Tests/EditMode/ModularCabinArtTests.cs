@@ -55,6 +55,41 @@ public class ModularCabinArtTests
             Assert.That(Resources.Load<GameObject>("Art/Modular/" + artId).GetComponentsInChildren<Collider>(true), Is.Not.Empty, artId);
     }
 
+    // Playtest 2026-12-12: the glass is see-through, and the windows sit at a normal height (sill 0.9 m above the floor, which is 0.3 m up the wall).
+    [Test]
+    public void TheWindowGlassIsSeeThrough()
+    {
+        var glass = Resources.Load<Material>("Art/Modular/Materials/mod_window_glass");
+        Assert.That(glass, Is.Not.Null);
+        Assert.That(glass.GetFloat("_SurfaceType"), Is.EqualTo(1f), "transparent");
+        Assert.That(glass.GetColor("_BaseColor").a, Is.LessThan(0.5f));
+    }
+
+    [Test]
+    public void TheWindowsSitAboveTheFloorAtANormalHeight()
+    {
+        foreach (string artId in new[] { "mod_window_wall", "mod_window_wall_side" })
+        {
+            var wall = Object.Instantiate(Resources.Load<GameObject>("Art/Modular/" + artId));
+            try
+            {
+                Bounds sash = default;
+                bool first = true;
+                foreach (Renderer r in wall.transform.Find("Sash").GetComponentsInChildren<Renderer>())
+                {
+                    if (first) sash = r.bounds; else sash.Encapsulate(r.bounds);
+                    first = false;
+                }
+                Assert.That(sash.min.y, Is.GreaterThan(1.2f), artId + ": the sash's bottom, over the wall's base");
+                Assert.That(sash.max.y, Is.LessThan(2.3f), artId);
+            }
+            finally
+            {
+                Object.DestroyImmediate(wall);
+            }
+        }
+    }
+
     [Test]
     public void TheWindowsHaveTheirSash()
     {

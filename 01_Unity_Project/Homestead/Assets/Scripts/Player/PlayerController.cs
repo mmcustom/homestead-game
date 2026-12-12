@@ -270,7 +270,12 @@ public class PlayerController : MonoBehaviour, ISaveable
         if (crouchAction.WasPressedThisFrame() && !knockedDown && !CartHandler.Pushing)
             SetCrouched(!crouched);
 
-        Move(dt);
+        if (!OnLadder)
+            Move(dt);
+        else
+            State = MovementState.Idle;   // standing still on the step
+        if (OnLadder && jumpAction != null && jumpAction.WasPressedThisFrame())
+            ClimbDown();
         UpdateHeight(dt);
         UpdateFocus();
 
@@ -287,6 +292,9 @@ public class PlayerController : MonoBehaviour, ISaveable
                 fire.CollectAsh();
         }
 
+        // On a ladder the aim looks past it, so E with nothing in sight climbs down (as Space does).
+        if (OnLadder && !placing && focus == null && interactAction.WasPressedThisFrame())
+            ClimbDown();
         if (!placing && focus != null && interactAction.WasPressedThisFrame())
         {
             // Laying cable from the Power Shed (E1): E on a building wires it instead.
@@ -319,6 +327,67 @@ public class PlayerController : MonoBehaviour, ISaveable
         return exertion;
     }
 
+    // --- Step ladders (docs/superpowers/specs/2026-12-12-step-ladders-design.md) ---
+
+    // The ladder the player stands on, or null. On a ladder there is no walking: Space, or E with nothing in sight, climbs down.
+    public LadderView CurrentLadder { get; private set; }
+    public bool OnLadder => CurrentLadder != null;
+    Vector3 groundSpot;   // where the player stood before climbing: where a save puts them, and where they climb down to if there is room
+
+    // E on a ladder: stands the player on its stand tread, two feet below the top, facing it.
+    public void ClimbOnto(LadderView ladder)
+    {
+        if (ladder == null || ladder.Occupied)
+            return;
+        if (!OnLadder)
+            groundSpot = transform.position;
+        Vector3 keep = groundSpot;
+        Teleport(ladder.StandPoint, ladder.FacingYaw);   // clears any ladder the player was on
+        groundSpot = keep;
+        CurrentLadder = ladder;
+        ladder.Occupied = true;
+        ToolStatus.Flash("On the ladder. Space climbs down.", 4f);
+    }
+
+    // Back to where the player stood before climbing, if there is still room to stand there; otherwise onto the ground in front of the treads.
+    public void ClimbDown()
+    {
+        LadderView ladder = CurrentLadder;
+        if (ladder == null)
+            return;
+        Vector3 to = groundSpot;
+        float r = controller.radius;
+        bool blocked = false;
+        foreach (Collider c in Physics.OverlapCapsule(to + Vector3.up * (r + 0.05f), to + Vector3.up * (standingHeight - r), r, ~0, QueryTriggerInteraction.Ignore))
+            if (!c.transform.IsChildOf(transform) && !c.transform.IsChildOf(ladder.transform))
+            {
+                blocked = true;
+                break;
+            }
+        if (blocked)
+        {
+            to = ladder.FrontSpot;
+            float top = float.MinValue;   // the highest surface under the spot, from 1.2 m above the ladder's feet down
+            foreach (RaycastHit hit in Physics.RaycastAll(to + Vector3.up * 1.2f, Vector3.down, 3f, ~0, QueryTriggerInteraction.Ignore))
+                if (!hit.collider.transform.IsChildOf(transform) && !hit.collider.transform.IsChildOf(ladder.transform))
+                    top = Mathf.Max(top, hit.point.y);
+            if (top > float.MinValue)
+                to.y = top;
+        }
+        Teleport(to + Vector3.up * 0.02f, yaw);   // clears the ladder
+    }
+
+    void LeaveLadder()
+    {
+        if (CurrentLadder == null)
+            return;
+        CurrentLadder.Occupied = false;
+        CurrentLadder = null;
+    }
+
+    // The aim looks past the ladder the player stands on (its one box would otherwise be all they could see).
+    bool OnOwnLadder(Collider c) => CurrentLadder != null && c.transform.IsChildOf(CurrentLadder.transform);
+
     // Moves the player without the CharacterController fighting the teleport.
     public void Teleport(Vector3 position, float newYaw) => Teleport(position, newYaw, pitch);
 
@@ -326,6 +395,7 @@ public class PlayerController : MonoBehaviour, ISaveable
     public void Teleport(Vector3 position, float newYaw, float newPitch)
     {
         CartHandler.LetGo(); // a held Hand Cart is left where it stands (a load, a collapse's move and the debug teleport all come through here)
+        LeaveLadder();       // and a ladder is left too: anything that moves the player takes them off it
         controller.enabled = false;
         transform.position = position;
         controller.enabled = true;
@@ -530,7 +600,7 @@ public class PlayerController : MonoBehaviour, ISaveable
 
             for (int i = 0; i < count; i++)
             {
-                if (sightHits[i].collider.transform.IsChildOf(transform))
+                if (sightHits[i].collider.transform.IsChildOf(transform) || OnOwnLadder(sightHits[i].collider))
                     continue;
 
                 IInteractable candidate = sightHits[i].collider.GetComponentInParent<IInteractable>();
@@ -560,7 +630,7 @@ public class PlayerController : MonoBehaviour, ISaveable
         Array.Sort(sightHits, 0, count, RaycastHitDistanceComparer.Instance);
         for (int i = 0; i < count; i++)
         {
-            if (sightHits[i].collider.transform.IsChildOf(transform))
+            if (sightHits[i].collider.transform.IsChildOf(transform) || OnOwnLadder(sightHits[i].collider))
                 continue;
             hit = sightHits[i];
             return true;
@@ -607,7 +677,7 @@ public class PlayerController : MonoBehaviour, ISaveable
 
     public PlayerSaveData CaptureState() => new PlayerSaveData
     {
-        position = transform.position,
+        position = OnLadder ? groundSpot : transform.position,   // saved on a ladder, loaded standing where you climbed it
         yaw = yaw,
         pitch = pitch,
         stamina = stamina,

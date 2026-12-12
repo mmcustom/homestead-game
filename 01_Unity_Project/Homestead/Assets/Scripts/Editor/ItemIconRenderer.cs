@@ -64,6 +64,8 @@ public static class ItemIconRenderer
             if (tool)
                 prefab = Resources.Load<GameObject>("Art/tool_" + id);
             if (prefab == null)
+                prefab = Resources.Load<GameObject>("Art/structure_" + id);   // an item that stands as a structure, drawn as it stands (the Step Ladders, 2026-12-12)
+            if (prefab == null)
                 log.Append($"{id}: no art, no icon\n");
             else
                 jobs.Add(new Job { file = "item_" + id, prefab = prefab, tool = tool });

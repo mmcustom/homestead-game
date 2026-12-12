@@ -26,6 +26,28 @@ public readonly struct CabinLayout
     // A ring rotation about Z (Blender, counter-clockwise from above) to a Unity yaw (clockwise from above).
     public static float RingRotToYaw(float ringRotZ) => -ringRotZ;
 
+    // The footing runs 0.9 m down from the floor line (the site's origin). The site stands on the highest ground under its footing with
+    // this much stone showing there; ground falling more than MaxGroundFall across the footing is too uneven (its low side would hang in the air).
+    public const float FootingShowing = 0.4f, MaxGroundFall = 0.5f;
+
+    // The site's height from the ground under its footing, and how far that ground falls from its highest point to its lowest.
+    public static float SiteHeight(System.Collections.Generic.IList<float> groundHeights, out float fall)
+    {
+        float high = float.MinValue, low = float.MaxValue;
+        foreach (float h in groundHeights)
+        {
+            high = Mathf.Max(high, h);
+            low = Mathf.Min(low, h);
+        }
+        if (groundHeights.Count == 0)
+        {
+            fall = 0f;
+            return 0f;
+        }
+        fall = high - low;
+        return high + FootingShowing;
+    }
+
     public float LitresPerHour(float rainMmPerHour, float efficiency) => SlopePlanArea * Mathf.Max(0f, rainMmPerHour) * Mathf.Clamp01(efficiency);
 
     // Whether a spot is just outside one of the roof's long edges (between minOutside and maxOutside metres past it) and within the roof's

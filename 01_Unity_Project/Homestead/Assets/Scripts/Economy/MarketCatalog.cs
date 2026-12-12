@@ -348,6 +348,10 @@ public static class MarketCatalog
         Homemade(SupplyRules.TanbarkId, MarketGroup.Hides, SupplyRules.TanbarkCents),
         Homemade(SupplyRules.WheelId, MarketGroup.Crafted, SupplyRules.WheelCents),
         Homemade(SupplyRules.TripodId, MarketGroup.Crafted, SupplyRules.TripodCents),
+        // Step ladders (2026-12-12): wooden, stocked a little above their materials and bought back at 40% (LadderRules).
+        Row(LadderRules.Ladder6Id, MarketGroup.Stocked, LadderRules.StoreCents(6), MarketKind.Stocked, sellCents: LadderRules.SellCents(6)),
+        Row(LadderRules.Ladder8Id, MarketGroup.Stocked, LadderRules.StoreCents(8), MarketKind.Stocked, sellCents: LadderRules.SellCents(8)),
+        Row(LadderRules.Ladder10Id, MarketGroup.Stocked, LadderRules.StoreCents(10), MarketKind.Stocked, sellCents: LadderRules.SellCents(10)),
         Row(SupplyRules.IronBarId, MarketGroup.Stocked, SupplyRules.IronBarStoreCents, MarketKind.Stocked, sellCents: SupplyRules.NotBoughtBack),
     };
 

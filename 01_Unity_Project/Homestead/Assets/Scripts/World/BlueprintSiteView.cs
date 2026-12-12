@@ -25,25 +25,43 @@ public class BlueprintSiteView : MonoBehaviour
     }
 
     // Redraws only the pieces whose look changed: built since last time, or moved between "this step" and "a later step".
+    // Redraws only the pieces whose look changed. On a site going up, what is built shows as itself and only the step being built shows
+    // as ghosts (BlueprintRules.ShownWhileBuilding; later steps hid the footing and caught the aim, playtest 2026-12-12). A finished
+    // cabin shows what is built.
     public void Refresh()
     {
         BuildingBlueprint bp = Blueprint;
         int step = BlueprintRules.CurrentStep(bp, state.blueprintPieces);
+        bool site = state.kind == PileKind.CabinBlueprintSite;
         foreach (BlueprintPiece piece in bp.pieces)
         {
             BlueprintPieceState s = BlueprintRules.StateFor(state.blueprintPieces, piece.id);
             bool built = s != null && s.built;
-            bool wasCurrent = drawnStep >= 0 && piece.step == drawnStep, isCurrent = piece.step == step;
-            if (pieces.TryGetValue(piece.id, out GameObject old) && old != null && drawnBuilt[piece.id] == built && (built || wasCurrent == isCurrent))
+            bool shown = site ? BlueprintRules.ShownWhileBuilding(piece, s, step) : built;
+            pieces.TryGetValue(piece.id, out GameObject old);
+            if (!shown)
+            {
+                if (old != null)
+                    Destroy(old);
+                pieces.Remove(piece.id);
+                drawnBuilt.Remove(piece.id);
+                continue;
+            }
+            if (old != null && drawnBuilt.TryGetValue(piece.id, out bool wasBuilt) && wasBuilt == built)
                 continue;
             if (old != null)
                 Destroy(old);
             GameObject go = BlueprintArt.Spawn(piece, transform);
             if (!built)
-                BlueprintArt.MakeGhost(go, piece.step <= step);
-            // Only a site's pieces are aimed at one by one; a finished cabin's are just its walls, and aiming at them finds its Shelter (sleep, dismantle).
-            if (state.kind == PileKind.CabinBlueprintSite)
-                go.AddComponent<BlueprintPieceView>().Bind(this, piece.id);
+                BlueprintArt.MakeGhost(go, true);
+            // Only a site's pieces are aimed at one by one; a finished cabin's are just its walls, and aiming at them finds its Shelter.
+            if (site)
+            {
+                var view = go.AddComponent<BlueprintPieceView>();
+                view.Bind(this, piece.id);
+                if (!built)
+                    view.MarkGhost();
+            }
             pieces[piece.id] = go;
             drawnBuilt[piece.id] = built;
         }

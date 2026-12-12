@@ -146,10 +146,33 @@ public static class BlueprintRules
 
     // What the player reads aiming at a piece (at most 3 short lines; Mike has trouble reading small text): the piece and its step, then
     // either why it can't be worked yet, its first short material, or that the Hammer builds it now.
+    // Whether a piece is drawn on a site still going up: what is built shows as itself, and only the step being built shows as ghosts
+    // (later steps hid the footing and caught the player's aim, playtest 2026-12-12). Optional add-ons show only once built.
+    public static bool ShownWhileBuilding(BlueprintPiece piece, BlueprintPieceState state, int currentStep) =>
+        (state != null && state.built) || (!piece.optional && piece.step == currentStep);
+
+    // How many of a step's required pieces are built, and how many it has.
+    public static int StepProgress(BuildingBlueprint bp, IList<BlueprintPieceState> states, int step, out int total)
+    {
+        int built = 0;
+        total = 0;
+        foreach (BlueprintPiece p in bp.pieces)
+        {
+            if (p.optional || p.step != step)
+                continue;
+            total++;
+            BlueprintPieceState s = StateFor(states, p.id);
+            if (s != null && s.built)
+                built++;
+        }
+        return built;
+    }
+
     public static string PieceHeader(BuildingBlueprint bp, IList<BlueprintPieceState> states, BlueprintPiece piece, Func<string, int> packCount, Func<string, string> displayName)
     {
         int steps = bp.stepNames.Length;
-        string head = $"{piece.name} (Step {piece.step + 1} of {steps}: {bp.stepNames[Mathf.Clamp(piece.step, 0, steps - 1)]})";
+        int built = StepProgress(bp, states, piece.step, out int total);
+        string head = $"{piece.name} (Step {piece.step + 1} of {steps}: {bp.stepNames[Mathf.Clamp(piece.step, 0, steps - 1)]}, {built} of {total} built)";
         BlueprintPieceState s = StateFor(states, piece.id);
         if (s != null && s.built)
             return head + "\nBuilt";

@@ -8,7 +8,24 @@ public static class BlueprintArt
 {
     static readonly Color GhostNext = new Color(0.78f, 0.88f, 1f, 0.35f);   // the step being worked now
     static readonly Color GhostLater = new Color(0.78f, 0.88f, 1f, 0.15f);  // steps still to come
-    static Material nextMaterial, laterMaterial;
+    static readonly Color GhostAimed = new Color(1f, 0.85f, 0.35f, 0.6f);   // the ghost the player is aiming at
+    static Material nextMaterial, laterMaterial, aimedMaterial;
+
+    // The warm, stronger ghost a piece shows while the player aims at it (BlueprintPieceView).
+    public static Material Highlight
+    {
+        get
+        {
+            if (aimedMaterial != null)
+                return aimedMaterial;
+            Material ghost = Ghost(true);
+            if (ghost == null)
+                return null;
+            aimedMaterial = new Material(ghost) { name = "BlueprintGhostAimed" };
+            aimedMaterial.SetColor("_BaseColor", GhostAimed);
+            return aimedMaterial;
+        }
+    }
 
     public static GameObject Spawn(BlueprintPiece piece, Transform parent)
     {

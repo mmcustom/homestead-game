@@ -1,6 +1,6 @@
 # Homestead: Art Checklist
 
-Refreshed 2026-12-11. This replaces Art_Needed_List.md as the to-do list (that file stays as the history and the technical notes).
+Refreshed 2026-12-12. This replaces Art_Needed_List.md as the to-do list (that file stays as the history and the technical notes).
 
 How this is kept: Claude checks the game itself and your ComfyUI models folder (`MM Custom Wiring\Development\ComfyUI\Assets`), not the old list. Every item (260), every finished building and every tool already has art in the game, so everything below is an upgrade or something new.
 
@@ -72,6 +72,7 @@ Look for free sounds with a clear licence, CC0 best (freesound.org lets you filt
 ## 3. For features not built yet (wait until we start them)
 
 Make these when we start the feature, so the art matches what gets built.
+- [ ] **Modular Pole Barn floor** (when the barn goes modular): give it a real floor, a packed gravel or dirt slab with a matte (not shiny) surface. Today's barn art has none, so you stand on the terrain grass, and under the roof it shines grey where it reflects the sky.
 - [ ] **structure_power_workbench**: Garage workbench for power tools, with battery charging and storage (about 2 m wide).
   Prompt: *heavy wooden garage workbench with a pegboard back wall, cordless power tools hanging on hooks, a shelf with battery chargers and glowing green charge lights, drawers underneath, extension cord power strip*
 - [ ] **structure_rootcellar_hillside**: Root cellar dug into a hillside (front wall about 3 m wide).
@@ -96,6 +97,11 @@ Already in your folder, waiting for their feature (nothing to make):
 - [ ] Sycamores: gather them near the creek and pond, if you want that.
 - [ ] Grey coat for the squirrel; fox tail a little lighter.
 - [ ] In-hand look for the Tent, Sleeping Bag, Leather Pack and Weather Station (a plain placeholder shape when held).
+
+## Done 2026-12-12
+
+- [x] **Cabin logs fixed** (Claude): every log was built inside-out, so the inside walls looked like shelves. The fix was in `Art\Blender_Work\mod_log_wall\build_log_wall.py`, and the log walls, corners, gable walls, roof frame and front steps were all rebuilt. If you model your own log pieces, check that the face normals point outward.
+- [x] **Step ladders** (6 ft, 8 ft, 10 ft; Claude-built in `Art\Blender_Work\step_ladder\`): wooden A-frame step ladders made from the cabin floor's sawn-plank wood, with steel spreaders. Prefabs `Resources/Art/structure_step_ladder_6ft/8ft/10ft` and their item icons. If you'd like nicer ones later, make them the same heights (1.83 m, 2.44 m, 3.05 m), treads facing the front, under 0.7 m wide and 0.9 m deep.
 
 ## Done 2026-12-11
 

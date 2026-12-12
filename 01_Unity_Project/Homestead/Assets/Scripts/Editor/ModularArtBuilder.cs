@@ -84,11 +84,18 @@ public static class ModularArtBuilder
         mat.SetFloat("_Metallic", 0f);
         if (set == null)
         {
-            // Window glass: opaque, dark and glossy, which reads as glass from outside without a transparent pass.
+            // Window glass: see-through with a faint green-grey tint and a sharp shine (playtest 2026-12-12: you could not see in or out).
             foreach (string t in new[] { "_BaseColorMap", "_NormalMap", "_MaskMap" })
                 mat.SetTexture(t, null);
-            mat.SetColor("_BaseColor", new Color(0.22f, 0.27f, 0.29f));
+            mat.SetFloat("_SurfaceType", 1f);         // transparent
+            mat.SetFloat("_BlendMode", 0f);           // alpha
+            mat.SetFloat("_AlphaCutoffEnable", 0f);
+            mat.SetFloat("_ZWrite", 0f);
+            mat.SetFloat("_TransparentZWrite", 0f);
+            mat.SetFloat("_DoubleSidedEnable", 1f);   // seen from inside the cabin too
+            mat.SetColor("_BaseColor", new Color(0.62f, 0.7f, 0.7f, 0.18f));
             mat.SetFloat("_Smoothness", 0.95f);
+            UnityEngine.Rendering.HighDefinition.HDMaterial.ValidateMaterial(mat);
         }
         else
         {

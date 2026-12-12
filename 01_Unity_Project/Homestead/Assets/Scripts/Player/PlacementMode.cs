@@ -169,7 +169,7 @@ public class PlacementMode : MonoBehaviour
         }
     }
 
-    string Name => tripod ? "Tripod" : campfire ? "Campfire" : WoodManager.PileName(kind);
+    string Name => tripod ? "Tripod" : campfire ? "Campfire" : kind == PileKind.CabinBlueprintSite ? "the Small Cabin site" : WoodManager.PileName(kind);
     bool Rotatable => !campfire && FacingMatters(kind);
 
     void StartPlacing(PileKind pileKind, bool isCampfire, bool isTripod = false)
@@ -249,7 +249,7 @@ public class PlacementMode : MonoBehaviour
 
         if (haveSpot)
         {
-            ghost.SetPose(spot.point, yaw);
+            ghost.SetPose(WoodManager.SitePoint(kind, spot.point, yaw), yaw);   // a modular cabin stands on its highest ground
             ghost.SetValid(valid, previewWarn);
         }
         ghost.SetVisible(haveSpot);

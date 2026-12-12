@@ -22,7 +22,7 @@ public class ModularCabinWiringTests
     [Test]
     public void TheTwoNewKindsGoOnTheEnd()
     {
-        Assert.That(Wood, Does.Contain("SplitRailFence, FenceSite, FenceSupply, CabinBlueprintSite, ModularCabin }"));
+        Assert.That(Wood, Does.Contain("SplitRailFence, FenceSite, FenceSupply, CabinBlueprintSite, ModularCabin, StepLadder6, StepLadder8, StepLadder10 }"));
     }
 
     [Test]
@@ -142,6 +142,36 @@ public class ModularCabinWiringTests
         Assert.That(heat, Does.Contain("public static readonly Vector3 ModularSpotLocal = new Vector3(-2.6f, 0f, 0.4f);"));
         Assert.That(heat, Does.Contain("bool modular = cabin.kind == PileKind.ModularCabin;"), "Inside() uses the new cabin's own room");
         Assert.That(heat, Does.Contain("cabin.kind == PileKind.ModularCabin ? ModularSpotLocal : SpotLocal"));
+    }
+
+    // Playtest fixes, 2026-12-12.
+    [Test]
+    public void PlacingShowsTheWholeCabinAndItsDoorSide()
+    {
+        string ghost = SourceText("Scripts/World/PlacementGhost.cs");
+        Assert.That(ghost, Does.Contain("BlueprintArt.Spawn(piece, ghost.root.transform)"));
+        Assert.That(ghost, Does.Contain("slots[i] = material;"), "every material slot goes green or red, not just the first (roof, log ends, stones)");
+        string placing = SourceText("Scripts/Player/PlacementMode.cs");
+        Assert.That(placing, Does.Contain("the Small Cabin site"));
+        Assert.That(placing, Does.Contain("ghost.SetPose(WoodManager.SitePoint(kind, spot.point, yaw), yaw);"));
+    }
+
+    [Test]
+    public void TheSiteStandsOnItsHighestGround()
+    {
+        Assert.That(Wood, Does.Contain("public static Vector3 SitePoint(PileKind kind, Vector3 point, float yaw)"));
+        Assert.That(Wood, Does.Contain("position = SitePoint(kind, spot.point, yaw),"));
+        Assert.That(Wood, Does.Contain("Too uneven here for the cabin"));
+    }
+
+    [Test]
+    public void TheSiteShowsOneStepAtATimeAndLightsTheAimedPiece()
+    {
+        Assert.That(SourceText("Scripts/World/BlueprintSiteView.cs"), Does.Contain("BlueprintRules.ShownWhileBuilding("));
+        string piece = SourceText("Scripts/World/BlueprintPieceView.cs");
+        Assert.That(piece, Does.Contain("BlueprintArt.Highlight"));
+        Assert.That(piece, Does.Contain("Take the whole site down"));
+        Assert.That(piece, Does.Not.Contain("Press E again"), "E is a hold key; the prompt shows the key itself");
     }
 
     [Test]

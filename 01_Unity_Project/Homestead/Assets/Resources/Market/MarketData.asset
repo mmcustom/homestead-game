@@ -1553,6 +1553,27 @@ MonoBehaviour:
     kind: 0
     seasonalBuy: 0
     sellCents: 200
+  - itemId: step_ladder_6ft
+    group: 7
+    pool: step_ladder_6ft
+    baseCents: 7000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 2800
+  - itemId: step_ladder_8ft
+    group: 7
+    pool: step_ladder_8ft
+    baseCents: 8000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 3200
+  - itemId: step_ladder_10ft
+    group: 7
+    pool: step_ladder_10ft
+    baseCents: 13000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 5200
   - itemId: iron_bar
     group: 7
     pool: iron_bar

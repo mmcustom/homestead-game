@@ -424,6 +424,9 @@ public static class KnowHowRules
             case TripodRules.PotId: return "Hang it on a tripod at a fire (hold E) to boil water or sap.";
             case TripodRules.ClayPotId: return "Hang it on a tripod at a fire (hold E) to boil water or sap, like the iron Cooking Pot.";
             case TripodRules.TripodId: return "Set it up on a fire from Build, then hang a Pot or Kettle (hold E).";
+            case LadderRules.Ladder6Id:
+            case LadderRules.Ladder8Id:
+            case LadderRules.Ladder10Id: return "A wooden step ladder. Set it up from Build, then E to climb it; Space climbs down. With the Hammer, E picks it up.";
             case MapleRules.SpileId: return "Equip it and click a Sugar Maple to tap it; needs a Sap Bucket.";
             case MapleRules.SapBucketId: return "Hangs under a Spile. Hold E at the tap to collect sap; boil it in the Pot.";
             case MapleRules.SapId: return "10 L boils to 1 Syrup in the Pot on a tripod at a fire.";

@@ -172,6 +172,10 @@ public class WaitPanel : MonoBehaviour
     void Choose(WaitKind kind)
     {
         Hide(true);
+        // No waiting out the hours on a ladder step (Step ladders, 2026-12-12).
+        PlayerController player = FindAnyObjectByType<PlayerController>();
+        if (player != null && player.OnLadder)
+            player.ClimbDown();
         if (TimeControlManager.Instance != null)
             TimeControlManager.Instance.Wait(kind);
     }

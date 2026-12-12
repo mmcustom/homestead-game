@@ -758,7 +758,10 @@ public class CraftingScreen : GameScreen
             case PileKind.CabinBlueprintSite:
             case PileKind.Cabin:
             case PileKind.CabinPropaneHeater:
-            case PileKind.CabinElectricHeater: return BuildCategories[0];
+            case PileKind.CabinElectricHeater:
+            case PileKind.StepLadder6:   // the Step Ladders (2026-12-12) are for building: Home and Shelter, beside the cabin
+            case PileKind.StepLadder8:
+            case PileKind.StepLadder10: return BuildCategories[0];
             // Water and Sanitation: water to drink and wash with, and the Outhouse.
             case PileKind.WaterBarrelSite:
             case PileKind.RainBarrelSite:
@@ -996,6 +999,13 @@ public class CraftingScreen : GameScreen
                 e.sets.Add(reqs);
             NoteBarn(e, System.Array.ConvertAll(wood.CostOf(kind), c => c.itemId));
         }
+        if (WoodManager.IsLadderKind(kind))
+        {
+            // A Step Ladder (2026-12-12) is made at the Craft tab and set up here, whole: no Hammer, and it comes back whole when picked up.
+            e.actionLabel = "Set Up";
+            e.failHeading = $"Can't set up the {WoodManager.PileName(kind)}";
+            e.info = "Aim where it should stand: the ground or a built floor, all four feet near level. No Hammer needed.";
+        }
         e.marker = MaterialCheckRules.RowMarker(AsSets(e));
         if (WoodManager.NeedsHammerToBuild(kind))
         {
@@ -1087,6 +1097,9 @@ public class CraftingScreen : GameScreen
     {
         switch (kind)
         {
+            case PileKind.StepLadder6:
+            case PileKind.StepLadder8:
+            case PileKind.StepLadder10: return "a wooden step ladder for reaching high work, like a cabin's trim. Set it up here, aim at it and press E to climb it; Space climbs down. With the Hammer, E picks it up whole.";
             case PileKind.RockStorage: return "store Stone (R), take it back (E).";
             case PileKind.WaterBarrel: return "pour water in from the Bucket (R), fill the Bucket from it (E). Holds 40 L.";
             case PileKind.RainBarrel: return "stand it under a Small Cabin's eave; it fills from the roof in rain (E draws water, R pours in). Holds 80 L.";

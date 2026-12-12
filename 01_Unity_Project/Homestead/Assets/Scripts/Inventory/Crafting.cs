@@ -58,6 +58,10 @@ public static class Crafting
         Make(CartRules.WheelId, CartRules.WheelsPerCraft, (CartRules.LogsId, CartRules.WheelLogs)),
         // The Cooking Pot redesign: a tripod stands over a fire and the Pot hangs from it (TripodRules). Placed, not used up.
         Make(TripodRules.TripodId, ("branches", TripodRules.Branches), ("cordage", TripodRules.Cordage)),
+        // Step ladders (docs/superpowers/specs/2026-12-12-step-ladders-design.md): wooden, from Lumber and Boxes of Nails (LadderRules has the numbers).
+        Make(LadderRules.Ladder6Id, ("lumber", 3), ("nails_box", 1)),
+        Make(LadderRules.Ladder8Id, ("lumber", 4), ("nails_box", 1)),
+        Make(LadderRules.Ladder10Id, ("lumber", 5), ("nails_box", 2)),
         Either("cordage", new[] { ("tall_grass", 3) }, new[] { ("cattail", 2) }, new[] { ("sinew", 1) }),
         // Slice L1d (2026-11-29): nothing wasted. Twenty Feathers sewn into a Feather Pillow; Cooked Bones from the broth ground to Fertilizer.
         Make(ProcessingRules.PillowId, (ProcessingRules.FeathersId, ProcessingRules.FeathersPerPillow), ("cordage", 1)),
