@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
   id: step_ladder_8ft
   displayName: Step Ladder (8 ft)
-  category: 1
+  category: 3
   weightKg: 8
   shelfLifeDays: 0
   keepsBatchDay: 0

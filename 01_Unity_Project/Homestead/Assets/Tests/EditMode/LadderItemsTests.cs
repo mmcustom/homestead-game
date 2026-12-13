@@ -34,12 +34,15 @@ public class LadderItemsTests
         foreach (int f in LadderRules.SizesFt)
         {
             string id = LadderRules.IdFor(f);
-            var item = Resources.Load<ScriptableObject>("Items/Tools/" + id);
+            // A Material, like the Tripod, Lumber and Nails: carried and set up, never held like a tool (2026-12-12).
+            Assert.That(Resources.Load<ScriptableObject>("Items/Tools/" + id), Is.Null, id + " is not a Tool");
+            var item = Resources.Load<ScriptableObject>("Items/Materials/" + id);
             Assert.That(item, Is.Not.Null, id);
             string json = JsonUtility.ToJson(item);
             Assert.That(json, Does.Contain($"\"id\":\"{id}\""));
             Assert.That(json, Does.Contain($"\"displayName\":\"{LadderRules.NameFor(f)}\""));
             Assert.That(json, Does.Contain($"\"weightKg\":{LadderRules.WeightKg(f):0.0}"));
+            Assert.That(json, Does.Contain("\"category\":3"), id + " is a Material");
         }
     }
 

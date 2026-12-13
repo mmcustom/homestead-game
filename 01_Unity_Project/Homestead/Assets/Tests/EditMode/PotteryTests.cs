@@ -491,7 +491,7 @@ public class PotteryTests
         Assert.That((int)Kind("WorkshopSite"), Is.EqualTo(33));
         Assert.That((int)Kind("Workshop"), Is.EqualTo(34));
         Assert.That((int)Kind("Felled"), Is.EqualTo(0));
-        Assert.That(Enum.GetValues(Find("PileKind")).Length, Is.EqualTo(116)); // the Rabbitry and its site (L3); // the Milk Stand (L2b); the Goat Shed and its site (L2a)
+        Assert.That(Enum.GetValues(Find("PileKind")).Length, Is.EqualTo(124)); // the Rabbitry and its site (L3); // the Milk Stand (L2b); the Goat Shed and its site (L2a)   // +8 (2026-12-12): Split Rail Fence, Fence Site, Fence Supply; the cabin's site and modular cabin; three Step Ladders
     }
 
     [Test]
@@ -563,7 +563,7 @@ public class PotteryTests
         string[] fields = Find("WoodPileState").GetFields(BindingFlags.Public | BindingFlags.Instance).Select(f => f.Name).OrderBy(n => n).ToArray();
         Assert.That(fields, Is.EqualTo(new[]
         {
-            "buildProgress", "builtDay", "chillDays", "contaminatedHours", "contents", "cropDamage", "cropFlags", "depthToWater", "digProgress", "hopperBatch", "hopperWater", "id", "jobCount", "jobHours", "jobItem", "kind", "leachHours", "litres", "picksTaken", "position", "soilMoisture", "soilSpent", "yaw",
+            "blueprintPieces", "buildProgress", "builtDay", "chillDays", "contaminatedHours", "contents", "cropDamage", "cropFlags", "depthToWater", "digProgress", "fenceLineType", "fenceSiteType", "hopperBatch", "hopperWater", "id", "jobCount", "jobHours", "jobItem", "kind", "leachHours", "litres", "picksTaken", "position", "soilMoisture", "soilSpent", "yaw",
         }));
         Assert.That(Find("WoodPileState").GetField("jobCount").FieldType, Is.EqualTo(typeof(int)));
         FieldInfo version = Find("SaveManager").GetField("SaveVersion", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static);

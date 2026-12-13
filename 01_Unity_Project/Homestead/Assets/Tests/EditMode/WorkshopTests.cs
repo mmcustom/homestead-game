@@ -370,7 +370,7 @@ public class WorkshopTests
         Assert.That((int)Kind("HandCartSite"), Is.EqualTo(31));
         Assert.That((int)Kind("LeachHopper"), Is.EqualTo(30));
         Assert.That((int)Kind("Felled"), Is.EqualTo(0));
-        Assert.That(Enum.GetValues(Find("PileKind")).Length, Is.EqualTo(116), "the Rabbitry and its site (L3, 2026-12-01); the Milk Stand (L2b, 2026-11-29); the Goat Shed and its site (L2a, 2026-11-29); the Processing Station (L1d, 2026-11-29); the three Chicken Coop kinds (L1a, 2026-11-29); the Vent Opener (G6, 2026-11-27); the Hose Bib, Hose Reel, Hand Pump and Fuel Pump (G5, 2026-11-27); the Wood Stove, Propane Heater and Water Barrels (G4, 2026-11-26); the six Glass Greenhouse kinds and the Seedling Bench (G3, 2026-11-26); the six Hoop House kinds (G2, 2026-11-26); the three Cold Frame kinds (G1, 2026-11-26); nothing was inserted in the middle (the three garden fence kinds came last, GB4a)");
+        Assert.That(Enum.GetValues(Find("PileKind")).Length, Is.EqualTo(124), "the Rabbitry and its site (L3, 2026-12-01); the Milk Stand (L2b, 2026-11-29); the Goat Shed and its site (L2a, 2026-11-29); the Processing Station (L1d, 2026-11-29); the three Chicken Coop kinds (L1a, 2026-11-29); the Vent Opener (G6, 2026-11-27); the Hose Bib, Hose Reel, Hand Pump and Fuel Pump (G5, 2026-11-27); the Wood Stove, Propane Heater and Water Barrels (G4, 2026-11-26); the six Glass Greenhouse kinds and the Seedling Bench (G3, 2026-11-26); the six Hoop House kinds (G2, 2026-11-26); the three Cold Frame kinds (G1, 2026-11-26); nothing was inserted in the middle (the three garden fence kinds came last, GB4a)");   // +8 (2026-12-12): Split Rail Fence, Fence Site, Fence Supply; the cabin's site and modular cabin; three Step Ladders
     }
 
     [Test]
@@ -446,7 +446,7 @@ public class WorkshopTests
         string[] fields = Find("WoodPileState").GetFields(BindingFlags.Public | BindingFlags.Instance).Select(f => f.Name).OrderBy(n => n).ToArray();
         Assert.That(fields, Is.EqualTo(new[]
         {
-            "buildProgress", "builtDay", "chillDays", "contaminatedHours", "contents", "cropDamage", "cropFlags", "depthToWater", "digProgress", "hopperBatch", "hopperWater", "id", "jobCount", "jobHours", "jobItem", "kind", "leachHours", "litres", "picksTaken", "position", "soilMoisture", "soilSpent", "yaw",
+            "blueprintPieces", "buildProgress", "builtDay", "chillDays", "contaminatedHours", "contents", "cropDamage", "cropFlags", "depthToWater", "digProgress", "fenceLineType", "fenceSiteType", "hopperBatch", "hopperWater", "id", "jobCount", "jobHours", "jobItem", "kind", "leachHours", "litres", "picksTaken", "position", "soilMoisture", "soilSpent", "yaw",
         }));
         Assert.That(Find("WoodPileState").GetField("jobItem").FieldType, Is.EqualTo(typeof(string)));
         Assert.That(Find("WoodPileState").GetField("jobHours").FieldType, Is.EqualTo(typeof(float)));
@@ -740,9 +740,9 @@ public class WorkshopTests
         string[] names = Find("WoodPileState").GetFields(BindingFlags.Public | BindingFlags.Instance).Select(f => f.Name).ToArray();
         Assert.That(names, Does.Contain("jobItem"));
         Assert.That(names, Does.Contain("jobHours"));
-        Assert.That(names.Length, Is.EqualTo(23), "GB3b added chillDays; a2-1 added no saved field; the Garden Bed (GB1) added four; Pottery P1 added jobCount; the Leach Hopper stock added hopperWater and hopperBatch");
+        Assert.That(names.Length, Is.EqualTo(26), "GB3b added chillDays; a2-1 added no saved field; the Garden Bed (GB1) added four; Pottery P1 added jobCount; the Leach Hopper stock added hopperWater and hopperBatch");   // +3: fenceSiteType, fenceLineType (fence sites), blueprintPieces (modular cabin)
         Assert.That(LedgerSaveData.CurrentVersion, Is.EqualTo(1));
-        Assert.That(Enum.GetValues(Find("PileKind")).Length, Is.EqualTo(116), "the Rabbitry and its site (L3, 2026-12-01); the Milk Stand (L2b, 2026-11-29); the Goat Shed and its site (L2a, 2026-11-29); the Processing Station (L1d, 2026-11-29); the three Chicken Coop kinds (L1a, 2026-11-29); the Vent Opener (G6, 2026-11-27); the Hose Bib, Hose Reel, Hand Pump and Fuel Pump (G5, 2026-11-27); the Wood Stove, Propane Heater and Water Barrels (G4, 2026-11-26); the six Glass Greenhouse kinds and the Seedling Bench (G3, 2026-11-26); the six Hoop House kinds (G2, 2026-11-26); the three Cold Frame kinds (G1, 2026-11-26); the Potter and Kiln kinds, then the rest appended through the garden fences (GB4a)");
+        Assert.That(Enum.GetValues(Find("PileKind")).Length, Is.EqualTo(124), "the Rabbitry and its site (L3, 2026-12-01); the Milk Stand (L2b, 2026-11-29); the Goat Shed and its site (L2a, 2026-11-29); the Processing Station (L1d, 2026-11-29); the three Chicken Coop kinds (L1a, 2026-11-29); the Vent Opener (G6, 2026-11-27); the Hose Bib, Hose Reel, Hand Pump and Fuel Pump (G5, 2026-11-27); the Wood Stove, Propane Heater and Water Barrels (G4, 2026-11-26); the six Glass Greenhouse kinds and the Seedling Bench (G3, 2026-11-26); the six Hoop House kinds (G2, 2026-11-26); the three Cold Frame kinds (G1, 2026-11-26); the Potter and Kiln kinds, then the rest appended through the garden fences (GB4a)");   // +8 (2026-12-12): Split Rail Fence, Fence Site, Fence Supply; the cabin's site and modular cabin; three Step Ladders
     }
 
     // --- The Workshop screen's text ---

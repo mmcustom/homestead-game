@@ -758,7 +758,7 @@ public class ToolsInHandTests
         Assert.That(System.Text.RegularExpressions.Regex.Matches(axe, @"ToolEvents\.RaiseSwung\(Equipped\)").Count, Is.EqualTo(1), "one line where a blow lands");
         Assert.That(System.Text.RegularExpressions.Regex.Matches(axe, @"ToolEvents\.RaiseTired\(Equipped\)").Count, Is.EqualTo(1), "one line where a blow is refused");
         Assert.That(System.Text.RegularExpressions.Regex.Matches(axe, @"ToolEvents\.WorkingOn\(WorkKind\.Split\)").Count, Is.EqualTo(1), "one line before a blow at a wood pile");
-        Assert.That(System.Text.RegularExpressions.Regex.Matches(axe, @"ToolEvents\.JobFinished\(\)").Count, Is.EqualTo(11), "one line at each job's finishing point (+ Lumber cut with the Circular Saw, E3; + a pair of Logs sawn at the Saw Pit, 2026-11-23; + a Log peeled with the Draw Knife, 2026-11-25)");
+        Assert.That(System.Text.RegularExpressions.Regex.Matches(axe, @"ToolEvents\.JobFinished\(\)").Count, Is.EqualTo(13), "one line at each job's finishing point (+ a modular cabin piece and a fence site, 2026-12-12; + Lumber cut with the Circular Saw, E3; + a pair of Logs sawn at the Saw Pit, 2026-11-23; + a Log peeled with the Draw Knife, 2026-11-25)");
         // the blow's own lines are still there, in order: stamina, the interval, then the event
         int spend = axe.IndexOf("player.TrySpendStamina(CordlessRules.SwingStamina(tool, staminaPerSwing))"); // half for a cordless tool (E3)
         int interval = axe.IndexOf("nextSwing = Time.time + swingSeconds;");

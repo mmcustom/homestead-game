@@ -132,7 +132,7 @@ public class RabbitsL3Tests
         foreach (string t in new[] { "Rabbitry", "RabbitHerd", "RabbitScreen", "RabbitState", "RabbitOrder" })
             Assert.That(Find(t), Is.Not.Null, t);
         string wood = SourceText("Scripts/Managers/WoodManager.cs");
-        Assert.That(wood, Does.Contain("GoatShed, MilkStand, RabbitrySite, Rabbitry }"), "appended");
+        Assert.That(wood, Does.Contain("GoatShed, MilkStand, RabbitrySite, Rabbitry, SplitRailFence"), "appended, and later kinds follow it"); // 2026-12-12: more kinds were added after the Rabbitry
         Assert.That(wood, Does.Contain("PileKind.MilkStand, PileKind.RabbitrySite"), "buildable");
         string sites = SourceText("Scripts/Managers/WellsAndOuthouses.cs");
         Assert.That(sites, Does.Contain("case PileKind.RabbitrySite: return PileKind.Rabbitry;"));
