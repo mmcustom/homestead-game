@@ -257,7 +257,7 @@ public class HopperStockTests
         {
             "id", "kind", "position", "yaw", "contents", "litres", "contaminatedHours", "digProgress", "builtDay", "buildProgress", "depthToWater", "leachHours",
             "hopperWater", "hopperBatch", "jobItem", "jobHours", "jobCount", "soilMoisture", "cropDamage", "cropFlags", "picksTaken", "soilSpent", "chillDays",
-            "fenceSiteType", "fenceLineType", "blueprintPieces", // fence sites (2026-12-07) and the modular cabin (2026-12-12)
+            "fenceSiteType", "fenceLineType", "blueprintPieces", "addOns", // fence sites (2026-12-07) and the modular cabin (2026-12-12)
         };
         string[] actual = Find("WoodPileState").GetFields().Where(f => !f.IsStatic).Select(f => f.Name).ToArray();
         Assert.That(actual, Is.EquivalentTo(expected));

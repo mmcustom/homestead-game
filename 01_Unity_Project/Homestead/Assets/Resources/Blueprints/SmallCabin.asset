@@ -26,6 +26,8 @@ MonoBehaviour:
     name: Footing Corner
     step: 0
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 0, y: 0, z: 0}
     ringRotZ: 0
     artId: mod_footing_corner
@@ -38,6 +40,8 @@ MonoBehaviour:
     name: Footing Corner
     step: 0
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 6.3, y: 0, z: 0}
     ringRotZ: 90
     artId: mod_footing_corner
@@ -50,6 +54,8 @@ MonoBehaviour:
     name: Footing Corner
     step: 0
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 6.3, y: 4.8, z: 0}
     ringRotZ: 180
     artId: mod_footing_corner
@@ -62,6 +68,8 @@ MonoBehaviour:
     name: Footing Corner
     step: 0
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 0, y: 4.8, z: 0}
     ringRotZ: 270
     artId: mod_footing_corner
@@ -74,6 +82,8 @@ MonoBehaviour:
     name: Footing
     step: 0
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 0.9, y: 0, z: 0}
     ringRotZ: 0
     artId: mod_footing
@@ -86,6 +96,8 @@ MonoBehaviour:
     name: Footing
     step: 0
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 0.9, y: 4.8, z: 0}
     ringRotZ: 180
     artId: mod_footing
@@ -98,6 +110,8 @@ MonoBehaviour:
     name: Footing
     step: 0
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 2.4, y: 0, z: 0}
     ringRotZ: 0
     artId: mod_footing
@@ -110,6 +124,8 @@ MonoBehaviour:
     name: Footing
     step: 0
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 2.4, y: 4.8, z: 0}
     ringRotZ: 180
     artId: mod_footing
@@ -122,6 +138,8 @@ MonoBehaviour:
     name: Footing
     step: 0
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 3.9, y: 0, z: 0}
     ringRotZ: 0
     artId: mod_footing
@@ -134,6 +152,8 @@ MonoBehaviour:
     name: Footing
     step: 0
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 3.9, y: 4.8, z: 0}
     ringRotZ: 180
     artId: mod_footing
@@ -146,6 +166,8 @@ MonoBehaviour:
     name: Footing
     step: 0
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 5.4, y: 0, z: 0}
     ringRotZ: 0
     artId: mod_footing
@@ -158,6 +180,8 @@ MonoBehaviour:
     name: Footing
     step: 0
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 5.4, y: 4.8, z: 0}
     ringRotZ: 180
     artId: mod_footing
@@ -170,6 +194,8 @@ MonoBehaviour:
     name: Footing
     step: 0
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 0, y: 0.9, z: 0}
     ringRotZ: 90
     artId: mod_footing_side
@@ -182,6 +208,8 @@ MonoBehaviour:
     name: Footing
     step: 0
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 6.3, y: 0.9, z: 0}
     ringRotZ: -90
     artId: mod_footing_side
@@ -194,6 +222,8 @@ MonoBehaviour:
     name: Footing
     step: 0
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 0, y: 2.4, z: 0}
     ringRotZ: 90
     artId: mod_footing_side
@@ -206,6 +236,8 @@ MonoBehaviour:
     name: Footing
     step: 0
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 6.3, y: 2.4, z: 0}
     ringRotZ: -90
     artId: mod_footing_side
@@ -218,6 +250,8 @@ MonoBehaviour:
     name: Footing
     step: 0
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 0, y: 3.9, z: 0}
     ringRotZ: 90
     artId: mod_footing_side
@@ -230,6 +264,8 @@ MonoBehaviour:
     name: Footing
     step: 0
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 6.3, y: 3.9, z: 0}
     ringRotZ: -90
     artId: mod_footing_side
@@ -242,6 +278,8 @@ MonoBehaviour:
     name: Floor
     step: 1
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 0.9, y: 0.9, z: 0}
     ringRotZ: 0
     artId: mod_floor
@@ -254,6 +292,8 @@ MonoBehaviour:
     name: Floor
     step: 1
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 0.9, y: 2.4, z: 0}
     ringRotZ: 0
     artId: mod_floor
@@ -266,6 +306,8 @@ MonoBehaviour:
     name: Floor
     step: 1
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 0.9, y: 3.9, z: 0}
     ringRotZ: 0
     artId: mod_floor
@@ -278,6 +320,8 @@ MonoBehaviour:
     name: Floor
     step: 1
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 2.4, y: 0.9, z: 0}
     ringRotZ: 0
     artId: mod_floor
@@ -290,6 +334,8 @@ MonoBehaviour:
     name: Floor
     step: 1
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 2.4, y: 2.4, z: 0}
     ringRotZ: 0
     artId: mod_floor
@@ -302,6 +348,8 @@ MonoBehaviour:
     name: Floor
     step: 1
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 2.4, y: 3.9, z: 0}
     ringRotZ: 0
     artId: mod_floor
@@ -314,6 +362,8 @@ MonoBehaviour:
     name: Floor
     step: 1
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 3.9, y: 0.9, z: 0}
     ringRotZ: 0
     artId: mod_floor
@@ -326,6 +376,8 @@ MonoBehaviour:
     name: Floor
     step: 1
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 3.9, y: 2.4, z: 0}
     ringRotZ: 0
     artId: mod_floor
@@ -338,6 +390,8 @@ MonoBehaviour:
     name: Floor
     step: 1
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 3.9, y: 3.9, z: 0}
     ringRotZ: 0
     artId: mod_floor
@@ -350,6 +404,8 @@ MonoBehaviour:
     name: Floor
     step: 1
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 5.4, y: 0.9, z: 0}
     ringRotZ: 0
     artId: mod_floor
@@ -362,6 +418,8 @@ MonoBehaviour:
     name: Floor
     step: 1
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 5.4, y: 2.4, z: 0}
     ringRotZ: 0
     artId: mod_floor
@@ -374,6 +432,8 @@ MonoBehaviour:
     name: Floor
     step: 1
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 5.4, y: 3.9, z: 0}
     ringRotZ: 0
     artId: mod_floor
@@ -386,6 +446,8 @@ MonoBehaviour:
     name: Wall Corner
     step: 2
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 0, y: 0, z: 0}
     ringRotZ: 0
     artId: mod_log_wall_corner
@@ -400,6 +462,8 @@ MonoBehaviour:
     name: Wall Corner
     step: 2
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 6.3, y: 0, z: 0}
     ringRotZ: 0
     artId: mod_log_wall_corner_mirror
@@ -414,6 +478,8 @@ MonoBehaviour:
     name: Wall Corner
     step: 2
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 6.3, y: 4.8, z: 0}
     ringRotZ: 180
     artId: mod_log_wall_corner
@@ -428,6 +494,8 @@ MonoBehaviour:
     name: Wall Corner
     step: 2
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 0, y: 4.8, z: 0}
     ringRotZ: 180
     artId: mod_log_wall_corner_mirror
@@ -442,6 +510,8 @@ MonoBehaviour:
     name: Window Wall
     step: 2
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 0.9, y: 0, z: 0}
     ringRotZ: 0
     artId: mod_window_wall
@@ -454,6 +524,8 @@ MonoBehaviour:
     name: Log Wall
     step: 2
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 0.9, y: 4.8, z: 0}
     ringRotZ: 180
     artId: mod_log_wall
@@ -466,6 +538,8 @@ MonoBehaviour:
     name: Door Wall
     step: 2
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 2.4, y: 0, z: 0}
     ringRotZ: 0
     artId: mod_door_wall
@@ -478,6 +552,8 @@ MonoBehaviour:
     name: Window Wall
     step: 2
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 2.4, y: 4.8, z: 0}
     ringRotZ: 180
     artId: mod_window_wall
@@ -490,6 +566,8 @@ MonoBehaviour:
     name: Log Wall
     step: 2
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 3.9, y: 0, z: 0}
     ringRotZ: 0
     artId: mod_log_wall
@@ -502,6 +580,8 @@ MonoBehaviour:
     name: Log Wall
     step: 2
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 3.9, y: 4.8, z: 0}
     ringRotZ: 180
     artId: mod_log_wall
@@ -514,6 +594,8 @@ MonoBehaviour:
     name: Window Wall
     step: 2
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 5.4, y: 0, z: 0}
     ringRotZ: 0
     artId: mod_window_wall
@@ -526,6 +608,8 @@ MonoBehaviour:
     name: Log Wall
     step: 2
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 5.4, y: 4.8, z: 0}
     ringRotZ: 180
     artId: mod_log_wall
@@ -538,6 +622,8 @@ MonoBehaviour:
     name: Side Wall
     step: 2
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 0, y: 0.9, z: 0}
     ringRotZ: 90
     artId: mod_log_wall_side
@@ -550,6 +636,8 @@ MonoBehaviour:
     name: Side Wall
     step: 2
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 6.3, y: 0.9, z: 0}
     ringRotZ: -90
     artId: mod_log_wall_side
@@ -562,6 +650,8 @@ MonoBehaviour:
     name: Side Window Wall
     step: 2
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 0, y: 2.4, z: 0}
     ringRotZ: 90
     artId: mod_window_wall_side
@@ -574,6 +664,8 @@ MonoBehaviour:
     name: Side Window Wall
     step: 2
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 6.3, y: 2.4, z: 0}
     ringRotZ: -90
     artId: mod_window_wall_side
@@ -586,6 +678,8 @@ MonoBehaviour:
     name: Side Wall
     step: 2
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 0, y: 3.9, z: 0}
     ringRotZ: 90
     artId: mod_log_wall_side
@@ -598,6 +692,8 @@ MonoBehaviour:
     name: Side Wall
     step: 2
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 6.3, y: 3.9, z: 0}
     ringRotZ: -90
     artId: mod_log_wall_side
@@ -610,6 +706,8 @@ MonoBehaviour:
     name: Gable with Window
     step: 3
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 0, y: 2.4, z: 0}
     ringRotZ: 90
     artId: mod_gable_window_wall
@@ -624,6 +722,8 @@ MonoBehaviour:
     name: Gable
     step: 3
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 6.3, y: 2.4, z: 0}
     ringRotZ: -90
     artId: mod_gable_wall
@@ -638,6 +738,8 @@ MonoBehaviour:
     name: Roof Frame
     step: 4
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 3.15, y: 2.4, z: 0}
     ringRotZ: 0
     artId: mod_roof_frame
@@ -650,6 +752,8 @@ MonoBehaviour:
     name: Roof Panel
     step: 4
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 0.45, y: 0, z: 0}
     ringRotZ: 0
     artId: mod_roof
@@ -664,6 +768,8 @@ MonoBehaviour:
     name: Roof Panel
     step: 4
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 0.45, y: 4.8, z: 0}
     ringRotZ: 180
     artId: mod_roof
@@ -678,6 +784,8 @@ MonoBehaviour:
     name: Roof Panel
     step: 4
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 2.25, y: 0, z: 0}
     ringRotZ: 0
     artId: mod_roof
@@ -692,6 +800,8 @@ MonoBehaviour:
     name: Roof Panel
     step: 4
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 2.25, y: 4.8, z: 0}
     ringRotZ: 180
     artId: mod_roof
@@ -706,6 +816,8 @@ MonoBehaviour:
     name: Roof Panel
     step: 4
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 4.0499997, y: 0, z: 0}
     ringRotZ: 0
     artId: mod_roof
@@ -720,6 +832,8 @@ MonoBehaviour:
     name: Roof Panel
     step: 4
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 4.0499997, y: 4.8, z: 0}
     ringRotZ: 180
     artId: mod_roof
@@ -734,6 +848,8 @@ MonoBehaviour:
     name: Roof Panel
     step: 4
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 5.85, y: 0, z: 0}
     ringRotZ: 0
     artId: mod_roof
@@ -748,6 +864,8 @@ MonoBehaviour:
     name: Roof Panel
     step: 4
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 5.85, y: 4.8, z: 0}
     ringRotZ: 180
     artId: mod_roof
@@ -762,6 +880,8 @@ MonoBehaviour:
     name: Gable Trim
     step: 4
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 0, y: 2.4, z: 0}
     ringRotZ: -90
     artId: mod_gable_trim
@@ -774,6 +894,8 @@ MonoBehaviour:
     name: Gable Trim
     step: 4
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 6.3, y: 2.4, z: 0}
     ringRotZ: 90
     artId: mod_gable_trim
@@ -786,6 +908,8 @@ MonoBehaviour:
     name: Front Steps
     step: 5
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 2.4, y: 0, z: 0}
     ringRotZ: 0
     artId: mod_front_steps
@@ -798,6 +922,8 @@ MonoBehaviour:
     name: Door
     step: 6
     optional: 0
+    addOn: 
+    replaces: 
     ringPosition: {x: 1.895, y: 0, z: 0.37}
     ringRotZ: 0
     artId: mod_cabin_door
@@ -806,3 +932,35 @@ MonoBehaviour:
     - itemId: logs
       count: 1
     blowWeight: 1
+  - id: fireplace_hearth
+    name: Hearth & Firebox
+    step: 0
+    optional: 1
+    addOn: fireplace
+    replaces: wall_right_1
+    ringPosition: {x: 6.3, y: 2.4, z: 0}
+    ringRotZ: -90
+    artId: mod_fireplace_hearth
+    fallbackSize: {x: 1.6, y: 1.4, z: 1.2}
+    cost:
+    - itemId: stone
+      count: 8
+    - itemId: clay
+      count: 3
+    blowWeight: 3
+  - id: fireplace_chimney
+    name: Chimney
+    step: 1
+    optional: 1
+    addOn: fireplace
+    replaces: 
+    ringPosition: {x: 6.3, y: 2.4, z: 0}
+    ringRotZ: -90
+    artId: mod_fireplace_chimney
+    fallbackSize: {x: 1, y: 4.4, z: 0.8}
+    cost:
+    - itemId: stone
+      count: 8
+    - itemId: clay
+      count: 2
+    blowWeight: 3

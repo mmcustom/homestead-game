@@ -771,7 +771,7 @@ public class CreekBankTests
         Assert.That(snow.Select(f => f.Name).ToArray(), Is.EqualTo(new[] { "amount" }), "SeasonalGround still saves only the snow amount");
 
         string[] pile = Find("WoodPileState").GetFields(BindingFlags.Public | BindingFlags.Instance).Select(f => f.Name).ToArray();
-        Assert.That(pile.Length, Is.EqualTo(26), "GB3b added chillDays; WoodPileState gained only the Garden Bed's four (GB1)");   // +3: fenceSiteType, fenceLineType (fence sites), blueprintPieces (modular cabin)
+        Assert.That(pile.Length, Is.EqualTo(27), "the cabin's addOns (2026-12-19); GB3b added chillDays; WoodPileState gained only the Garden Bed's four (GB1)");   // +3: fenceSiteType, fenceLineType (fence sites), blueprintPieces (modular cabin)
         FieldInfo version = Find("SaveManager").GetField("SaveVersion", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static);
         Assert.That(version.GetRawConstantValue(), Is.EqualTo(1));
         Assert.That(LedgerSaveData.CurrentVersion, Is.EqualTo(1));

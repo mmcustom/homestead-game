@@ -22,9 +22,14 @@ public static class FurnitureArtBuilder
     static readonly (string name, float smoothness)[] Materials =
     {
         ("bed_rough_wood", 0.15f), ("bed_ticking", 0.05f), ("bed_turned_wood", 0.35f), ("bed_cloth", 0.05f), ("bed_quilt", 0.05f),
+        ("stove_iron", 0.35f), ("stove_pipe", 0.35f),   // the Wood Stove (2026-12-18): Mike's stove, and its pipe in plain black iron
     };
 
-    public static readonly string[] Prefabs = { "structure_bed_rough", "structure_bed_mattress", "structure_bed_store", "item_straw_mattress" };
+    public static readonly string[] Prefabs = { "structure_bed_rough", "structure_bed_mattress", "structure_bed_store", "item_straw_mattress",
+                                                 "structure_cabin_stove", "structure_cabinwoodstove" };
+
+    // The stove and its pipe keep the importer's own facing (Blender -Y to +Z): a fitted stove's door has always faced the fire's +Z (Campfire.SyncPieces).
+    static bool Turned(string artId) => !artId.Contains("stove");
 
     [MenuItem("Homestead/Art/Build Furniture Prefabs")]
     public static void BuildMenu() => Debug.Log(BuildAll());
@@ -56,10 +61,11 @@ public static class FurnitureArtBuilder
         }
         foreach (string t in new[] { "_NormalMap", "_MaskMap" })
             mat.SetTexture(t, null);
-        string texture = name == "bed_rough_wood" ? "bed_rough" : name;   // Mike's bed keeps its texture's own name
-        mat.SetTexture("_BaseColorMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Tex + texture + "_basecolor.png"));
-        mat.SetColor("_BaseColor", Color.white);
-        mat.SetFloat("_Metallic", 0f);
+        // Mike's bed and stove share his model's own texture; the pipe is plain black iron.
+        string texture = name == "bed_rough_wood" || name == "stove_iron" ? "bed_rough" : name == "stove_pipe" ? null : name;
+        mat.SetTexture("_BaseColorMap", texture != null ? AssetDatabase.LoadAssetAtPath<Texture2D>(Tex + texture + "_basecolor.png") : null);
+        mat.SetColor("_BaseColor", texture != null ? Color.white : new Color(0.06f, 0.06f, 0.065f, 1f));
+        mat.SetFloat("_Metallic", name.StartsWith("stove") ? 0.6f : 0f);
         mat.SetFloat("_Smoothness", smoothness);
         UnityEngine.Rendering.HighDefinition.HDMaterial.ValidateMaterial(mat);
         EditorUtility.SetDirty(mat);
@@ -82,7 +88,7 @@ public static class FurnitureArtBuilder
             go.name = "Model";
             go.transform.SetParent(root.transform, false);
             go.transform.localPosition = Vector3.zero;
-            go.transform.localRotation = Quaternion.Euler(0f, 180f, 0f) * source.transform.localRotation;   // keep the importer's own turn (Blender Z up)
+            go.transform.localRotation = Quaternion.Euler(0f, Turned(artId) ? 180f : 0f, 0f) * source.transform.localRotation;   // keep the importer's own turn (Blender Z up)
             Bounds b = default;
             bool any = false;
             foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true))
@@ -95,9 +101,12 @@ public static class FurnitureArtBuilder
                 if (!any) { b = r.bounds; any = true; }
                 else b.Encapsulate(r.bounds);
             }
-            var box = root.AddComponent<BoxCollider>();
-            box.center = b.center;
-            box.size = b.size;
+            if (artId != "structure_cabinwoodstove")   // the pipe has nothing to aim at: E, R, F and G go to the stove's fire
+            {
+                var box = root.AddComponent<BoxCollider>();
+                box.center = b.center;
+                box.size = b.size;
+            }
             PrefabUtility.SaveAsPrefabAsset(root, Dir + artId + ".prefab");
             return artId;
         }

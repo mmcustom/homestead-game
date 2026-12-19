@@ -67,7 +67,7 @@ public class Tripod : MonoBehaviour, IInteractable, ISecondaryInteractable
 
     public bool DrawnAsTripod { get; private set; } = true;
     bool OnStove => state != null && !DrawnAsTripod && HearthRules.Has(state.upgrades, HearthRules.Piece.Stove);
-    const float StoveTop = 0.62f;   // the cooktop's height above the fire's spot (Campfire.SyncPieces draws the stove)
+    const float StoveTop = 0.72f;   // the cooktop's height above the fire's spot (Campfire.SyncPieces draws the stove; Mike's stove, 2026-12-18)
     const float CranePostX = 0.62f;
     public const string CraneArtPath = "Art/structure_cooking_crane";
 

@@ -58,12 +58,15 @@ public class BlueprintPieceView : MonoBehaviour, IInteractable, ISecondaryIntera
     BuildingBlueprint Blueprint => site.Blueprint;
     BlueprintPiece Piece => Blueprint.pieces.Find(p => p.id == pieceId);
     BlueprintPieceState State => BlueprintRules.StateFor(Site.blueprintPieces, pieceId);
-    bool Finished => Site == null || Site.kind != PileKind.CabinBlueprintSite;   // a finished cabin's pieces are just walls
+    // A finished cabin's pieces are just walls, except a laid-out add-on's ghosts (the Fireplace & Chimney, 2026-12-19).
+    bool Finished => Site == null || (Site.kind != PileKind.CabinBlueprintSite && !AddOnGhost);
+    bool AddOnGhost => Site != null && Site.kind == PileKind.ModularCabin && Piece != null && Piece.optional && (State == null || !State.built);
+    static string AddOnName(BlueprintPiece p) => p != null && p.addOn == FireplaceRules.AddOn ? FireplaceRules.Name : p?.addOn;
 
     static int InPack(string itemId) => InventoryManager.Instance != null ? InventoryManager.Instance.Player.Count(itemId) : 0;
     static string NameOf(string itemId) => ItemDatabase.Get(itemId)?.DisplayName ?? itemId;
 
-    public string PromptHeader => Finished || Piece == null ? null : BlueprintRules.PieceHeader(Blueprint, Site.blueprintPieces, Piece, InPack, NameOf);
+    public string PromptHeader => Finished || Piece == null ? null : BlueprintRules.PieceHeader(Blueprint, Site.blueprintPieces, Piece, InPack, NameOf, AddOnName(Piece));
 
     // With the Hammer in hand, E on a piece with nothing to take back offers to take the whole site down, on a second press within a few
     // seconds (the old cabin's rule), giving back what is stocked and half of what is built.
@@ -90,6 +93,8 @@ public class BlueprintPieceView : MonoBehaviour, IInteractable, ISecondaryIntera
                 return "Take materials back";
             if (!WoodManager.HammerEquipped)
                 return "";
+            if (AddOnGhost)
+                return Confirming ? "Confirm: cancel the fireplace" : "Cancel the fireplace  (gives back what's stocked and half of what's built)";
             return Confirming ? "Confirm: take the whole site down" : "Take the whole site down  (gives back what's stocked and half of what's built)";
         }
     }
@@ -110,10 +115,15 @@ public class BlueprintPieceView : MonoBehaviour, IInteractable, ISecondaryIntera
         if (!Confirming)
         {
             confirmUntil = Time.unscaledTime + ConfirmSeconds;
-            ToolStatus.Flash("Take the whole site down? Use E on it again within 5 seconds to confirm.", ConfirmSeconds);
+            ToolStatus.Flash(AddOnGhost ? "Cancel the fireplace? Use E on it again within 5 seconds to confirm." : "Take the whole site down? Use E on it again within 5 seconds to confirm.", ConfirmSeconds);
             return;
         }
         confirmUntil = 0f;
+        if (AddOnGhost)
+        {
+            ToolStatus.Flash(WoodManager.Instance.CancelFireplace(Site), 6f);
+            return;
+        }
         ToolStatus.Flash(WoodManager.Instance.DismantleBlueprintSite(Site, site.transform), 6f);
     }
 

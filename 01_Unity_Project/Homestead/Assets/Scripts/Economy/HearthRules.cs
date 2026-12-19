@@ -83,7 +83,7 @@ public static class HearthRules
 
     // --- Which fire takes which piece ---
 
-    public enum Host { Hearth, Kitchen, Campfire, Grill }
+    public enum Host { Hearth, Kitchen, Campfire, Grill, Fireplace }   // Fireplace: the modular cabin's stone fireplace (2026-12-19), an open hearth
 
     public enum Fit { Ok, Lit, WrongFire, Already, StoveFirst, OpenHearthFirst, TripodFirst, NeedStone }
 
@@ -104,7 +104,7 @@ public static class HearthRules
                 break;
             case Piece.FireBack:
             case Piece.Screen:
-                if (host != Host.Hearth) return Fit.WrongFire;
+                if (host != Host.Hearth && host != Host.Fireplace) return Fit.WrongFire;
                 if (Has(flags, Piece.Stove)) return Fit.StoveFirst;
                 break;
             case Piece.Crane:

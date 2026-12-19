@@ -87,11 +87,19 @@ public static class ItemIconRenderer
             else
                 jobs.Add(new Job { file = ItemIcons.BuildPrefix.Substring("Icons/".Length) + key, prefab = prefab, tool = true, pitch = SteepRoof(artId) ? 58f : 0f });
         }
-        GameObject cabin = null;
+        GameObject cabin = null, fireplace = null;
         foreach (PileKind kind in System.Enum.GetValues(typeof(PileKind)))
         {
             if (kind == PileKind.Felled)
                 continue;
+            // The stone Fireplace & Chimney (2026-12-19): its two add-on pieces.
+            if (kind == PileKind.CabinFireplace)
+            {
+                if (fireplace == null)
+                    fireplace = AssembledAddOn(FireplaceRules.AddOn);
+                jobs.Add(new Job { file = ItemIcons.BuildPrefix.Substring("Icons/".Length) + kind.ToString().ToLowerInvariant(), prefab = fireplace, tool = true });
+                continue;
+            }
             // The modular Small Cabin has no single model: its icon is the whole cabin, put together from its required pieces (2026-12-12).
             if (kind == PileKind.CabinBlueprintSite || kind == PileKind.ModularCabin)
             {
@@ -101,7 +109,8 @@ public static class ItemIconRenderer
                 continue;
             }
             // A Raised Bed's site becomes a Garden Bed with a frame: its icon is the frame (Gardening GB2).
-            Add(kind.ToString().ToLowerInvariant(), kind == PileKind.RaisedBedSite ? "structure_gardenbed_raised" : ArtSwap.StructureId(BuiltFrom(kind)));
+            // The modular cabin's Wood Stove (2026-12-18): its own art is only its stovepipe, so its icon is the stove.
+            Add(kind.ToString().ToLowerInvariant(), kind == PileKind.RaisedBedSite ? "structure_gardenbed_raised" : kind == PileKind.CabinWoodStove ? "structure_cabin_stove" : ArtSwap.StructureId(BuiltFrom(kind)));
         }
         Add("campfire", "effect_campfire");
         Add("tripod", "structure_tripod");
@@ -113,7 +122,21 @@ public static class ItemIconRenderer
         {
             if (cabin != null)
                 Object.DestroyImmediate(cabin);
+            if (fireplace != null)
+                Object.DestroyImmediate(fireplace);
         }
+    }
+
+    // An add-on of the modular cabin, its pieces put together (the Fireplace & Chimney).
+    static GameObject AssembledAddOn(string addOn)
+    {
+        var root = new GameObject("structure_" + addOn) { hideFlags = HideFlags.DontSave };
+        foreach (BlueprintPiece piece in SmallCabinBlueprint.Load().pieces)
+            if (piece.optional && piece.addOn == addOn)
+                BlueprintArt.Spawn(piece, root.transform);
+        foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+            t.gameObject.hideFlags = HideFlags.DontSave;
+        return root;
     }
 
     // The modular Small Cabin as the placement ghost shows it: every required piece in place (not the porch, shutters or flower boxes).

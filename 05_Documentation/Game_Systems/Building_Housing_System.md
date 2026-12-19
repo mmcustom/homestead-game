@@ -785,3 +785,24 @@ Spec `docs/superpowers/specs/2026-12-18-furniture-design.md`, plan `docs/superpo
 - **Also changed.**
   - Hammering a cabin piece takes 2 blows (was 3).
   - The Workshop screen fits a fifth row and answers the 5 key.
+
+## WOOD STOVE BUILT 2026-12-18 (EditMode tests pass; awaiting Mike's Play Mode playtest, UNCOMMITTED, branch `wood-stove`)
+
+Spec `docs/superpowers/specs/2026-12-18-wood-stove-design.md`, plan `docs/superpowers/plans/2026-12-18-wood-stove.md`.
+
+- **Setting it up.** The store-bought Wood Stove (`cabin_stove`) is set up from the Build tab (Home and Shelter, "Set Up", no Hammer). It goes in a finished modular cabin's one stove spot: on the back wall, a metre right of centre, its door facing the room (`StoveRules`). It is a house fitting, `PileKind.CabinWoodStove`, and setting it up creates the cabin's fire there with the Stove piece fitted.
+- **Using it.** It's that fire. E, R, F and G work as at any fire. It burns half the wood, and a pot sits on its top (now at 0.72 m). The stove's own art is just its stovepipe, so aiming goes to the fire.
+- **Taking it out.** With the Hammer, fire out, R takes the whole stove out. You get back the stove, any pot on it, the unburnt Firewood and the Ash. It can't be taken out while lit. Dismantling the cabin takes the stove out first, and is refused while the stove's fire burns.
+- **Art.** Mike's cast-iron stove from `mod_interior_furniture1`, scaled to 0.55 m wide, replacing my old placeholder (the old cabin's fitted stove uses it too), plus my stovepipe through the back roof slope. Everything is in `Art/Blender_Work/cabin_stove`.
+- **The old cabin** is unchanged: the stove still fits its open hearth with R.
+
+## STONE FIREPLACE BUILT 2026-12-19 (EditMode tests pass; awaiting Mike's Play Mode playtest; branch `wood-stove`)
+
+Spec `docs/superpowers/specs/2026-12-19-stone-fireplace-design.md`, plan `docs/superpowers/plans/2026-12-19-stone-fireplace.md`.
+
+- **Where.** Outside the finished modular cabin's right gable end, on the middle of the right wall, like Mike's concept picture. Once its first piece is built, that wall section's window is replaced by a log section with the fireplace opening.
+- **Building it.** From the Build tab (Home and Shelter, "Fireplace & Chimney", "Lay Out"): free, no Hammer. It is refused if the cabin isn't finished, already has one, or something stands where the chimney goes. Laying it out shows two ghost pieces on the cabin, stocked (R), taken back (E) and hammered like the cabin's own: the **Hearth & Firebox** (8 Stone, 3 Clay) and then the **Chimney** (8 Stone, 2 Clay), each taking three times a wall's blows. They are optional add-on pieces of the cabin's blueprint (`BlueprintPiece.addOn`, `replaces`); the cabin's saved state lists what is laid out (`WoodPileState.addOns`). Costs and blows can be tuned in the blueprint asset.
+- **Cancelling.** With the Hammer, E twice on a ghost piece: what was stocked comes back, plus half of what was built, and the window comes back.
+- **Using it.** When the Chimney is built, the fire appears in the firebox (unlit, no fuel). It's an open hearth (`HearthRules.Host.Fireplace`): R feeds it, E lights it, it warms you near it and asleep. The Fire Back, Cooking Crane and Damper & Fire Screen fit it; the Wood Stove and the Stone Fire Ring don't. Smoke rises from the chimney while it burns. A cabin can have the stove and the fireplace.
+- **Taking it down.** With the Hammer and the fire out, R takes its fitted pieces out one by one, then takes the fireplace down. You get back the fire's pieces, any pot, unburnt Firewood and Ash, and half its Stone and Clay, and the window comes back. Dismantling the cabin takes it down first (or cancels it if it's still going up), and is refused while it burns.
+- **Art.** Mike's `mod_fireplace`, mirrored to centre its opening, scaled and split into the two pieces, with the wall section built by the cabin's own log-wall script. Everything is in `Art/Blender_Work/fireplace`.

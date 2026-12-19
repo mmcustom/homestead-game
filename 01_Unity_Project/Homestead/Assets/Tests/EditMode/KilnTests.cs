@@ -314,7 +314,7 @@ public class KilnTests
         Assert.That((int)Kind("PotterShed"), Is.EqualTo(36));
         Assert.That((int)Kind("KilnSite"), Is.EqualTo(37));
         Assert.That((int)Kind("Kiln"), Is.EqualTo(38));
-        Assert.That(Enum.GetValues(Find("PileKind")).Length, Is.EqualTo(131)); // the seven furniture kinds (2026-12-18); // the Rabbitry and its site (L3); // the Milk Stand (L2b); the Goat Shed and its site (L2a)   // +8 (2026-12-12): Split Rail Fence, Fence Site, Fence Supply; the cabin's site and modular cabin; three Step Ladders
+        Assert.That(Enum.GetValues(Find("PileKind")).Length, Is.EqualTo(133)); // the Wood Stove and the seven furniture kinds (2026-12-18); // the Rabbitry and its site (L3); // the Milk Stand (L2b); the Goat Shed and its site (L2a)   // +8 (2026-12-12): Split Rail Fence, Fence Site, Fence Supply; the cabin's site and modular cabin; three Step Ladders
     }
 
     [Test]
@@ -572,7 +572,7 @@ public class KilnTests
         Assert.That(Static("WellsAndOuthouses", "KilnPhaseOf", doneBack), Is.EqualTo(PotteryRules.KilnPhase.Done));
 
         string[] fields = pile.GetFields(BindingFlags.Public | BindingFlags.Instance).Select(f => f.Name).ToArray();
-        Assert.That(fields.Length, Is.EqualTo(26), "GB3b added chillDays; WoodPileState: the Kiln added none; the Garden Bed (GB1) added four; the Leach Hopper stock added hopperWater and hopperBatch");   // +3: fenceSiteType, fenceLineType (fence sites), blueprintPieces (modular cabin)
+        Assert.That(fields.Length, Is.EqualTo(27), "the cabin's addOns (2026-12-19); GB3b added chillDays; WoodPileState: the Kiln added none; the Garden Bed (GB1) added four; the Leach Hopper stock added hopperWater and hopperBatch");   // +3: fenceSiteType, fenceLineType (fence sites), blueprintPieces (modular cabin)
         FieldInfo version = Find("SaveManager").GetField("SaveVersion", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static);
         Assert.That(version.GetRawConstantValue(), Is.EqualTo(1));
         Assert.That(LedgerSaveData.CurrentVersion, Is.EqualTo(1));

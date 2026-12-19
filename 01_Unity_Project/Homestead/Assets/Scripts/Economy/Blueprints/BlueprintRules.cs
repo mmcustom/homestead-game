@@ -24,8 +24,103 @@ public static class BlueprintRules
         return lowest;
     }
 
+    // A required piece's step opens in order; an add-on piece opens once the building is done and the add-on's earlier pieces are built.
     public static bool StepOpen(BuildingBlueprint bp, IList<BlueprintPieceState> states, BlueprintPiece piece) =>
-        piece.step <= CurrentStep(bp, states);
+        piece.optional ? Complete(bp, states) && AddOnOpen(bp, states, piece) : piece.step <= CurrentStep(bp, states);
+
+    // --- Add-ons (docs/superpowers/specs/2026-12-19-stone-fireplace-design.md): optional pieces laid out on a finished building ---
+
+    // Every piece of the same add-on with a lower step is built.
+    public static bool AddOnOpen(BuildingBlueprint bp, IList<BlueprintPieceState> states, BlueprintPiece piece)
+    {
+        foreach (BlueprintPiece p in bp.pieces)
+        {
+            if (p == piece || !p.optional || p.addOn != piece.addOn || p.step >= piece.step)
+                continue;
+            BlueprintPieceState s = StateFor(states, p.id);
+            if (s == null || !s.built)
+                return false;
+        }
+        return true;
+    }
+
+    // Whether a finished building draws a piece: what is built (unless a built add-on piece replaces it), and an add-on's pieces once it is laid out.
+    public static bool ShownOnFinished(BuildingBlueprint bp, IList<BlueprintPieceState> states, BlueprintPiece piece, Func<string, bool> laidOut)
+    {
+        BlueprintPieceState s = StateFor(states, piece.id);
+        if (s != null && s.built)
+            return !IsReplaced(bp, states, piece.id);
+        return piece.optional && !string.IsNullOrEmpty(piece.addOn) && laidOut != null && laidOut(piece.addOn);
+    }
+
+    // A built piece stands in this one's place.
+    public static bool IsReplaced(BuildingBlueprint bp, IList<BlueprintPieceState> states, string pieceId)
+    {
+        foreach (BlueprintPiece p in bp.pieces)
+        {
+            if (p.replaces != pieceId)
+                continue;
+            BlueprintPieceState s = StateFor(states, p.id);
+            if (s != null && s.built)
+                return true;
+        }
+        return false;
+    }
+
+    public static bool AddOnComplete(BuildingBlueprint bp, IList<BlueprintPieceState> states, string addOn)
+    {
+        bool any = false;
+        foreach (BlueprintPiece p in bp.pieces)
+        {
+            if (!p.optional || p.addOn != addOn)
+                continue;
+            any = true;
+            BlueprintPieceState s = StateFor(states, p.id);
+            if (s == null || !s.built)
+                return false;
+        }
+        return any;
+    }
+
+    // Taking an add-on down or cancelling it: what is stocked comes back whole, and half (rounded down) of what its built pieces took.
+    public static List<BlueprintCost> AddOnRefund(BuildingBlueprint bp, IList<BlueprintPieceState> states, string addOn)
+    {
+        var whole = new Dictionary<string, int>();
+        var halves = new Dictionary<string, int>();
+        foreach (BlueprintPiece p in bp.pieces)
+        {
+            if (!p.optional || p.addOn != addOn)
+                continue;
+            BlueprintPieceState s = StateFor(states, p.id);
+            if (s == null)
+                continue;
+            if (s.built)
+                foreach (BlueprintCost c in p.cost)
+                    Add(halves, c.itemId, c.count);
+            else if (s.stocked != null)
+                foreach (BlueprintCost c in s.stocked)
+                    Add(whole, c.itemId, c.count);
+        }
+        foreach (var kv in halves)
+            Add(whole, kv.Key, kv.Value / 2);
+        return ToList(whole);
+    }
+
+    // Clears an add-on's pieces (unbuilt, nothing stocked, no progress); the building's own pieces are untouched.
+    public static void ResetAddOn(BuildingBlueprint bp, IList<BlueprintPieceState> states, string addOn)
+    {
+        foreach (BlueprintPiece p in bp.pieces)
+        {
+            if (!p.optional || p.addOn != addOn)
+                continue;
+            BlueprintPieceState s = StateFor(states, p.id);
+            if (s == null)
+                continue;
+            s.built = false;
+            s.progress = 0f;
+            s.stocked?.Clear();
+        }
+    }
 
     public static int Needs(BlueprintPiece piece, string itemId)
     {
@@ -140,6 +235,22 @@ public static class BlueprintRules
 
     public static string NotYet(BuildingBlueprint bp, BlueprintPiece piece, IList<BlueprintPieceState> states)
     {
+        if (piece.optional)
+        {
+            if (!Complete(bp, states))
+                return $"Finish the {bp.displayName} first";
+            BlueprintPiece before = null;
+            foreach (BlueprintPiece p in bp.pieces)
+            {
+                if (!p.optional || p.addOn != piece.addOn || p.step >= piece.step)
+                    continue;
+                BlueprintPieceState ps = StateFor(states, p.id);
+                if ((ps == null || !ps.built) && (before == null || p.step < before.step))
+                    before = p;
+            }
+            if (before != null)
+                return $"Build the {before.name} first";
+        }
         int step = Mathf.Clamp(CurrentStep(bp, states), 0, bp.stepNames.Length - 1);
         return $"Build the {bp.stepNames[step]} first";
     }
@@ -150,6 +261,23 @@ public static class BlueprintRules
     // (later steps hid the footing and caught the player's aim, playtest 2026-12-12). Optional add-ons show only once built.
     public static bool ShownWhileBuilding(BlueprintPiece piece, BlueprintPieceState state, int currentStep) =>
         (state != null && state.built) || (!piece.optional && piece.step == currentStep);
+
+    // How many of an add-on's pieces are built, and how many it has.
+    public static int AddOnProgress(BuildingBlueprint bp, IList<BlueprintPieceState> states, string addOn, out int total)
+    {
+        int built = 0;
+        total = 0;
+        foreach (BlueprintPiece p in bp.pieces)
+        {
+            if (!p.optional || p.addOn != addOn)
+                continue;
+            total++;
+            BlueprintPieceState s = StateFor(states, p.id);
+            if (s != null && s.built)
+                built++;
+        }
+        return built;
+    }
 
     // How many of a step's required pieces are built, and how many it has.
     public static int StepProgress(BuildingBlueprint bp, IList<BlueprintPieceState> states, int step, out int total)
@@ -168,11 +296,20 @@ public static class BlueprintRules
         return built;
     }
 
-    public static string PieceHeader(BuildingBlueprint bp, IList<BlueprintPieceState> states, BlueprintPiece piece, Func<string, int> packCount, Func<string, string> displayName)
+    public static string PieceHeader(BuildingBlueprint bp, IList<BlueprintPieceState> states, BlueprintPiece piece, Func<string, int> packCount, Func<string, string> displayName, string addOnName = null)
     {
-        int steps = bp.stepNames.Length;
-        int built = StepProgress(bp, states, piece.step, out int total);
-        string head = $"{piece.name} (Step {piece.step + 1} of {steps}: {bp.stepNames[Mathf.Clamp(piece.step, 0, steps - 1)]}, {built} of {total} built)";
+        string head;
+        if (piece.optional)
+        {
+            int done = AddOnProgress(bp, states, piece.addOn, out int all);
+            head = $"{piece.name} ({addOnName ?? piece.addOn}: {done} of {all} built)";
+        }
+        else
+        {
+            int steps = bp.stepNames.Length;
+            int built = StepProgress(bp, states, piece.step, out int total);
+            head = $"{piece.name} (Step {piece.step + 1} of {steps}: {bp.stepNames[Mathf.Clamp(piece.step, 0, steps - 1)]}, {built} of {total} built)";
+        }
         BlueprintPieceState s = StateFor(states, piece.id);
         if (s != null && s.built)
             return head + "\nBuilt";

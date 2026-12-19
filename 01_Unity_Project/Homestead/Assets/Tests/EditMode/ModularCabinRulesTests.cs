@@ -35,7 +35,7 @@ public class ModularCabinRulesTests
         Assert.That(BlueprintRules.ShownWhileBuilding(wall, BlueprintRules.StateFor(states, wall.id), 2), Is.True);
         BlueprintPiece optional = bp.pieces.FirstOrDefault(p => p.optional);
         if (optional != null)
-            Assert.That(BlueprintRules.ShownWhileBuilding(optional, BlueprintRules.StateFor(states, optional.id), optional.step), Is.False);
+            Assert.That(BlueprintRules.ShownWhileBuilding(optional, BlueprintRules.StateFor(BlueprintRules.NewStates(bp), optional.id), optional.step), Is.False, "an unbuilt add-on piece never shows on a site");
     }
 
     [Test]
@@ -73,9 +73,9 @@ public class ModularCabinRulesTests
         };
         foreach (var kv in expected)
             Assert.That(bp.pieces.Count(p => p.artId == kv.Key), Is.EqualTo(kv.Value), kv.Key);
-        Assert.That(bp.pieces.Count, Is.EqualTo(63));
-        Assert.That(bp.pieces.All(p => !p.optional), Is.True, "every piece of this cabin is required");
-        Assert.That(bp.pieces.Select(p => p.id).Distinct().Count(), Is.EqualTo(63), "ids are unique");
+        Assert.That(bp.pieces.Count(p => !p.optional), Is.EqualTo(63), "63 required pieces");
+        Assert.That(bp.pieces.Where(p => p.optional).Select(p => p.id), Is.EquivalentTo(new[] { FireplaceRules.HearthId, FireplaceRules.ChimneyId }), "only the fireplace add-on (2026-12-19) is optional");
+        Assert.That(bp.pieces.Select(p => p.id).Distinct().Count(), Is.EqualTo(65), "ids are unique");
     }
 
     [Test]

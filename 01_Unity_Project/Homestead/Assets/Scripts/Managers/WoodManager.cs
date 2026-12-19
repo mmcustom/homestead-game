@@ -44,7 +44,7 @@ public class FelledTree
 // Kitchen add-ons, batch 1: Countertop, Shelving, Grill (a Wood-Fired Grill: a second furnished fire) and SlopSink stand in the four fixed slots of a finished Kitchen
 // (Setbacks.KitchenLayout; WoodManager.AddonSlots). Single-step builds with the Hammer; the slot is just their position, so there is no parent link saved.
 // (Saved as numbers, so new kinds go on the end.)
-public enum PileKind { Felled, WoodStorage, RockStorage, WaterBarrel, FoodCache, StorageBin, Tent, LeanTo, Cabin, CabinSite, ToolRack, TarpShelter, RainBarrel, WellSite, Well, Outhouse, OuthouseSite, WaterBarrelSite, RainBarrelSite, FoodCacheSite, WoodShedSite, WoodShed, KitchenSite, KitchenRoofSite, Kitchen, Countertop, Shelving, Grill, SlopSink, LeachHopperSite, LeachHopper, HandCartSite, HandCart, WorkshopSite, Workshop, PotterSite, PotterShed, KilnSite, Kiln, CharcoalPitSite, CharcoalPit, BloomerySite, Bloomery, SmithySite, Smithy, CompostBin, DryingRack, SmokehouseSite, Smokehouse, RootCellarSite, RootCellar, SawPitSite, SawPit, SaltBarrel, HideFrame, TanningVat, SawmillSite, Sawmill, GardenBed, TanningVatSite, RaisedBedSite, WattleFence, DeerFence, FenceGate, ColdFrameSmall, ColdFrameMedium, ColdFrameLarge, HoopHouseSiteSmall, HoopHouseSiteMedium, HoopHouseSiteLarge, HoopHouseSmall, HoopHouseMedium, HoopHouseLarge, GlassHouseSiteSmall, GlassHouseSiteMedium, GlassHouseSiteLarge, GlassHouseSmall, GlassHouseMedium, GlassHouseLarge, SeedlingBench, GreenhouseStove, PropaneHeater, WaterBarrels, HoseBib, HoseReel, HandPump, FuelPump, VentOpener, DeliveryPad, PoleBarnSiteSmall, PoleBarnSiteMedium, PoleBarnSiteLarge, PoleBarnSmall, PoleBarnMedium, PoleBarnLarge, DrilledWellSite, DrilledWell, PowerShed, SolarRack, Generator, ThermostatController, ElectricHeater, SinkFaucet, BatteryCharger, PowerShedSite, CabinPropaneHeater, CabinElectricHeater, ChickenCoopSite, ChickenCoopKitSite, ChickenCoop, ProcessingStation, GoatShedSite, GoatShed, MilkStand, RabbitrySite, Rabbitry, SplitRailFence, FenceSite, FenceSupply, CabinBlueprintSite, ModularCabin, StepLadder6, StepLadder8, StepLadder10, RoughStool, Chair, Table, EndTable, BedRough, BedMattress, BedStore }
+public enum PileKind { Felled, WoodStorage, RockStorage, WaterBarrel, FoodCache, StorageBin, Tent, LeanTo, Cabin, CabinSite, ToolRack, TarpShelter, RainBarrel, WellSite, Well, Outhouse, OuthouseSite, WaterBarrelSite, RainBarrelSite, FoodCacheSite, WoodShedSite, WoodShed, KitchenSite, KitchenRoofSite, Kitchen, Countertop, Shelving, Grill, SlopSink, LeachHopperSite, LeachHopper, HandCartSite, HandCart, WorkshopSite, Workshop, PotterSite, PotterShed, KilnSite, Kiln, CharcoalPitSite, CharcoalPit, BloomerySite, Bloomery, SmithySite, Smithy, CompostBin, DryingRack, SmokehouseSite, Smokehouse, RootCellarSite, RootCellar, SawPitSite, SawPit, SaltBarrel, HideFrame, TanningVat, SawmillSite, Sawmill, GardenBed, TanningVatSite, RaisedBedSite, WattleFence, DeerFence, FenceGate, ColdFrameSmall, ColdFrameMedium, ColdFrameLarge, HoopHouseSiteSmall, HoopHouseSiteMedium, HoopHouseSiteLarge, HoopHouseSmall, HoopHouseMedium, HoopHouseLarge, GlassHouseSiteSmall, GlassHouseSiteMedium, GlassHouseSiteLarge, GlassHouseSmall, GlassHouseMedium, GlassHouseLarge, SeedlingBench, GreenhouseStove, PropaneHeater, WaterBarrels, HoseBib, HoseReel, HandPump, FuelPump, VentOpener, DeliveryPad, PoleBarnSiteSmall, PoleBarnSiteMedium, PoleBarnSiteLarge, PoleBarnSmall, PoleBarnMedium, PoleBarnLarge, DrilledWellSite, DrilledWell, PowerShed, SolarRack, Generator, ThermostatController, ElectricHeater, SinkFaucet, BatteryCharger, PowerShedSite, CabinPropaneHeater, CabinElectricHeater, ChickenCoopSite, ChickenCoopKitSite, ChickenCoop, ProcessingStation, GoatShedSite, GoatShed, MilkStand, RabbitrySite, Rabbitry, SplitRailFence, FenceSite, FenceSupply, CabinBlueprintSite, ModularCabin, StepLadder6, StepLadder8, StepLadder10, RoughStool, Chair, Table, EndTable, BedRough, BedMattress, BedStore, CabinWoodStove, CabinFireplace }
 
 [Serializable]
 public class WoodPileState
@@ -93,6 +93,9 @@ public class WoodPileState
     // A modular building site's pieces: built or not, Hammer progress, what is stocked in each (docs/superpowers/specs/2026-12-11-modular-buildings-design.md).
     // Empty for every other pile, and for piles saved before modular buildings.
     public List<BlueprintPieceState> blueprintPieces = new List<BlueprintPieceState>();
+    // The add-ons laid out on a finished modular building ("fireplace", docs/superpowers/specs/2026-12-19-stone-fireplace-design.md). Null in a
+    // save from before add-ons: read as none (WoodManager.HasAddOn).
+    public List<string> addOns;
 
     public int Count(string itemId)
     {
@@ -1780,14 +1783,18 @@ public class WoodManager : MonoBehaviour, ISaveable
 
     // What is fitted in a spot inside a greenhouse: the heat (G4), the Hose Bib (G5) and the Vent Opener (G6, which also fits a Cold Frame).
     // The Small Cabin's heaters (H1) are fittings too, in the cabin's heater spot.
-    public static bool IsHouseFitting(PileKind kind) => IsHeatKind(kind) || kind == PileKind.HoseBib || kind == PileKind.VentOpener || kind == PileKind.ThermostatController || CabinHeat.IsKind(kind);
+    public static bool IsHouseFitting(PileKind kind) => IsHeatKind(kind) || kind == PileKind.HoseBib || kind == PileKind.VentOpener || kind == PileKind.ThermostatController || CabinHeat.IsKind(kind)
+        || kind == PileKind.CabinWoodStove
+        || kind == PileKind.CabinFireplace;   // the stone Fireplace & Chimney (2026-12-19): laid out on the cabin, no pile of its own
 
     // Which spot a fitting takes: the heater spot (stove or heater), the barrel spot, the hose bib's, or the vent opener's.
-    static int SpotGroup(PileKind kind) => kind == PileKind.WaterBarrels ? 1 : kind == PileKind.HoseBib ? 2 : kind == PileKind.VentOpener ? 3 : kind == PileKind.ThermostatController ? 4 : CabinHeat.IsKind(kind) ? 5 : 0;
+    static int SpotGroup(PileKind kind) => kind == PileKind.WaterBarrels ? 1 : kind == PileKind.HoseBib ? 2 : kind == PileKind.VentOpener ? 3 : kind == PileKind.ThermostatController ? 4 : CabinHeat.IsKind(kind) ? 5 : kind == PileKind.CabinWoodStove ? 6 : kind == PileKind.CabinFireplace ? 7 : 0;
 
     // What a fitting can go in: a walk-in greenhouse, or for the Vent Opener (G6) a Cold Frame too.
     public static bool IsFittingHost(PileKind fitting, PileKind host) =>
-        CabinHeat.IsKind(fitting) ? IsFinishedCabin(host) : IsWalkIn(host) || (fitting == PileKind.VentOpener && IsColdFrame(host)); // a cabin heater goes only in a Small Cabin (H1)
+        fitting == PileKind.CabinWoodStove ? host == PileKind.ModularCabin   // the Wood Stove: only in the modular cabin, at its stove spot (2026-12-18)
+        : fitting == PileKind.CabinFireplace ? host == PileKind.ModularCabin   // the Fireplace & Chimney: outside the modular cabin's right gable (2026-12-19)
+        : CabinHeat.IsKind(fitting) ? IsFinishedCabin(host) : IsWalkIn(host) || (fitting == PileKind.VentOpener && IsColdFrame(host)); // a cabin heater goes only in a Small Cabin (H1)
 
     // The Cold Frame or greenhouse a Vent Opener is fitted to (G6), or null.
     public WoodPileState OpenerHost(WoodPileState opener)
@@ -1818,6 +1825,24 @@ public class WoodManager : MonoBehaviour, ISaveable
                 return false;
             world = CabinHeat.SpotOf(house);
             yaw = house.yaw + CabinHeat.SpotYaw;
+            return true;
+        }
+        // The Wood Stove (2026-12-18): the modular cabin's stove spot on its back wall, facing into the room.
+        if (heatKind == PileKind.CabinWoodStove)
+        {
+            if (house.kind != PileKind.ModularCabin)
+                return false;
+            world = StoveSpotOf(house);
+            yaw = house.yaw + StoveRules.SpotYaw;
+            return true;
+        }
+        // The Fireplace & Chimney (2026-12-19): outside the modular cabin's right gable end, centred on its middle wall section.
+        if (heatKind == PileKind.CabinFireplace)
+        {
+            if (house.kind != PileKind.ModularCabin)
+                return false;
+            world = FireplaceSpotOf(house);
+            yaw = house.yaw;   // the Build ghost is the fireplace's own pieces, drawn in the cabin's frame (PlacementGhost)
             return true;
         }
         // The Vent Opener (G6): inside a Cold Frame's back wall, or inside a greenhouse's front wall right of the door.
@@ -1887,7 +1912,7 @@ public class WoodManager : MonoBehaviour, ISaveable
             if (!IsFittingHost(heatKind, pile.kind) || Vector3.Distance(pile.position, near) > range + 10f)
                 continue;
             if (HeatSlotOf(pile, heatKind, out Vector3 world, out float yaw) && Vector3.Distance(world, near) <= range)
-                slots.Add((world, yaw, pile, HeatInSlot(pile, heatKind) != null));
+                slots.Add((world, yaw, pile, HeatInSlot(pile, heatKind) != null || (heatKind == PileKind.CabinFireplace && HasAddOn(pile, FireplaceRules.AddOn))));
         }
         return slots;
     }
@@ -1908,16 +1933,22 @@ public class WoodManager : MonoBehaviour, ISaveable
         if (house == null)
         {
             WoodPileState inside = HouseAt(spot.point);
-            reason = CabinHeat.IsKind(kind) ? HearthRules.HeaterSpot : kind == PileKind.VentOpener ? VentRules.NoSpot : kind == PileKind.ThermostatController ? PoweredRules.ControllerSpot
+            reason = kind == PileKind.CabinFireplace ? FireplaceRules.NotFinished : kind == PileKind.CabinWoodStove ? StoveRules.NotInCabin : CabinHeat.IsKind(kind) ? HearthRules.HeaterSpot : kind == PileKind.VentOpener ? VentRules.NoSpot : kind == PileKind.ThermostatController ? PoweredRules.ControllerSpot
                 : inside != null && !HeatSlotOf(inside, kind, out _, out _) ? GreenhouseHeatRules.NoRoom(HeatOf(kind)) : GreenhouseHeatRules.NoSpot;
             return false;
         }
+        // The Fireplace & Chimney is laid out, not set up: one per cabin, clear ground for the chimney, and no Hammer to lay it out.
+        if (kind == PileKind.CabinFireplace)
+        {
+            reason = HasAddOn(house, FireplaceRules.AddOn) ? FireplaceRules.Taken : IsFireplaceBlocked(house) ? FireplaceRules.Blocked : "";
+            return reason == "";
+        }
         if (HeatInSlot(house, kind) != null)
         {
-            reason = GreenhouseHeatRules.SpotTaken;
+            reason = kind == PileKind.CabinWoodStove ? StoveRules.Taken : GreenhouseHeatRules.SpotTaken;
             return false;
         }
-        if (!HammerEquipped)
+        if (!HammerEquipped && kind != PileKind.CabinWoodStove)   // the stove is set up whole, no Hammer
         {
             reason = WellsAndOuthouses.EquipHammerToBuild;
             return false;
@@ -2097,6 +2128,145 @@ public class WoodManager : MonoBehaviour, ISaveable
         SpawnPile(site);
         PileChanged?.Invoke(site);
         return true;
+    }
+
+    // --- The stone Fireplace & Chimney (docs/superpowers/specs/2026-12-19-stone-fireplace-design.md): an add-on of the modular cabin ---
+
+    public static bool HasAddOn(WoodPileState cabin, string addOn) => cabin != null && cabin.addOns != null && cabin.addOns.Contains(addOn);
+
+    // Where the Build tab's ghost snaps: outside the right gable end, at the middle of the chimney's footprint.
+    public static readonly Vector3 FireplaceSpotLocal = new Vector3((FireplaceRules.FootprintMinX + FireplaceRules.FootprintMaxX) / 2f, 0f, 0f);
+
+    public static Vector3 FireplaceSpotOf(WoodPileState cabin) => cabin.position + Quaternion.Euler(0f, cabin.yaw, 0f) * FireplaceSpotLocal;
+
+    // Where what doesn't fit in the pack is dropped: just beyond the chimney's footprint, so the pile never blocks laying it out again.
+    public static Vector3 FireplaceDropOf(WoodPileState cabin) =>
+        cabin.position + Quaternion.Euler(0f, cabin.yaw, 0f) * new Vector3(FireplaceRules.FootprintMaxX + 0.8f, 0f, 0f);
+
+    // The modular cabin whose fireplace spot is at this point, or null.
+    public WoodPileState FireplaceCabinAt(Vector3 point)
+    {
+        foreach (WoodPileState pile in piles)
+            if (pile.kind == PileKind.ModularCabin)
+            {
+                Vector3 spot = FireplaceSpotOf(pile);
+                if (Vector2.Distance(new Vector2(spot.x, spot.z), new Vector2(point.x, point.z)) < 0.5f)
+                    return pile;
+            }
+        return null;
+    }
+
+    // Whether anything else stands where the chimney goes (another pile's centre inside its footprint outside the right wall).
+    public bool IsFireplaceBlocked(WoodPileState cabin)
+    {
+        Quaternion back = Quaternion.Inverse(Quaternion.Euler(0f, cabin.yaw, 0f));
+        foreach (WoodPileState pile in piles)
+        {
+            if (pile == cabin || pile.kind == PileKind.Felled)
+                continue;
+            Vector3 local = back * (pile.position - cabin.position);
+            if (local.x >= FireplaceRules.FootprintMinX && local.x <= FireplaceRules.FootprintMaxX && Mathf.Abs(local.z) <= FireplaceRules.FootprintHalfZ)
+                return true;
+        }
+        return false;
+    }
+
+    // Lays the fireplace out on the cabin: its two pieces show as ghosts to stock and hammer.
+    public string StartFireplace(WoodPileState cabin)
+    {
+        if (cabin.addOns == null)
+            cabin.addOns = new List<string>();
+        if (cabin.addOns.Contains(FireplaceRules.AddOn))
+            return FireplaceRules.Taken;
+        EnsureBlueprintStates(cabin);
+        cabin.addOns.Add(FireplaceRules.AddOn);
+        NotifyChanged(cabin);
+        return FireplaceRules.LaidOut;
+    }
+
+    // Cancels a fireplace still going up: what is stocked comes back whole and half of what is built (what doesn't fit is dropped by the
+    // cabin), and the window wall comes back. A finished fireplace is taken down at its fire instead (TakeDownFireplace).
+    public string CancelFireplace(WoodPileState cabin)
+    {
+        if (!HasAddOn(cabin, FireplaceRules.AddOn))
+            return "";
+        BuildingBlueprint bp = BlueprintOf(cabin);
+        GiveBack(cabin, BlueprintRules.AddOnRefund(bp, cabin.blueprintPieces, FireplaceRules.AddOn));
+        BlueprintRules.ResetAddOn(bp, cabin.blueprintPieces, FireplaceRules.AddOn);
+        cabin.addOns.Remove(FireplaceRules.AddOn);
+        NotifyChanged(cabin);
+        return FireplaceRules.Cancelled;
+    }
+
+    // Materials back to the pack; what doesn't fit is dropped beside the cabin's right gable.
+    void GiveBack(WoodPileState cabin, List<BlueprintCost> back)
+    {
+        InventoryManager inventory = InventoryManager.Instance;
+        foreach (BlueprintCost c in back)
+        {
+            int added = inventory != null ? inventory.AddToPlayer(c.itemId, c.count) : 0;
+            if (added < c.count)
+                DropPile(FireplaceDropOf(cabin), c.itemId, c.count - added);
+        }
+    }
+
+    // Where the fireplace's fire burns: in the firebox, just outside the right wall's inside face, on the cabin's floor line.
+    public static Vector3 FireplaceFireSpot(WoodPileState cabin) =>
+        cabin.position + Quaternion.Euler(0f, cabin.yaw, 0f) * new Vector3(FireplaceRules.FireX, 0f, FireplaceRules.FireZ) + Vector3.up * StoveRules.FloorHeight;
+
+    // The chimney top in the cabin's own space, for the smoke: over the stack, ChimneyAboveRidge above the ridge.
+    public static readonly Vector3 FireplaceChimneyTopLocal = new Vector3(FireplaceRules.ChimneyTopX, FireplaceRules.ChimneyTopY, 0f);
+
+    public CampfireState FireplaceFire(WoodPileState cabin) =>
+        FireManager.Instance != null && HasAddOn(cabin, FireplaceRules.AddOn) ? FireManager.Instance.FireNear(FireplaceFireSpot(cabin), 0.5f) : null;
+
+    // The modular cabin whose fireplace this fire is, or null.
+    public WoodPileState CabinOfFireplace(CampfireState fire)
+    {
+        if (fire == null)
+            return null;
+        foreach (WoodPileState pile in piles)
+            if (pile.kind == PileKind.ModularCabin && HasAddOn(pile, FireplaceRules.AddOn) && FireplaceFire(pile) == fire)
+                return pile;
+        return null;
+    }
+
+    // After a Hammer blow on a finished cabin: once the fireplace's last piece is in, its fire appears (unlit, no fuel). False otherwise.
+    public bool CompleteFireplace(WoodPileState cabin)
+    {
+        if (cabin == null || cabin.kind != PileKind.ModularCabin || !HasAddOn(cabin, FireplaceRules.AddOn) ||
+            !BlueprintRules.AddOnComplete(BlueprintOf(cabin), cabin.blueprintPieces, FireplaceRules.AddOn) || FireManager.Instance == null)
+            return false;
+        if (FireplaceFire(cabin) != null)
+            return false;
+        FireManager.Instance.BuildFurnished(FireplaceFireSpot(cabin), cabin.yaw + FireplaceRules.FireYaw);
+        return true;
+    }
+
+    // With the Hammer, the fire out and its pieces out: the fireplace comes down. Its fire's pot, unburnt Firewood and Ash come back, and half
+    // the Stone and Clay of its pieces; the window wall comes back.
+    public string TakeDownFireplace(WoodPileState cabin, Transform view)
+    {
+        if (!HasAddOn(cabin, FireplaceRules.AddOn))
+            return "";
+        CampfireState fire = FireplaceFire(cabin);
+        if (fire != null && fire.lit)
+            return FireplaceRules.StillLit;
+        var refund = new StructureRefund(FireplaceDropOf(cabin), view);
+        FireManager fires = FireManager.Instance;
+        if (fire != null && fires != null)
+        {
+            refund.Return(FireManager.FirewoodId, Mathf.FloorToInt(fire.fuelHours / fires.HoursPerFirewood));
+            refund.Return(AshRules.ItemId, FireManager.AshReady(fire));
+            fires.RemoveFire(fire);   // gives back its fitted pieces and a pot on it
+        }
+        BuildingBlueprint bp = BlueprintOf(cabin);
+        foreach (BlueprintCost c in BlueprintRules.AddOnRefund(bp, cabin.blueprintPieces, FireplaceRules.AddOn))
+            refund.Return(c.itemId, c.count);
+        BlueprintRules.ResetAddOn(bp, cabin.blueprintPieces, FireplaceRules.AddOn);
+        cabin.addOns.Remove(FireplaceRules.AddOn);
+        NotifyChanged(cabin);
+        return refund.Describe(FireplaceRules.Name);
     }
 
     // A Small Cabin you can live in: the old one, or the modular one once its last piece is in. Neither its site counts.
@@ -2334,6 +2504,56 @@ public class WoodManager : MonoBehaviour, ISaveable
             refund.Return(c.itemId, c.count);
         RemovePile(piece);
         return refund.Describe(PileName(piece.kind));
+    }
+
+    // --- The modular cabin's Wood Stove (docs/superpowers/specs/2026-12-18-wood-stove-design.md) ---
+
+    // The stove spot of a modular cabin, on the ground plane under it (the stove stands on the floor, StoveRules.FloorHeight above).
+    public static Vector3 StoveSpotOf(WoodPileState cabin) =>
+        cabin.position + Quaternion.Euler(0f, cabin.yaw, 0f) * new Vector3(StoveRules.SpotX, 0f, StoveRules.SpotZ);
+
+    // Where its fire stands: on the cabin's floor at the stove's spot.
+    public static Vector3 FireboxOf(WoodPileState stove) => stove.position + Vector3.up * StoveRules.FloorHeight;
+
+    // The stove's fire, found by its spot (the fires and the piles load separately), or null.
+    public CampfireState StoveFire(WoodPileState stove)
+    {
+        return FireManager.Instance != null ? FireManager.Instance.FireNear(FireboxOf(stove), 0.5f) : null;
+    }
+
+    // The Wood Stove whose fire this is, or null.
+    public WoodPileState StoveOwning(CampfireState fire)
+    {
+        if (fire == null)
+            return null;
+        foreach (WoodPileState pile in piles)
+            if (pile.kind == PileKind.CabinWoodStove)
+                if (StoveFire(pile) == fire)
+                    return pile;
+        return null;
+    }
+
+    // Taking the Wood Stove out (the Hammer and R at its fire, or the cabin dismantled): not while its fire burns. The fire goes with it, and its
+    // pieces bring the stove back, with a pot on its top (FireManager.RemoveFire); the unburnt Firewood and the Ash come back here.
+    public string TakeOutStove(WoodPileState stove, Transform view)
+    {
+        if (stove == null || stove.kind != PileKind.CabinWoodStove)
+            return "Not a stove.";
+        CampfireState fire = StoveFire(stove);
+        if (fire != null && fire.lit)
+            return StoveRules.StillLit;
+        var refund = new StructureRefund(FireboxOf(stove), view);
+        FireManager fires = FireManager.Instance;
+        if (fire != null && fires != null)
+        {
+            refund.Return(FireManager.FirewoodId, Mathf.FloorToInt(fire.fuelHours / fires.HoursPerFirewood));
+            refund.Return(AshRules.ItemId, FireManager.AshReady(fire));
+            fires.RemoveFire(fire);   // gives back the stove and a pot on it
+        }
+        else
+            refund.Return(HearthRules.StoveId, 1);   // its fire was lost: the stove still comes back
+        RemovePile(stove);
+        return refund.Describe(StoveRules.Name);
     }
 
     // Taking a modular cabin site down (two presses of E with the Hammer, BlueprintPieceView). What the pack can't carry is left on the ground.
@@ -2612,7 +2832,7 @@ public class WoodManager : MonoBehaviour, ISaveable
 
     public static readonly PileKind[] Buildable =
         { PileKind.WoodStorage, PileKind.RockStorage, PileKind.WaterBarrelSite, PileKind.RainBarrelSite, PileKind.FoodCacheSite, PileKind.WoodShedSite, PileKind.StorageBin, PileKind.SaltBarrel, PileKind.CompostBin, PileKind.DryingRack, PileKind.HideFrame, PileKind.ToolRack, PileKind.TarpShelter, PileKind.Tent, PileKind.LeanTo, PileKind.CabinBlueprintSite, PileKind.StepLadder6, PileKind.StepLadder8, PileKind.StepLadder10,
-          PileKind.BedRough, PileKind.BedMattress, PileKind.BedStore, PileKind.RoughStool, PileKind.Chair, PileKind.Table, PileKind.EndTable,
+          PileKind.BedRough, PileKind.BedMattress, PileKind.BedStore, PileKind.RoughStool, PileKind.Chair, PileKind.Table, PileKind.EndTable, PileKind.CabinWoodStove, PileKind.CabinFireplace,
           PileKind.WellSite, PileKind.OuthouseSite, PileKind.KitchenSite, PileKind.LeachHopperSite, PileKind.HandCartSite, PileKind.WorkshopSite, PileKind.PotterSite, PileKind.KilnSite, PileKind.CharcoalPitSite, PileKind.BloomerySite, PileKind.SmithySite, PileKind.SmokehouseSite, PileKind.RootCellarSite, PileKind.SawPitSite, PileKind.SawmillSite, PileKind.GardenBed, PileKind.RaisedBedSite, PileKind.WattleFence, PileKind.DeerFence, PileKind.SplitRailFence, PileKind.FenceGate, PileKind.FenceSupply, PileKind.ColdFrameSmall, PileKind.ColdFrameMedium, PileKind.ColdFrameLarge, PileKind.HoopHouseSiteSmall, PileKind.HoopHouseSiteMedium, PileKind.HoopHouseSiteLarge, PileKind.GlassHouseSiteSmall, PileKind.GlassHouseSiteMedium, PileKind.GlassHouseSiteLarge, PileKind.GreenhouseStove, PileKind.PropaneHeater, PileKind.WaterBarrels, PileKind.HoseBib, PileKind.HoseReel, PileKind.HandPump, PileKind.FuelPump, PileKind.VentOpener, PileKind.DeliveryPad, PileKind.PoleBarnSiteSmall, PileKind.PoleBarnSiteMedium, PileKind.PoleBarnSiteLarge, PileKind.DrilledWellSite, PileKind.PowerShed, PileKind.SolarRack, PileKind.Generator, PileKind.ThermostatController, PileKind.ElectricHeater, PileKind.SinkFaucet, PileKind.BatteryCharger, PileKind.PowerShedSite, PileKind.CabinPropaneHeater, PileKind.CabinElectricHeater, PileKind.TanningVatSite, PileKind.ChickenCoopSite, PileKind.ChickenCoopKitSite, PileKind.ProcessingStation, PileKind.GoatShedSite, PileKind.MilkStand, PileKind.RabbitrySite,
           PileKind.Countertop, PileKind.Shelving, PileKind.Grill, PileKind.SlopSink };
 
@@ -2712,6 +2932,8 @@ public class WoodManager : MonoBehaviour, ISaveable
             case PileKind.SinkFaucet: return PoweredRules.SinkName;
             case PileKind.BatteryCharger: return CordlessRules.ChargerName;
             case PileKind.CabinPropaneHeater: return HearthRules.HeaterName(true);
+            case PileKind.CabinWoodStove: return StoveRules.Name;
+            case PileKind.CabinFireplace: return FireplaceRules.Name;
             case PileKind.CabinElectricHeater: return HearthRules.HeaterName(false);
             case PileKind.PowerShedSite: return ElectricRules.SiteName;
             case PileKind.Outhouse: return "Outhouse";
@@ -2841,6 +3063,7 @@ public class WoodManager : MonoBehaviour, ISaveable
             case PileKind.SinkFaucet: return new[] { new WoodStack { itemId = PoweredRules.SinkId, count = 1 } };
             case PileKind.BatteryCharger: return new[] { new WoodStack { itemId = CordlessRules.ChargerId, count = 1 } };   // slice E3
             case PileKind.CabinPropaneHeater: return new[] { new WoodStack { itemId = HearthRules.PropaneHeaterId, count = 1 } };   // slice H1
+            case PileKind.CabinWoodStove: return new[] { new WoodStack { itemId = HearthRules.StoveId, count = 1 } };   // the store-bought stove (2026-12-18)
             case PileKind.CabinElectricHeater: return new[] { new WoodStack { itemId = HearthRules.ElectricHeaterId, count = 1 } };
             case PileKind.FuelPump: return new[] { new WoodStack { itemId = WateringRules.FuelPumpId, count = 1 }, new WoodStack { itemId = WateringRules.LumberId, count = WateringRules.PumpLumber } };
             // Automatic venting (G6).
@@ -3492,6 +3715,15 @@ public class WoodManager : MonoBehaviour, ISaveable
                     yaw = slotYaw;
                     break;
                 }
+        // The Fireplace & Chimney (2026-12-19) makes no pile: it lays out the cabin's own add-on pieces, built later with the Hammer.
+        if (kind == PileKind.CabinFireplace)
+        {
+            WoodPileState cabin = FireplaceCabinAt(spot.point);
+            if (cabin == null)
+                return false;
+            ToolStatus.Flash(StartFireplace(cabin), 5f);
+            return true;
+        }
 
         var pile = new WoodPileState
         {
@@ -3540,6 +3772,9 @@ public class WoodManager : MonoBehaviour, ISaveable
         // A Wood-Fired Grill comes with its fire: a second furnished campfire in the firebox, unlit and out of fuel like the hearth.
         if (kind == PileKind.Grill && FireManager.Instance != null)
             FireManager.Instance.BuildFurnished(GrillFireSpot(pile), pile.yaw);
+        // So does the modular cabin's Wood Stove (2026-12-18): the cabin's fire, on its floor, the Stove piece fitted (the fire draws the stove).
+        if (kind == PileKind.CabinWoodStove && FireManager.Instance != null)
+            FireManager.Instance.BuildFurnished(FireboxOf(pile), pile.yaw, (int)HearthRules.Piece.Stove);
         SpawnPile(pile);
         PileChanged?.Invoke(pile);
         RefreshGatesBeside(pile); // a gate beside a new section takes its height
@@ -3946,6 +4181,26 @@ public class WoodManager : MonoBehaviour, ISaveable
         var refund = new StructureRefund(cabin.position, view);
         if (cabin.kind == PileKind.ModularCabin)
         {
+            // Its stone fireplace (2026-12-19) comes down first, or is cancelled if still going up: not while its fire burns.
+            CampfireState fireplace = FireplaceFire(cabin);
+            if (fireplace != null && fireplace.lit)
+                return FireplaceRules.DismantleLit;
+            // Its Wood Stove comes out first, whole (2026-12-18): not while its fire burns.
+            WoodPileState stove = HeatInSlot(cabin, PileKind.CabinWoodStove);
+            if (stove != null)
+            {
+                CampfireState stoveFire = StoveFire(stove);
+                if (stoveFire != null && stoveFire.lit)
+                    return "Can't dismantle the Small Cabin — let the stove's fire burn out first.";
+                TakeOutStove(stove, view);
+            }
+            if (HasAddOn(cabin, FireplaceRules.AddOn))
+            {
+                if (BlueprintRules.AddOnComplete(BlueprintOf(cabin), cabin.blueprintPieces, FireplaceRules.AddOn))
+                    TakeDownFireplace(cabin, view);
+                else
+                    CancelFireplace(cabin);
+            }
             foreach (BlueprintCost c in DismantleRefund(cabin))
                 refund.Return(c.itemId, c.count);
             RemovePile(cabin);
@@ -4211,6 +4466,10 @@ public class WoodManager : MonoBehaviour, ISaveable
             return false;
         if (IsGrillFire(fire))
             return true;
+        if (StoveOwning(fire) != null)
+            return true;   // the modular cabin's Wood Stove (2026-12-18): it comes out with the stove
+        if (CabinOfFireplace(fire) != null)
+            return true;   // the stone fireplace's (2026-12-19): it comes down with the fireplace
         foreach (WoodPileState pile in piles)
         {
             if (pile.kind == PileKind.Cabin && HearthOf(pile) == fire)
@@ -4285,12 +4544,18 @@ public class WoodManager : MonoBehaviour, ISaveable
         go.transform.SetPositionAndRotation(pile.position, Quaternion.Euler(0f, pile.yaw, 0f));
         if (pile.kind == PileKind.CabinBlueprintSite)
             go.AddComponent<BlueprintSiteView>().Bind(pile);   // a modular Small Cabin going up piece by piece
+        else if (pile.kind == PileKind.CabinWoodStove)
+            go.AddComponent<CabinStovePipe>().Bind(pile);   // the Wood Stove's own art is its stovepipe; its fire draws the stove (2026-12-18)
         else if (IsLadderKind(pile.kind))
             go.AddComponent<LadderView>().Bind(pile);   // a Step Ladder, to climb or pick up
         else if (IsSetUpKind(pile.kind) && SetUpUseOf(pile.kind) != SetUpUse.Table)
             go.AddComponent<FurnitureView>().Bind(pile);   // a bed or seat (2026-12-18), to use or pick up; a table is a store (WoodPile, below)
         else if (pile.IsShelter)
+        {
             go.AddComponent<Shelter>().Bind(pile, BarkMaterial());
+            if (pile.kind == PileKind.ModularCabin)
+                go.AddComponent<FireplaceSmoke>().Bind(pile);   // its chimney's smoke, once it has a lit fireplace (2026-12-19)
+        }
         else if (pile.IsPlacedStructure)
             go.AddComponent<PlacedStructure>().Bind(pile, BarkMaterial());
         else

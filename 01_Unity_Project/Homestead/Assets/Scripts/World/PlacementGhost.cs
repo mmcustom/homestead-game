@@ -52,7 +52,7 @@ public sealed class PlacementGhost
             LadderView.SpawnArt(kind, ghost.root.transform);   // a Step Ladder aims as itself
         else if (WoodManager.IsSetUpKind(kind))
             FurnitureView.SpawnArt(kind, ghost.root.transform);   // so does a bed, seat or table (2026-12-18)
-        else if (kind != PileKind.CabinBlueprintSite) // the modular cabin aims as the whole cabin (below)
+        else if (kind != PileKind.CabinBlueprintSite && kind != PileKind.CabinFireplace) // the modular cabin aims as the whole cabin, its fireplace as itself (below)
         {
             var pile = ghost.root.AddComponent<WoodPile>();
             pile.Bind(state, bark);
@@ -70,6 +70,17 @@ public sealed class PlacementGhost
                     BlueprintArt.Spawn(piece, ghost.root.transform);
             Vector2 half = WoodManager.CabinLayoutFor(kind).FootprintHalf;
             ghost.AddFootprint(half.x * 2f, half.y * 2f, 0.03f - CabinLayout.FootingShowing);
+        }
+        if (kind == PileKind.CabinFireplace)
+        {
+            // The stone Fireplace & Chimney (2026-12-19) aims as its two pieces, in the cabin's own frame: the ghost snaps to the cabin's
+            // fireplace spot (WoodManager.FireplaceSpotOf) facing the way the cabin does.
+            var frame = new GameObject("Cabin Frame");
+            frame.transform.SetParent(ghost.root.transform, false);
+            frame.transform.localPosition = -WoodManager.FireplaceSpotLocal;
+            foreach (BlueprintPiece piece in SmallCabinBlueprint.Load().pieces)
+                if (piece.optional && piece.addOn == FireplaceRules.AddOn)
+                    BlueprintArt.Spawn(piece, frame.transform);
         }
         ghost.Finish();
         return ghost;

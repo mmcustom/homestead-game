@@ -473,7 +473,7 @@ public static class KnowHowRules
             case CordlessRules.EmptyPackId: return "Flat. R at a Battery Charger beside a wired building recharges it.";
             case CordlessRules.ChargerId: return "Build beside a wireable building. Charges one pack an hour.";
             // Cabin heat (slice H1).
-            case HearthRules.StoveId: return "R at a cabin's out hearth fits it. Half the wood; a pot sits on top.";
+            case HearthRules.StoveId: return "Set up in a modular cabin from Build, or fit an old hearth (R). Half the wood.";
             case HearthRules.FireBackId: return "R at a cabin's open hearth, fire out, fits it. More warmth, same wood.";
             case HearthRules.CraneId: return "R at a hearth or Campfire, fire out, fits it. Hangs a pot, no tripod.";
             case HearthRules.ScreenId: return "R at a cabin's open hearth fits it. The fire burns slower at night.";

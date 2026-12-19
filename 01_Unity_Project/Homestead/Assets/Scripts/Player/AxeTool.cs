@@ -435,6 +435,8 @@ public class AxeTool : MonoBehaviour
         ToolEvents.JobFinished();
         if (wood.CompleteBlueprint(site))
             ToolStatus.Flash("Small Cabin built - you can sleep in it. Add a fireplace or a heater to warm it.");
+        else if (wood.CompleteFireplace(site))   // the stone fireplace's last piece (2026-12-19): its fire is ready
+            ToolStatus.Flash(FireplaceRules.Built, 5f);
         else
             ToolStatus.Flash($"{piece.name} built.");
     }

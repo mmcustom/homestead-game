@@ -23,6 +23,7 @@ public static class ModularArtBuilder
         "mod_footing", "mod_footing_side", "mod_footing_corner", "mod_floor",
         "mod_log_wall", "mod_log_wall_side", "mod_log_wall_corner", "mod_log_wall_corner_mirror", "mod_door_wall", "mod_window_wall", "mod_window_wall_side",
         "mod_gable_wall", "mod_gable_window_wall", "mod_roof_frame", "mod_roof", "mod_gable_trim", "mod_front_steps", "mod_cabin_door",
+        "mod_fireplace_hearth", "mod_fireplace_chimney",   // the stone Fireplace & Chimney add-on (2026-12-19, Art/Blender_Work/fireplace)
     };
 
     // Material name in the FBX -> the texture set it uses (null: a plain colour).
@@ -30,7 +31,7 @@ public static class ModularArtBuilder
     {
         { "mod_log_wall_log", "mod_log_wall_log" }, { "mod_log_wall_end", "mod_log_wall_end" }, { "mod_log_wall_chink", "mod_log_wall_chink" },
         { "mod_footing_stone", "mod_footing_stone" }, { "mod_floor_plank", "mod_floor_plank" }, { "mod_roof_shake", "mod_roof_shake" },
-        { "Material_0", "mod_cabin_door" }, { "mod_window_glass", null },
+        { "Material_0", "mod_cabin_door" }, { "mod_window_glass", null }, { "mod_fireplace_stone", "mod_fireplace_stone" },
     };
 
     [MenuItem("Homestead/Art/Build Modular Cabin Prefabs")]

@@ -37,7 +37,9 @@ public class BlueprintSiteView : MonoBehaviour
         {
             BlueprintPieceState s = BlueprintRules.StateFor(state.blueprintPieces, piece.id);
             bool built = s != null && s.built;
-            bool shown = site ? BlueprintRules.ShownWhileBuilding(piece, s, step) : built;
+            // A finished cabin shows what is built, less what a built add-on piece replaces, and a laid-out add-on's pieces as ghosts (2026-12-19).
+            bool shown = site ? BlueprintRules.ShownWhileBuilding(piece, s, step)
+                : BlueprintRules.ShownOnFinished(bp, state.blueprintPieces, piece, addOn => WoodManager.HasAddOn(state, addOn));
             pieces.TryGetValue(piece.id, out GameObject old);
             if (!shown)
             {
@@ -54,8 +56,9 @@ public class BlueprintSiteView : MonoBehaviour
             GameObject go = BlueprintArt.Spawn(piece, transform);
             if (!built)
                 BlueprintArt.MakeGhost(go, true);
-            // Only a site's pieces are aimed at one by one; a finished cabin's are just its walls, and aiming at them finds its Shelter.
-            if (site)
+            // Only a site's pieces are aimed at one by one; a finished cabin's are just its walls, and aiming at them finds its Shelter,
+            // except an add-on's ghosts, which are stocked and hammered like a site's.
+            if (site || (!built && piece.optional))
             {
                 var view = go.AddComponent<BlueprintPieceView>();
                 view.Bind(this, piece.id);

@@ -28,6 +28,8 @@ public class BlueprintPiece
     public string name;
     public int step;                 // 0-based index into stepNames
     public bool optional;
+    public string addOn;             // an optional piece's add-on ("fireplace"): laid out on the finished building, built in step order
+    public string replaces;          // a required piece this one stands in place of once built (the fireplace wall for the window wall)
     public Vector3 ringPosition;
     public float ringRotZ;           // degrees about Z, Blender's sense
     public string artId;             // Resources/Art/Modular/<artId>.prefab

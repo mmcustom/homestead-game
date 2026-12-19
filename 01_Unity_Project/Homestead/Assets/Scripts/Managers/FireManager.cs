@@ -336,9 +336,10 @@ public class FireManager : MonoBehaviour, ISaveable
     // A fire that comes already built with a structure (Building_Housing_System.md's Small Cabin hearth) rather than
     // paid for in Firewood — unlit and out of fuel until the player tends it themselves, same as any other campfire
     // from there on.
-    public CampfireState BuildFurnished(Vector3 position, float yaw)
+    // upgrades: hearth pieces it comes with (the modular cabin's Wood Stove, 2026-12-18), fitted before its view is drawn.
+    public CampfireState BuildFurnished(Vector3 position, float yaw, int upgrades = 0)
     {
-        var fire = new CampfireState { id = nextId++, position = position, yaw = yaw, fuelHours = 0f, lit = false };
+        var fire = new CampfireState { id = nextId++, position = position, yaw = yaw, fuelHours = 0f, lit = false, upgrades = upgrades };
         fires.Add(fire);
         SpawnView(fire);
         return fire;
@@ -772,6 +773,10 @@ public class FireManager : MonoBehaviour, ISaveable
         WoodManager wood = WoodManager.Instance;
         if (wood == null || fire == null)
             return HearthRules.Host.Campfire;
+        if (wood.StoveOwning(fire) != null)
+            return HearthRules.Host.Hearth;   // the modular cabin's Wood Stove (2026-12-18): a cabin hearth with the stove fitted
+        if (wood.CabinOfFireplace(fire) != null)
+            return HearthRules.Host.Fireplace;   // the modular cabin's stone fireplace (2026-12-19): an open hearth
         if (wood.IsGrillFire(fire))
             return HearthRules.Host.Grill;
         if (wood.CabinOfHearth(fire) != null)
@@ -786,12 +791,18 @@ public class FireManager : MonoBehaviour, ISaveable
     {
         if (fire == null || !fires.Contains(fire))
             return "";
+        // The modular cabin's Wood Stove (2026-12-18) comes out whole, its fire with it: never just the Stove piece, leaving a bare fire indoors.
+        if (WoodManager.HammerEquipped && WoodManager.Instance != null && WoodManager.Instance.StoveOwning(fire) != null)
+            return fire.lit ? "Take out the Wood Stove  (put the fire out first)" : "Take out the Wood Stove  (it comes back whole)";
         HearthRules.Host host = HostOf(fire);
         if (WoodManager.HammerEquipped && host != HearthRules.Host.Campfire)
         {
             HearthRules.Piece last = HearthRules.Last(fire.upgrades);
             if (last != HearthRules.Piece.None)
                 return fire.lit ? $"Take out the {HearthRules.NameOf(last)}  (put the fire out first)" : $"Take out the {HearthRules.NameOf(last)}  (it comes back whole)";
+            // The stone fireplace (2026-12-19), once its fitted pieces are out, comes down with its fire.
+            if (host == HearthRules.Host.Fireplace)
+                return fire.lit ? FireplaceRules.TakeDownLit : FireplaceRules.TakeDownOut;
         }
         if (WoodManager.HammerEquipped)
             return "";
@@ -807,7 +818,20 @@ public class FireManager : MonoBehaviour, ISaveable
     {
         if (PieceSecondaryPrompt(fire).Length == 0 || InventoryManager.Instance == null)
             return false;
+        WoodPileState stove = WoodManager.Instance != null ? WoodManager.Instance.StoveOwning(fire) : null;
+        if (WoodManager.HammerEquipped && stove != null)
+        {
+            Transform view = views.TryGetValue(fire.id, out Campfire shown) && shown != null ? shown.transform : null;
+            ToolStatus.Flash(WoodManager.Instance.TakeOutStove(stove, view), 4f);
+            return true;
+        }
         HearthRules.Host host = HostOf(fire);
+        if (WoodManager.HammerEquipped && host == HearthRules.Host.Fireplace && HearthRules.Last(fire.upgrades) == HearthRules.Piece.None)
+        {
+            Transform shownAt = views.TryGetValue(fire.id, out Campfire firePlace) && firePlace != null ? firePlace.transform : null;
+            ToolStatus.Flash(WoodManager.Instance.TakeDownFireplace(WoodManager.Instance.CabinOfFireplace(fire), shownAt), 5f);
+            return true;
+        }
         if (WoodManager.HammerEquipped)
         {
             HearthRules.Piece last = HearthRules.Last(fire.upgrades);

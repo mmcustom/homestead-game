@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // The Small Cabin's blueprint (docs/superpowers/specs/2026-12-11-modular-buildings-design.md 5): 6 m x 4.5 m inside, built in seven steps
-// from 63 pieces. Positions are where the Blender preview put the art (Art/Blender_Work/mod_log_wall), in ring coordinates. Costs are
+// from 63 pieces, plus the optional Fireplace & Chimney add-on (2 pieces). Positions are where the Blender preview put the art (Art/Blender_Work/mod_log_wall), in ring coordinates. Costs are
 // starting values: once written as an asset (Homestead/Blueprints menu) Mike tunes them in the Inspector, and Load() reads the asset.
 public static class SmallCabinBlueprint
 {
@@ -83,6 +83,10 @@ public static class SmallCabinBlueprint
         // 6 Front steps, 7 Door.
         Add(p, "front_steps", "Front Steps", 5, new Vector3(2.4f, 0, 0), 0f, "mod_front_steps", new Vector3(1.3f, 1.0f, 1.5f), Cost("logs", 2));
         Add(p, "door", "Door", 6, new Vector3(1.895f, 0, 0.37f), 0f, "mod_cabin_door", new Vector3(1.0f, 1.94f, 0.06f), Cost("logs", 1));
+
+        // Add-on: the stone Fireplace & Chimney (docs/superpowers/specs/2026-12-19-stone-fireplace-design.md), outside the right gable end on the
+        // right wall's middle section. Laid out from the Build tab on the finished cabin; the Hearth & Firebox stands in place of the window wall.
+        AddOn(p, AddOnPieces());
         return bp;
     }
 
@@ -102,6 +106,24 @@ public static class SmallCabinBlueprint
             list.Add(new BlueprintCost { itemId = b, count = nb });
         return list;
     }
+
+    // The add-on pieces, for Default() and for adding to a saved asset that predates them (FireplaceRules has their numbers).
+    public static List<BlueprintPiece> AddOnPieces()
+    {
+        var list = new List<BlueprintPiece>();
+        Vector3 ring = new Vector3(X, 0.9f + 1.5f, 0);
+        Add(list, FireplaceRules.HearthId, FireplaceRules.HearthName, 0, ring, -90f, "mod_fireplace_hearth", new Vector3(1.6f, 1.4f, 1.2f),
+            Cost("stone", FireplaceRules.HearthStone, "clay", FireplaceRules.HearthClay), FireplaceRules.BlowWeight);
+        Add(list, FireplaceRules.ChimneyId, FireplaceRules.ChimneyName, 1, ring, -90f, "mod_fireplace_chimney", new Vector3(1.0f, 4.4f, 0.8f),
+            Cost("stone", FireplaceRules.ChimneyStone, "clay", FireplaceRules.ChimneyClay), FireplaceRules.BlowWeight);
+        foreach (BlueprintPiece piece in list)
+            piece.optional = true;
+        list[0].addOn = list[1].addOn = FireplaceRules.AddOn;
+        list[0].replaces = FireplaceRules.ReplacedWall;
+        return list;
+    }
+
+    static void AddOn(List<BlueprintPiece> list, List<BlueprintPiece> pieces) => list.AddRange(pieces);
 
     static void Add(List<BlueprintPiece> list, string id, string name, int step, Vector3 ring, float rot, string art, Vector3 size, List<BlueprintCost> cost, float weight = 1f) =>
         list.Add(new BlueprintPiece { id = id, name = name, step = step, ringPosition = ring, ringRotZ = rot, artId = art, fallbackSize = size, cost = cost, blowWeight = weight });

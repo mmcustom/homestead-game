@@ -187,7 +187,7 @@ public class CharcoalPitTests
     public void TheTwoPitKindsAreThirtyNineAndFortyAndNothingElseWasAdded()
     {
         Type kind = Find("PileKind");
-        Assert.That(Enum.GetValues(kind).Length, Is.EqualTo(131), "the seven furniture kinds (2026-12-18); the Rabbitry and its site (L3, 2026-12-01); the Milk Stand (L2b, 2026-11-29); the Goat Shed and its site (L2a, 2026-11-29); the Processing Station (L1d, 2026-11-29); the three Chicken Coop kinds (L1a, 2026-11-29); the Vent Opener (G6, 2026-11-27); the Hose Bib, Hose Reel, Hand Pump and Fuel Pump (G5, 2026-11-27); the Wood Stove, Propane Heater and Water Barrels (G4, 2026-11-26); the six Glass Greenhouse kinds and the Seedling Bench (G3, 2026-11-26); the six Hoop House kinds (G2, 2026-11-26); the three Cold Frame kinds (G1, 2026-11-26); the three garden fence kinds (GB4a, 2026-11-25); 39 kinds before the Pit, plus the Pit's two, the Bloomery's two (41, 42), the Smithy's two (43, 44), the Compost Bin (45) and the Drying Rack (46)");   // +8 (2026-12-12): Split Rail Fence, Fence Site, Fence Supply; the cabin's site and modular cabin; three Step Ladders
+        Assert.That(Enum.GetValues(kind).Length, Is.EqualTo(133), "the modular cabin's Wood Stove (2026-12-18); the seven furniture kinds (2026-12-18); the Rabbitry and its site (L3, 2026-12-01); the Milk Stand (L2b, 2026-11-29); the Goat Shed and its site (L2a, 2026-11-29); the Processing Station (L1d, 2026-11-29); the three Chicken Coop kinds (L1a, 2026-11-29); the Vent Opener (G6, 2026-11-27); the Hose Bib, Hose Reel, Hand Pump and Fuel Pump (G5, 2026-11-27); the Wood Stove, Propane Heater and Water Barrels (G4, 2026-11-26); the six Glass Greenhouse kinds and the Seedling Bench (G3, 2026-11-26); the six Hoop House kinds (G2, 2026-11-26); the three Cold Frame kinds (G1, 2026-11-26); the three garden fence kinds (GB4a, 2026-11-25); 39 kinds before the Pit, plus the Pit's two, the Bloomery's two (41, 42), the Smithy's two (43, 44), the Compost Bin (45) and the Drying Rack (46)");   // +8 (2026-12-12): Split Rail Fence, Fence Site, Fence Supply; the cabin's site and modular cabin; three Step Ladders
         Assert.That((int)Enum.Parse(kind, "Kiln"), Is.EqualTo(38), "nothing moved");
         Assert.That((int)Enum.Parse(kind, "CharcoalPitSite"), Is.EqualTo(39));
         Assert.That((int)Enum.Parse(kind, "CharcoalPit"), Is.EqualTo(40));
@@ -323,7 +323,7 @@ public class CharcoalPitTests
     public void ThePitUsesTheExistingFieldsAndTheSavedPileGainedNone()
     {
         string[] fields = Find("WoodPileState").GetFields(BindingFlags.Public | BindingFlags.Instance).Select(f => f.Name).OrderBy(n => n).ToArray();
-        Assert.That(fields.Length, Is.EqualTo(26), "GB3b added chillDays; the Garden Bed's four (GB1) were the last additions");   // +3: fenceSiteType, fenceLineType (fence sites), blueprintPieces (modular cabin)
+        Assert.That(fields.Length, Is.EqualTo(27), "the cabin's addOns (2026-12-19); GB3b added chillDays; the Garden Bed's four (GB1) were the last additions");   // +3: fenceSiteType, fenceLineType (fence sites), blueprintPieces (modular cabin)
         Assert.That(fields, Does.Contain("jobItem").And.Contain("jobHours").And.Contain("jobCount").And.Contain("contents"));
         Assert.That(fields, Does.Contain("hopperWater").And.Contain("hopperBatch"), "the Hopper's fields are untouched");
         Assert.That(fields.Any(f => f.ToLowerInvariant().Contains("pit") || f.ToLowerInvariant().Contains("charcoal")), Is.False);

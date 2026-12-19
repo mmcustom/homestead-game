@@ -768,7 +768,9 @@ public class CraftingScreen : GameScreen
             case PileKind.RoughStool:
             case PileKind.Chair:
             case PileKind.Table:
-            case PileKind.EndTable: return BuildCategories[0];
+            case PileKind.EndTable:
+            case PileKind.CabinWoodStove:                              // the modular cabin's Wood Stove (2026-12-18)
+            case PileKind.CabinFireplace: return BuildCategories[0];   // and its stone Fireplace & Chimney (2026-12-19)
             // Water and Sanitation: water to drink and wash with, and the Outhouse.
             case PileKind.WaterBarrelSite:
             case PileKind.RainBarrelSite:
@@ -1005,6 +1007,20 @@ public class CraftingScreen : GameScreen
             if (reqs.Count > 0)
                 e.sets.Add(reqs);
             NoteBarn(e, System.Array.ConvertAll(wood.CostOf(kind), c => c.itemId));
+        }
+        if (kind == PileKind.CabinWoodStove)
+        {
+            // The store-bought Wood Stove (2026-12-18), set up whole in a modular cabin's stove spot; its fire comes with it.
+            e.actionLabel = "Set Up";
+            e.failHeading = $"Can't set up the {WoodManager.PileName(kind)}";
+            e.info = "Goes in a finished cabin's stove spot, on the back wall. No Hammer needed.";
+        }
+        if (kind == PileKind.CabinFireplace)
+        {
+            // The stone Fireplace & Chimney (2026-12-19): laid out on the cabin for free, then stocked and hammered piece by piece.
+            e.actionLabel = "Lay Out";
+            e.failHeading = $"Can't lay out the {WoodManager.PileName(kind)}";
+            e.info = "Outside a finished cabin's right gable end. Built from Stone and Clay with the Hammer.";
         }
         if (WoodManager.IsSetUpKind(kind))
         {
