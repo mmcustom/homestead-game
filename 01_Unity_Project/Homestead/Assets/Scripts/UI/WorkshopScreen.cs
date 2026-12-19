@@ -20,10 +20,11 @@ public class WorkshopScreen : MonoBehaviour
     public const int TitleSize = 36, StatusSize = 28, PackSize = 28, ListNameSize = 32, ListDetailSize = 28, DetailNameSize = 40, BodySize = 28, StartSize = 36,
                      StockSize = 32, CloseSize = 28, HintSize = 28;
     // Row heights and the gap between rows (UI pixels), and the stock button's height.
-    public const float RowHeight = 104f, RowGap = 12f, StockButtonHeight = 88f;
+    // 2026-12-18 (the fifth piece, the Rough Log Bed): rows 96 (was 104), Stock 80 (was 88), the header lines 40 (were 48) so the list starts at 180 (was 204).
+    public const float RowHeight = 96f, RowGap = 12f, StockButtonHeight = 80f, StockReasonHeight = 64f;
 
     const float PanelWidth = 1500f, PanelHeight = 920f;
-    const float ListX = 32f, ListY = 204f, ListWidth = 700f;
+    const float ListX = 32f, ListY = 180f, ListWidth = 700f;
     const float DetailX = 772f, DetailWidth = 696f;
 
     static WorkshopScreen instance;
@@ -108,9 +109,9 @@ public class WorkshopScreen : MonoBehaviour
 
         // Across the top: the bench's status, then what the pack carries.
         statusLabel = UiKit.Text(panel, "Status", "", StatusSize, UiKit.Ink, TextAnchor.MiddleLeft);
-        Place(statusLabel.rectTransform, 32f, 94f, PanelWidth - 64f, 48f);
+        Place(statusLabel.rectTransform, 32f, 92f, PanelWidth - 64f, 40f);
         packLabel = UiKit.Text(panel, "Pack", "", PackSize, UiKit.Ink, TextAnchor.MiddleLeft);
-        Place(packLabel.rectTransform, 32f, 142f, PanelWidth - 64f, 48f);
+        Place(packLabel.rectTransform, 32f, 132f, PanelWidth - 64f, 40f);
 
         // The list: four rows, each a button holding the name and, under it, the hours and the price.
         for (int i = 0; i < rows.Length; i++)
@@ -121,18 +122,18 @@ public class WorkshopScreen : MonoBehaviour
             rowNames[i] = row.GetComponentInChildren<Text>(); // the button's own label becomes the name; the hours and price go in a second label under it
             rowNames[i].fontStyle = FontStyle.Bold;
             rowNames[i].alignment = TextAnchor.MiddleLeft;
-            Place(rowNames[i].rectTransform, 18f, 6f, ListWidth - 36f, 46f);
+            Place(rowNames[i].rectTransform, 18f, 6f, ListWidth - 36f, 44f);
             rowDetails[i] = UiKit.Text(row.transform, "Detail", "", ListDetailSize, UiKit.Ink, TextAnchor.MiddleLeft);
-            Place(rowDetails[i].rectTransform, 18f, 52f, ListWidth - 36f, 44f);
+            Place(rowDetails[i].rectTransform, 18f, 50f, ListWidth - 36f, 42f);
             rows[i] = row;
         }
 
         // Under the list: why the stock button is off (or what it just did), then the button.
         float listEnd = ListY + rows.Length * RowHeight + (rows.Length - 1) * RowGap;
         stockReasonLabel = UiKit.Text(panel, "Stock Reason", "", BodySize, UiKit.Ink, TextAnchor.UpperLeft);
-        Place(stockReasonLabel.rectTransform, ListX, listEnd + 12f, ListWidth, 72f);
+        Place(stockReasonLabel.rectTransform, ListX, listEnd + 12f, ListWidth, StockReasonHeight);
         stockButton = UiKit.Button(panel, "Stock", WorkshopRules.StockButtonText, StockSize, StockClicked);
-        Place((RectTransform)stockButton.transform, ListX, listEnd + 12f + 72f + 8f, ListWidth, StockButtonHeight);
+        Place((RectTransform)stockButton.transform, ListX, listEnd + 12f + StockReasonHeight + 4f, ListWidth, StockButtonHeight);
         stockButton.GetComponentInChildren<Text>().fontStyle = FontStyle.Bold;
 
         // The chosen piece.
@@ -160,7 +161,7 @@ public class WorkshopScreen : MonoBehaviour
         // One line of keys along the bottom.
         Text hint = UiKit.Text(panel, "Hint", WorkshopRules.KeyHint, HintSize, UiKit.Ink, TextAnchor.MiddleLeft);
         hint.horizontalOverflow = HorizontalWrapMode.Overflow;
-        Place(hint.rectTransform, 32f, PanelHeight - 60f, PanelWidth - 64f, 44f);
+        Place(hint.rectTransform, 32f, PanelHeight - 52f, PanelWidth - 64f, 44f);
 
         root.SetActive(false);
     }
@@ -300,6 +301,7 @@ public class WorkshopScreen : MonoBehaviour
         if (keyboard.digit2Key.wasPressedThisFrame) return WorkshopRules.Key.Two;
         if (keyboard.digit3Key.wasPressedThisFrame) return WorkshopRules.Key.Three;
         if (keyboard.digit4Key.wasPressedThisFrame) return WorkshopRules.Key.Four;
+        if (keyboard.digit5Key.wasPressedThisFrame) return WorkshopRules.Key.Five;
         if (keyboard.upArrowKey.wasPressedThisFrame) return WorkshopRules.Key.Up;
         if (keyboard.downArrowKey.wasPressedThisFrame) return WorkshopRules.Key.Down;
         if (keyboard.enterKey.wasPressedThisFrame) return WorkshopRules.Key.Enter;

@@ -79,13 +79,16 @@ public class SleepManager : MonoBehaviour
 
     // Why sleep isn't possible right now (null if it is). shelter: the Tent or Lean-To being slept in, or null for
     // the bare Sleeping Bag.
-    public string CantSleepReason(WoodPileState shelter)
+    public string CantSleepReason(WoodPileState shelter) => CantSleepReason(shelter, null);
+
+    // bed: the bed being slept in (2026-12-18), or null; a bed needs no Sleeping Bag.
+    public string CantSleepReason(WoodPileState shelter, WoodPileState bed)
     {
         if (IsSleeping)
             return "Already asleep.";
         if (GameManager.Instance != null && GameManager.Instance.State != GameState.Playing && GameManager.Instance.State != GameState.Menu)
             return "Not now.";
-        if (shelter == null && !CarryingBag)
+        if (shelter == null && bed == null && !CarryingBag)
             return "You need a Sleeping Bag, or a Tent or Lean-To, to sleep.";
         PlayerController player = FindAnyObjectByType<PlayerController>();
         if (player != null && Animal.IsOverWater(player.transform.position, out _))
@@ -93,27 +96,44 @@ public class SleepManager : MonoBehaviour
         return null;
     }
 
-    public bool Sleep(WoodPileState shelter)
+    public bool Sleep(WoodPileState shelter) => Sleep(shelter, null);
+
+    // Sleeping in a bed (2026-12-18): shelter is the finished cabin it stands in (ShelterOfBed), or null outdoors.
+    public bool Sleep(WoodPileState shelter, WoodPileState bed)
     {
-        string reason = CantSleepReason(shelter);
+        string reason = CantSleepReason(shelter, bed);
         if (reason != null)
         {
             ToolStatus.Flash(reason);
             return false;
         }
-        StartCoroutine(SleepRoutine(shelter));
+        StartCoroutine(SleepRoutine(shelter, bed));
         return true;
     }
 
-    IEnumerator SleepRoutine(WoodPileState shelter)
+    // The finished Small Cabin a bed stands inside (CabinHeat.Inside), or null: a bed outdoors has no shelter.
+    public static WoodPileState ShelterOfBed(WoodPileState bed)
+    {
+        WoodManager wood = WoodManager.Instance;
+        if (wood == null || bed == null)
+            return null;
+        foreach (WoodPileState pile in wood.Piles)
+            if (WoodManager.IsFinishedCabin(pile.kind) && CabinHeat.Inside(pile, bed.position + Vector3.up * 0.3f))
+                return pile;
+        return null;
+    }
+
+    IEnumerator SleepRoutine(WoodPileState shelter, WoodPileState bed)
     {
         IsSleeping = true;
         // Where the player sleeps is the homestead's heart for the sanitary-homestead test (WellsAndOuthouses).
         PlayerController sleeper = FindAnyObjectByType<PlayerController>();
-        // Nobody sleeps on a ladder step (Step ladders, 2026-12-12).
-        if (sleeper != null && sleeper.OnLadder)
-            sleeper.ClimbDown();
-        if (shelter != null)
+        // Nobody sleeps on a ladder step (Step ladders, 2026-12-12) or sitting on a stool (2026-12-18).
+        if (sleeper != null && sleeper.Perched)
+            sleeper.GetDown();
+        if (bed != null)
+            WellsAndOuthouses.NoteSleepPlace(bed.position);
+        else if (shelter != null)
             WellsAndOuthouses.NoteSleepPlace(shelter.position);
         else if (sleeper != null)
             WellsAndOuthouses.NoteSleepPlace(sleeper.transform.position);
@@ -121,10 +141,11 @@ public class SleepManager : MonoBehaviour
         bool openedMenu = game != null && game.State == GameState.Playing && game.OpenMenu();
 
         bool roughWithTarp = shelter == null && InventoryManager.Instance != null && InventoryManager.Instance.Player.Has(TarpId);
-        yield return Fade(1f, shelter != null ? $"Sleeping in the {WoodManager.PileName(shelter.kind)}…"
+        yield return Fade(1f, bed != null ? $"Sleeping in the {WoodManager.PileName(bed.kind)}…"
+                              : shelter != null ? $"Sleeping in the {WoodManager.PileName(shelter.kind)}…"
                               : roughWithTarp ? $"Sleeping…\n{TarpNote}" : "Sleeping…");
 
-        float slept = PassNight(shelter, out string woke);
+        float slept = PassNight(shelter, bed, out string woke);
         PlayerController player = FindAnyObjectByType<PlayerController>();
         if (player != null)
             player.Rest();
@@ -144,7 +165,7 @@ public class SleepManager : MonoBehaviour
     }
 
     // Runs the hours of sleep in short steps. Returns the hours slept, with why the player woke early (or null).
-    float PassNight(WoodPileState shelter, out string wokeEarly)
+    float PassNight(WoodPileState shelter, WoodPileState bed, out string wokeEarly)
     {
         wokeEarly = null;
         TimeManager time = TimeManager.Instance;
@@ -170,7 +191,15 @@ public class SleepManager : MonoBehaviour
             recovery = cabin ? 2.5f : tarp ? 1.5f : 2f;
         }
         float shelterInsulation = insulation; // without the bag's quarter: SurvivalManager drops the bag in warm air
-        if (CarryingBag)
+        if (bed != null)
+        {
+            // A bed (2026-12-18) in place of the Sleeping Bag: its own share of the cold on top of the shelter's, and its rest on top of the
+            // shelter's (never below the bag's). A bag in the pack adds nothing more.
+            string bedId = WoodManager.SetUpItemOf(bed.kind);
+            insulation = FurnitureRules.SleepInsulation(insulation, bedId);
+            recovery = FurnitureRules.SleepRecovery(recovery, bedId);
+        }
+        else if (CarryingBag)
         {
             insulation = 1f - (1f - insulation) * 0.75f;
             recovery = Mathf.Max(recovery, 1.5f);
@@ -344,13 +373,31 @@ public class SleepManager : MonoBehaviour
         return best;
     }
 
-    // The nearest Tent, Lean-To or finished Small Cabin, at any distance. A Sleeping Bag, a Tarp Shelter and an unfinished
+    // Your nearest bed (2026-12-18), otherwise the nearest Tent, Lean-To or finished Small Cabin, at any distance. A Sleeping Bag, a Tarp Shelter and an unfinished
     // cabin site are not wake points.
     static WoodPileState NearestWakeShelter(Vector3 from)
     {
         WoodManager wood = WoodManager.Instance;
         if (wood == null)
             return null;
+
+        // Your nearest bed first, at any distance (2026-12-18): you wake beside it.
+        WoodPileState bestBed = null;
+        float bestBedDistance = float.MaxValue;
+        foreach (WoodPileState pile in wood.Piles)
+        {
+            if (!(WoodManager.IsSetUpKind(pile.kind) && WoodManager.SetUpUseOf(pile.kind) == SetUpUse.Bed))
+                continue;
+            Vector3 d = pile.position - from;
+            d.y = 0f;
+            if (d.sqrMagnitude < bestBedDistance)
+            {
+                bestBedDistance = d.sqrMagnitude;
+                bestBed = pile;
+            }
+        }
+        if (bestBed != null)
+            return bestBed;
 
         WoodPileState best = null;
         float bestDistance = float.MaxValue;
@@ -373,6 +420,11 @@ public class SleepManager : MonoBehaviour
     // first of eight spots around it with room to stand), facing it.
     static void FindWakeSpot(WoodPileState shelter, out Vector3 spot, out float yaw)
     {
+        if (WoodManager.IsSetUpKind(shelter.kind))
+        {
+            BedWakeSpot(shelter, out spot, out yaw);
+            return;
+        }
         yaw = shelter.yaw;
         spot = shelter.position + Vector3.up * (Shelter.FloorHeight + 0.3f);
         if (WoodManager.IsFinishedCabin(shelter.kind))
@@ -390,6 +442,30 @@ public class SleepManager : MonoBehaviour
                 continue;
             spot = feet;
             yaw = Mathf.Atan2(-dir.x, -dir.z) * Mathf.Rad2Deg;
+            return;
+        }
+    }
+
+    // Beside a bed: on the floor along either long side, then at its foot, the first with room to stand, facing the bed.
+    static void BedWakeSpot(WoodPileState bed, out Vector3 spot, out float yaw)
+    {
+        SetUpRow row = SetUpRules.RowFor(WoodManager.SetUpItemOf(bed.kind));
+        Quaternion turn = Quaternion.Euler(0f, bed.yaw, 0f);
+        float side = row.footX / 2f + 0.45f, end = row.footZ / 2f + 0.45f;
+        var spots = new[] { new Vector3(side, 0f, 0f), new Vector3(-side, 0f, 0f), new Vector3(side, 0f, -0.5f), new Vector3(-side, 0f, -0.5f), new Vector3(0f, 0f, -end) };
+        spot = bed.position + turn * spots[0] + Vector3.up * 0.05f;
+        yaw = bed.yaw - 90f;
+        foreach (Vector3 local in spots)
+        {
+            Vector3 at = bed.position + turn * local;
+            if (!Physics.Raycast(at + Vector3.up * 1.2f, Vector3.down, out RaycastHit hit, 3f, ~0, QueryTriggerInteraction.Ignore))
+                continue;
+            Vector3 feet = hit.point + Vector3.up * 0.05f;
+            if (Physics.CheckCapsule(feet + Vector3.up * 0.4f, feet + Vector3.up * 1.5f, 0.3f, ~0, QueryTriggerInteraction.Ignore))
+                continue;
+            Vector3 toBed = bed.position - at;
+            spot = feet;
+            yaw = Mathf.Atan2(toBed.x, toBed.z) * Mathf.Rad2Deg;
             return;
         }
     }

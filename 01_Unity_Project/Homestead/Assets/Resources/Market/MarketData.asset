@@ -1574,6 +1574,34 @@ MonoBehaviour:
     kind: 0
     seasonalBuy: 0
     sellCents: 5200
+  - itemId: bed_rough
+    group: 7
+    pool: bed_rough
+    baseCents: 9000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 3600
+  - itemId: bed_mattress
+    group: 7
+    pool: bed_mattress
+    baseCents: 15000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 6000
+  - itemId: bed_store
+    group: 7
+    pool: bed_store
+    baseCents: 45000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 18000
+  - itemId: straw_mattress
+    group: 7
+    pool: straw_mattress
+    baseCents: 3000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 1200
   - itemId: iron_bar
     group: 7
     pool: iron_bar

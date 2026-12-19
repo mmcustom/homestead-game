@@ -375,7 +375,7 @@ public static class ArtSwap
     }
 
     public static string StructureId(PileKind kind) =>
-        WoodManager.IsLadderKind(kind) ? "structure_" + LadderRules.IdFor(WoodManager.LadderFeet(kind))   // structure_step_ladder_8ft (2026-12-12)
+        WoodManager.IsSetUpKind(kind) ? WoodManager.SetUpArtId(kind)   // structure_step_ladder_8ft (2026-12-12), structure_bed_rough, item_chair (2026-12-18)
         : "structure_" + kind.ToString().ToLowerInvariant();
 
     // --- Finding the prefab ---

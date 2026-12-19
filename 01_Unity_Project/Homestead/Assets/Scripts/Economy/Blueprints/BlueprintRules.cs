@@ -7,7 +7,7 @@ using UnityEngine;
 // building is complete when every required piece is built.
 public static class BlueprintRules
 {
-    public const int BlowsPerPiece = 3;
+    public const int BlowsPerPiece = 2;   // Mike, 2026-12-18: 3 made the cabin (201 blows) too long to hammer; 2 makes it 134
 
     // The lowest step that still has an unbuilt required piece; stepNames.Length once every required piece is built.
     public static int CurrentStep(BuildingBlueprint bp, IList<BlueprintPieceState> states)

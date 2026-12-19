@@ -1,6 +1,6 @@
 # Homestead: Art Checklist
 
-Refreshed 2026-12-12. This replaces Art_Needed_List.md as the to-do list (that file stays as the history and the technical notes).
+Refreshed 2026-12-18. This replaces Art_Needed_List.md as the to-do list (that file stays as the history and the technical notes).
 
 How this is kept: Claude checks the game itself and your ComfyUI models folder (`MM Custom Wiring\Development\ComfyUI\Assets`), not the old list. Every item (260), every finished building and every tool already has art in the game, so everything below is an upgrade or something new.
 
@@ -54,7 +54,8 @@ Your stand-alone pieces (already made; Claude cuts them down and scales them whe
 - [ ] **mod_window_shutters**, **mod_window_flowerbox**: optional add-ons.
 - [ ] **mod_fireplace**, **mod_roof_chimney**: optional fireplace add-on.
 - [ ] **mod_porch**, **mod_porch_full**, **Modular Porch Roof.glb**, **mod_stairs**, **mod_stair_handrail**, **mod_wooden_handrail**, **mod_wooden_post**: optional porch add-on.
-- [ ] **mod_interior_wall**, **mod_interior_doorway**, **mod_ladder**, **mod_interior_furniture1**: later add-ons.
+- [ ] **mod_interior_wall**, **mod_interior_doorway**, **mod_ladder**: later add-ons.
+- [ ] **mod_interior_furniture1**, the rest of it: its **log side table** and **wood stove** are not used yet (the bed is, see Done 2026-12-18). The stove could become the cabin's heat stove later; the table could replace the End Table's art.
 
 ## 2. Sounds to find
 
@@ -97,6 +98,10 @@ Already in your folder, waiting for their feature (nothing to make):
 - [ ] Sycamores: gather them near the creek and pond, if you want that.
 - [ ] Grey coat for the squirrel; fox tail a little lighter.
 - [ ] In-hand look for the Tent, Sleeping Bag, Leather Pack and Weather Station (a plain placeholder shape when held).
+
+## Done 2026-12-18
+
+- [x] **Beds** (`Art\Blender_Work\furniture_beds\`): the **Rough Log Bed** is your log bed from **mod_interior_furniture1**, taken out of that model, stood level, scaled to 2.1 m long (a double, 1.38 m wide, 1.07 m headboard) and slimmed to about 9,400 faces, with your texture. The **Mattress Bed** is the same frame with a striped straw tick, and the **Store-bought Bed** is Claude's: a dark turned-wood frame, spring mattress, patchwork quilt and pillow. The loose **Straw Mattress** has its own art too. Prefabs `Resources/Art/structure_bed_rough/_mattress/_store` and `item_straw_mattress`, and their item icons. If you'd like to make any of them yourself later, keep them within 1.4 m wide and 2.15 m long, foot of the bed at the front.
 
 ## Done 2026-12-12
 

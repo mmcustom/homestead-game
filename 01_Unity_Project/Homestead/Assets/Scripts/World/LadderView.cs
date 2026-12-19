@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // A Step Ladder standing in the world (docs/superpowers/specs/2026-12-12-step-ladders-design.md): its art, E to climb it (PlayerController)
-// or, with the Hammer, E to pick it up whole (WoodManager.PickUpLadder). The climbing side, with the treads, faces the ladder's -Z; set up,
+// or, with the Hammer, E to pick it up whole (WoodManager.PickUpSetUp). The climbing side, with the treads, faces the ladder's -Z; set up,
 // that side faces the player who set it up.
 public class LadderView : MonoBehaviour, IInteractable
 {
@@ -57,7 +57,7 @@ public class LadderView : MonoBehaviour, IInteractable
         if (WoodManager.HammerEquipped)
         {
             if (WoodManager.Instance != null)
-                ToolStatus.Flash(WoodManager.Instance.PickUpLadder(state, transform), 4f);
+                ToolStatus.Flash(WoodManager.Instance.PickUpSetUp(state, transform), 4f);
             return;
         }
         player.ClimbOnto(this);

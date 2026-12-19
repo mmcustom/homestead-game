@@ -352,6 +352,11 @@ public static class MarketCatalog
         Row(LadderRules.Ladder6Id, MarketGroup.Stocked, LadderRules.StoreCents(6), MarketKind.Stocked, sellCents: LadderRules.SellCents(6)),
         Row(LadderRules.Ladder8Id, MarketGroup.Stocked, LadderRules.StoreCents(8), MarketKind.Stocked, sellCents: LadderRules.SellCents(8)),
         Row(LadderRules.Ladder10Id, MarketGroup.Stocked, LadderRules.StoreCents(10), MarketKind.Stocked, sellCents: LadderRules.SellCents(10)),
+        // Furniture (2026-12-18): the beds and the straw mattress, stocked and bought back at two-fifths (FurnitureRules).
+        Row(FurnitureRules.BedRoughId, MarketGroup.Stocked, FurnitureRules.StoreCents(FurnitureRules.BedRoughId), MarketKind.Stocked, sellCents: FurnitureRules.SellCents(FurnitureRules.BedRoughId)),
+        Row(FurnitureRules.BedMattressId, MarketGroup.Stocked, FurnitureRules.StoreCents(FurnitureRules.BedMattressId), MarketKind.Stocked, sellCents: FurnitureRules.SellCents(FurnitureRules.BedMattressId)),
+        Row(FurnitureRules.BedStoreId, MarketGroup.Stocked, FurnitureRules.StoreCents(FurnitureRules.BedStoreId), MarketKind.Stocked, sellCents: FurnitureRules.SellCents(FurnitureRules.BedStoreId)),
+        Row(FurnitureRules.StrawMattressId, MarketGroup.Stocked, FurnitureRules.StoreCents(FurnitureRules.StrawMattressId), MarketKind.Stocked, sellCents: FurnitureRules.SellCents(FurnitureRules.StrawMattressId)),
         Row(SupplyRules.IronBarId, MarketGroup.Stocked, SupplyRules.IronBarStoreCents, MarketKind.Stocked, sellCents: SupplyRules.NotBoughtBack),
     };
 

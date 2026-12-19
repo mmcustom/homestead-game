@@ -87,7 +87,7 @@ public class DeliveryD1Tests
         Assert.That(post, Does.Contain("LedgerManager.Instance.Record(LedgerCategory.DeliveryFees, fee);"));
         Assert.That(post, Does.Contain(": DeliveryRules.Arrived, 8f);"), "on the pad (since B1b, the barn first)");
         Assert.That(post, Does.Contain(": DeliveryRules.Waiting, 8f);"), "and says so if the pad was taken up meanwhile");
-        Assert.That(SourceText("Scripts/World/WoodPile.cs"), Does.Contain("state.kind == PileKind.DeliveryPad || WoodManager.IsBarn(state.kind) || state.kind == PileKind.FenceSupply;"), "a store: E takes, R puts back (the Fence Supply joined it, 2026-12-12)");
+        Assert.That(SourceText("Scripts/World/WoodPile.cs"), Does.Contain("state.kind == PileKind.DeliveryPad || WoodManager.IsBarn(state.kind) || state.kind == PileKind.FenceSupply || IsTable;"), "a store: E takes, R puts back (the Fence Supply joined it, 2026-12-12; the set-up tables, 2026-12-18)");
         Assert.That(SourceText("Scripts/UI/TradingPostScreen.cs"), Does.Contain("bool ok = post.PlaceOrder(out string message);"));
         Assert.That(SourceText("Scripts/Managers/GameManager.cs"), Does.Contain("TradingPost.Instance.ResetDeliveries();"));
     }

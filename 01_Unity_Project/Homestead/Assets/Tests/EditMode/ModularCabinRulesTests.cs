@@ -200,8 +200,9 @@ public class ModularCabinRulesTests
     [Test]
     public void APieceTakesThreeBlowsAndTheRoofFrameNine()
     {
-        Assert.That(BlueprintRules.Blows(First(Cabin, "mod_log_wall")), Is.EqualTo(3));
-        Assert.That(BlueprintRules.Blows(First(Cabin, "mod_roof_frame")), Is.EqualTo(9));
+        Assert.That(BlueprintRules.Blows(First(Cabin, "mod_log_wall")), Is.EqualTo(2));   // 2 a piece (Mike, 2026-12-18: 3 made the cabin too long to hammer)
+        Assert.That(BlueprintRules.Blows(First(Cabin, "mod_roof_frame")), Is.EqualTo(6));   // weight 3
+        Assert.That(BlueprintRules.Blows(First(Cabin, "mod_gable_wall")), Is.EqualTo(4));   // weight 2
     }
 
     [Test]
@@ -221,13 +222,13 @@ public class ModularCabinRulesTests
         Assert.That(ws.progress, Is.EqualTo(0f));
 
         fs.stocked.Add(new BlueprintCost { itemId = "stone", count = 1 });
-        for (int i = 0; i < 2; i++)
+        for (int i = 0; i < BlueprintRules.BlowsPerPiece - 1; i++)   // every blow but the last (2 a piece since 2026-12-18)
         {
             Assert.That(BlueprintRules.TryBlow(bp, states, footing, fs, 1f, out finished), Is.True);
             Assert.That(finished, Is.False);
         }
         Assert.That(BlueprintRules.TryBlow(bp, states, footing, fs, 1f, out finished), Is.True);
-        Assert.That(finished, Is.True, "three blows build it");
+        Assert.That(finished, Is.True, "the last blow builds it");
         Assert.That(fs.built, Is.True);
         Assert.That(fs.stocked, Is.Empty, "its materials are built in");
     }

@@ -761,7 +761,14 @@ public class CraftingScreen : GameScreen
             case PileKind.CabinElectricHeater:
             case PileKind.StepLadder6:   // the Step Ladders (2026-12-12) are for building: Home and Shelter, beside the cabin
             case PileKind.StepLadder8:
-            case PileKind.StepLadder10: return BuildCategories[0];
+            case PileKind.StepLadder10:
+            case PileKind.BedRough:      // the furniture (2026-12-18): Home and Shelter, for the cabin
+            case PileKind.BedMattress:
+            case PileKind.BedStore:
+            case PileKind.RoughStool:
+            case PileKind.Chair:
+            case PileKind.Table:
+            case PileKind.EndTable: return BuildCategories[0];
             // Water and Sanitation: water to drink and wash with, and the Outhouse.
             case PileKind.WaterBarrelSite:
             case PileKind.RainBarrelSite:
@@ -999,9 +1006,10 @@ public class CraftingScreen : GameScreen
                 e.sets.Add(reqs);
             NoteBarn(e, System.Array.ConvertAll(wood.CostOf(kind), c => c.itemId));
         }
-        if (WoodManager.IsLadderKind(kind))
+        if (WoodManager.IsSetUpKind(kind))
         {
-            // A Step Ladder (2026-12-12) is made at the Craft tab and set up here, whole: no Hammer, and it comes back whole when picked up.
+            // A Step Ladder (2026-12-12), bed, seat or table (2026-12-18) is made elsewhere and set up here, whole: no Hammer, and it comes
+            // back whole when picked up.
             e.actionLabel = "Set Up";
             e.failHeading = $"Can't set up the {WoodManager.PileName(kind)}";
             e.info = "Aim where it should stand: the ground or a built floor, all four feet near level. No Hammer needed.";

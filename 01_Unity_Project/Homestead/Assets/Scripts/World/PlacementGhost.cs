@@ -50,6 +50,8 @@ public sealed class PlacementGhost
         }
         else if (WoodManager.IsLadderKind(kind))
             LadderView.SpawnArt(kind, ghost.root.transform);   // a Step Ladder aims as itself
+        else if (WoodManager.IsSetUpKind(kind))
+            FurnitureView.SpawnArt(kind, ghost.root.transform);   // so does a bed, seat or table (2026-12-18)
         else if (kind != PileKind.CabinBlueprintSite) // the modular cabin aims as the whole cabin (below)
         {
             var pile = ghost.root.AddComponent<WoodPile>();

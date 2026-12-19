@@ -87,8 +87,8 @@ public class ClothingTests
     [Test]
     public void TheBenchKnowsTheLeatherPiecesAsItsOwnJobsButTheWoodworkListIsUnchanged()
     {
-        Assert.That(WorkshopRules.Recipes.Length, Is.EqualTo(4), "the Woodwork tab still lists four");
-        Assert.That(WorkshopRules.AllPieces.Length, Is.EqualTo(11), "four woodwork, five clothing, the Lashing and the Pack");
+        Assert.That(WorkshopRules.Recipes.Length, Is.EqualTo(5), "the Woodwork tab lists five: the Rough Log Bed joined it 2026-12-18");
+        Assert.That(WorkshopRules.AllPieces.Length, Is.EqualTo(12), "five woodwork (the Rough Log Bed joined 2026-12-18), five clothing, the Lashing and the Pack");
         Assert.That(WorkshopRules.TryFind("moccasins", out WorkshopRules.Recipe m), Is.True);
         Assert.That(m.name, Is.EqualTo("Moccasins"));
         Assert.That(m.hours, Is.EqualTo(2));

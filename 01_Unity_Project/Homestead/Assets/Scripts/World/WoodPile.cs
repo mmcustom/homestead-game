@@ -42,7 +42,11 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
                                 state.IsWaterBarrel || state.kind == PileKind.FoodCache ||
                                 state.kind == PileKind.StorageBin || state.kind == PileKind.SaltBarrel || state.kind == PileKind.CompostBin || state.kind == PileKind.DryingRack || state.kind == PileKind.ToolRack ||
                                 state.kind == PileKind.WoodShed || state.kind == PileKind.Shelving || state.kind == PileKind.HandCart || state.kind == PileKind.RootCellar ||
-                                state.kind == PileKind.DeliveryPad || WoodManager.IsBarn(state.kind) || state.kind == PileKind.FenceSupply;
+                                state.kind == PileKind.DeliveryPad || WoodManager.IsBarn(state.kind) || state.kind == PileKind.FenceSupply || IsTable;
+
+    // A set-up Table or End Table (2026-12-18): a small store of a few things, drawn as the table with what it holds on top.
+    bool IsTable => state != null && (state.kind == PileKind.Table || state.kind == PileKind.EndTable);
+    string TableItem => WoodManager.SetUpItemOf(state.kind);
 
     // A felled tree's pile (and anything dropped as one) opens the take-only screen on E: the player picks what to take and the rest stays
     // (Mike, 2026-10-24). A Small Cabin's CabinSite keeps its instant E.
@@ -56,6 +60,8 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
         {
             if (state == null)
                 return "";
+            if (IsTable && WoodManager.HammerEquipped)
+                return state.IsEmpty ? $"Pick up the {Name}" : $"Pick up the {Name} and what is on it";
             if (IsCellar && !PlayerInside())
                 return RootCellarRules.OutsidePrompt;
             if (IsBarn && !PlayerInside())
@@ -101,6 +107,14 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
     {
         if (state == null || Inventory == null)
             return;
+
+        // A table is picked up whole with the Hammer, with everything on it (WoodManager.PickUpSetUp).
+        if (IsTable && WoodManager.HammerEquipped)
+        {
+            if (WoodManager.Instance != null)
+                ToolStatus.Flash(WoodManager.Instance.PickUpSetUp(state, transform), 4f);
+            return;
+        }
 
         // The Root Cellar's shelves are reached from inside (Mike, 2026-11-23: "Walk inside").
         if (IsCellar && !PlayerInside())
@@ -449,6 +463,12 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
         reason = "";
         if (state == null || Inventory == null)
             return false;
+        if (IsTable)
+        {
+            // Not the stores' take-down (half the materials back): a table is picked up whole, with E and the Hammer.
+            reason = "pick it up with the Hammer (E)";
+            return false;
+        }
         if (IsCabinSite)
         {
             // Placing a site and delivering to it are free; taking the site itself down is the Hammer's (Mike's rule), and not once
@@ -534,6 +554,8 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
 
     int RoomFor(string itemId)
     {
+        if (IsTable)
+            return Mathf.Max(0, FurnitureRules.TableSlots(TableItem) - state.Total);
         if (IsBarn)
         {
             ItemDefinition goods = ItemDatabase.Get(itemId);
@@ -905,8 +927,65 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
 
     public void Rebuild()
     {
+        if (IsTable)
+        {
+            BuildTable();
+            return;
+        }
         BuildPrimitives();
         UseArt();
+    }
+
+    // A table (2026-12-18): its own art, and each thing it holds laid on top, shrunk to fit its place (two by two on a Table, side by side on an
+    // End Table). Only the table's one box is aimed at.
+    void BuildTable()
+    {
+        foreach (GameObject piece in pieces)
+            if (piece != null)
+                Destroy(piece);
+        pieces.Clear();
+        GameObject art = FurnitureView.SpawnArt(state.kind, transform);
+        if (art != null)
+        {
+            pieces.Add(art);
+            foreach (Collider c in art.GetComponentsInChildren<Collider>(true))
+                Destroy(c);
+        }
+        SetUpRow row = SetUpRules.RowFor(TableItem);
+        box.center = new Vector3(0f, row.height / 2f, 0f);
+        box.size = new Vector3(row.footX - 0.04f, row.height, row.footZ - 0.04f);
+        bool big = state.kind == PileKind.Table;
+        Vector2[] places = big
+            ? new[] { new Vector2(-0.35f, -0.18f), new Vector2(0.35f, -0.18f), new Vector2(-0.35f, 0.18f), new Vector2(0.35f, 0.18f) }
+            : new[] { new Vector2(-0.11f, 0f), new Vector2(0.11f, 0f) };
+        float size = big ? 0.3f : 0.18f;
+        int next = 0;
+        foreach (WoodStack stack in state.contents)
+        {
+            for (int i = 0; i < stack.count && next < places.Length; i++, next++)
+            {
+                GameObject prefab = ArtSwap.Resolve("item_" + stack.itemId) ?? ArtSwap.Resolve("tool_" + stack.itemId);
+                if (prefab == null)
+                    continue;
+                GameObject thing = Instantiate(prefab, transform, false);
+                thing.name = "On Table " + stack.itemId;
+                foreach (Collider c in thing.GetComponentsInChildren<Collider>(true))
+                    Destroy(c);
+                Bounds b = default;
+                bool any = false;
+                foreach (Renderer r in thing.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (!any) { b = r.bounds; any = true; }
+                    else b.Encapsulate(r.bounds);
+                }
+                float biggest = any ? Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z)) : 0f;
+                if (biggest > size)
+                    thing.transform.localScale *= size / biggest;
+                thing.transform.localPosition = new Vector3(places[next].x, row.height, places[next].y);
+                thing.transform.localRotation = Quaternion.Euler(0f, 37f * next, 0f);
+                pieces.Add(thing);
+            }
+        }
     }
 
     void BuildPrimitives()

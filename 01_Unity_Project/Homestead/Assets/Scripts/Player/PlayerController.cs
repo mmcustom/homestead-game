@@ -270,12 +270,14 @@ public class PlayerController : MonoBehaviour, ISaveable
         if (crouchAction.WasPressedThisFrame() && !knockedDown && !CartHandler.Pushing)
             SetCrouched(!crouched);
 
-        if (!OnLadder)
+        if (!Perched)
             Move(dt);
         else
-            State = MovementState.Idle;   // standing still on the step
-        if (OnLadder && jumpAction != null && jumpAction.WasPressedThisFrame())
-            ClimbDown();
+            State = MovementState.Idle;   // standing still on the step, or sitting
+        if (Seated)
+            RecoverSeated(dt);
+        if (Perched && jumpAction != null && jumpAction.WasPressedThisFrame())
+            GetDown();
         UpdateHeight(dt);
         UpdateFocus();
 
@@ -292,9 +294,9 @@ public class PlayerController : MonoBehaviour, ISaveable
                 fire.CollectAsh();
         }
 
-        // On a ladder the aim looks past it, so E with nothing in sight climbs down (as Space does).
-        if (OnLadder && !placing && focus == null && interactAction.WasPressedThisFrame())
-            ClimbDown();
+        // On a ladder or a seat the aim looks past it, so E with nothing in sight gets down (as Space does).
+        if (Perched && !placing && focus == null && interactAction.WasPressedThisFrame())
+            GetDown();
         if (!placing && focus != null && interactAction.WasPressedThisFrame())
         {
             // Laying cable from the Power Shed (E1): E on a building wires it instead.
@@ -385,8 +387,85 @@ public class PlayerController : MonoBehaviour, ISaveable
         CurrentLadder = null;
     }
 
-    // The aim looks past the ladder the player stands on (its one box would otherwise be all they could see).
-    bool OnOwnLadder(Collider c) => CurrentLadder != null && c.transform.IsChildOf(CurrentLadder.transform);
+    // The aim looks past the ladder the player stands on, or the seat they sit on (its one box would otherwise be all they could see).
+    bool OnOwnLadder(Collider c) =>
+        (CurrentLadder != null && c.transform.IsChildOf(CurrentLadder.transform)) || (CurrentSeat != null && c.transform.IsChildOf(CurrentSeat.transform));
+
+    // --- Seats (docs/superpowers/specs/2026-12-18-furniture-design.md) ---
+
+    // The Rough Stool or Chair the player sits on, or null. A ladder or a seat is a perch: no walking, and Space or E on nothing gets down.
+    public FurnitureView CurrentSeat { get; private set; }
+    public bool Seated => CurrentSeat != null;
+    public bool Perched => OnLadder || Seated;
+
+    // E on a seat: sits the player on it, facing its front, eyes at the seat's height.
+    public void SitOn(FurnitureView seat)
+    {
+        if (seat == null || seat.Occupied)
+            return;
+        if (!Perched)
+            groundSpot = transform.position;
+        Vector3 keep = groundSpot;
+        Teleport(seat.SitPoint, seat.FacingYaw);   // clears any ladder or seat the player was on
+        groundSpot = keep;
+        if (crouched)
+            SetCrouched(false);
+        CurrentSeat = seat;
+        seat.Occupied = true;
+        ToolStatus.Flash($"Sitting on the {seat.SeatName}. Space stands up.", 4f);
+    }
+
+    // Off whatever the player is perched on: down the ladder, or up off the seat.
+    public void GetDown()
+    {
+        if (OnLadder)
+            ClimbDown();
+        else if (Seated)
+            StandUp();
+    }
+
+    // Back to where the player stood before sitting, if there is still room; otherwise onto the floor in front of the seat.
+    public void StandUp()
+    {
+        FurnitureView seat = CurrentSeat;
+        if (seat == null)
+            return;
+        Vector3 to = groundSpot;
+        float r = controller.radius;
+        bool blocked = false;
+        foreach (Collider c in Physics.OverlapCapsule(to + Vector3.up * (r + 0.05f), to + Vector3.up * (standingHeight - r), r, ~0, QueryTriggerInteraction.Ignore))
+            if (!c.transform.IsChildOf(transform) && !c.transform.IsChildOf(seat.transform))
+            {
+                blocked = true;
+                break;
+            }
+        if (blocked)
+        {
+            to = seat.FrontSpot;
+            float top = float.MinValue;   // the highest surface under the spot, from 1.2 m above the seat's feet down
+            foreach (RaycastHit hit in Physics.RaycastAll(to + Vector3.up * 1.2f, Vector3.down, 3f, ~0, QueryTriggerInteraction.Ignore))
+                if (!hit.collider.transform.IsChildOf(transform) && !hit.collider.transform.IsChildOf(seat.transform))
+                    top = Mathf.Max(top, hit.point.y);
+            if (top > float.MinValue)
+                to.y = top;
+        }
+        Teleport(to + Vector3.up * 0.02f, yaw);   // clears the seat
+    }
+
+    void LeaveSeat()
+    {
+        if (CurrentSeat == null)
+            return;
+        CurrentSeat.Occupied = false;
+        CurrentSeat = null;
+    }
+
+    // Seated, stamina comes back FurnitureRules.SeatedStaminaFactor times as fast as standing (after the usual pause).
+    void RecoverSeated(float dt)
+    {
+        if (Time.time - lastSprintTime >= staminaRecoveryDelay)
+            stamina = Mathf.Min(EffectiveMaxStamina, stamina + staminaRecoveryPerSecond * SurvivalStamina * FurnitureRules.SeatedStaminaFactor * dt);
+    }
 
     // Moves the player without the CharacterController fighting the teleport.
     public void Teleport(Vector3 position, float newYaw) => Teleport(position, newYaw, pitch);
@@ -396,6 +475,7 @@ public class PlayerController : MonoBehaviour, ISaveable
     {
         CartHandler.LetGo(); // a held Hand Cart is left where it stands (a load, a collapse's move and the debug teleport all come through here)
         LeaveLadder();       // and a ladder is left too: anything that moves the player takes them off it
+        LeaveSeat();         // or up off a seat (2026-12-18)
         controller.enabled = false;
         transform.position = position;
         controller.enabled = true;
@@ -556,7 +636,7 @@ public class PlayerController : MonoBehaviour, ISaveable
     void UpdateHeight(float dt)
     {
         float targetHeight = crouched ? crouchingHeight : standingHeight;
-        float targetEye = crouched ? crouchingEyeHeight : standingEyeHeight;
+        float targetEye = Seated ? CurrentSeat.EyeHeight : crouched ? crouchingEyeHeight : standingEyeHeight;
         float step = crouchTransitionSpeed * dt;
 
         float height = Mathf.MoveTowards(controller.height, targetHeight, step);
@@ -677,7 +757,7 @@ public class PlayerController : MonoBehaviour, ISaveable
 
     public PlayerSaveData CaptureState() => new PlayerSaveData
     {
-        position = OnLadder ? groundSpot : transform.position,   // saved on a ladder, loaded standing where you climbed it
+        position = Perched ? groundSpot : transform.position,   // saved on a ladder or a seat, loaded standing where you got on
         yaw = yaw,
         pitch = pitch,
         stamina = stamina,

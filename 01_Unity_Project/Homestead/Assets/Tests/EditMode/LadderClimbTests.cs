@@ -35,8 +35,9 @@ public class LadderClimbTests
     public void NoWalkingOnALadder()
     {
         string update = Body(Player, "    void Update()");
-        StringAssert.Contains("if (!OnLadder)\n            Move(dt);", update);
-        StringAssert.Contains("if (OnLadder && jumpAction != null && jumpAction.WasPressedThisFrame())\n            ClimbDown();", update);
+        StringAssert.Contains("if (!Perched)\n            Move(dt);", update);   // a ladder or a seat (2026-12-18, SeatTests)
+        StringAssert.Contains("if (Perched && jumpAction != null && jumpAction.WasPressedThisFrame())\n            GetDown();", update);
+        StringAssert.Contains("ClimbDown();", Body(Player, "public void GetDown()"), "off a ladder, GetDown climbs down");
     }
 
     [Test]
@@ -65,13 +66,13 @@ public class LadderClimbTests
     [Test]
     public void SavingOnALadderSavesTheGroundSpot()
     {
-        StringAssert.Contains("position = OnLadder ? groundSpot : transform.position,", Body(Player, "public PlayerSaveData CaptureState()"));
+        StringAssert.Contains("position = Perched ? groundSpot : transform.position,", Body(Player, "public PlayerSaveData CaptureState()"));
     }
 
     [Test]
     public void EOnNothingClimbsDown()
     {
-        StringAssert.Contains("if (OnLadder && !placing && focus == null && interactAction.WasPressedThisFrame())\n            ClimbDown();", Body(Player, "    void Update()"));
+        StringAssert.Contains("if (Perched && !placing && focus == null && interactAction.WasPressedThisFrame())\n            GetDown();", Body(Player, "    void Update()"));
     }
 
     [Test]
@@ -86,7 +87,7 @@ public class LadderClimbTests
     [Test]
     public void SleepingAndWaitingClimbDownFirst()
     {
-        StringAssert.Contains("if (sleeper != null && sleeper.OnLadder)\n            sleeper.ClimbDown();", SourceText("Scripts/Managers/SleepManager.cs"));
+        StringAssert.Contains("if (sleeper != null && sleeper.Perched)\n            sleeper.GetDown();", SourceText("Scripts/Managers/SleepManager.cs"));
         string choose = Body(SourceText("Scripts/UI/WaitPanel.cs"), "void Choose(WaitKind kind)");
         StringAssert.Contains("ClimbDown();", choose);
     }

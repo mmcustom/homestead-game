@@ -427,6 +427,14 @@ public static class KnowHowRules
             case LadderRules.Ladder6Id:
             case LadderRules.Ladder8Id:
             case LadderRules.Ladder10Id: return "A wooden step ladder. Set it up from Build, then E to climb it; Space climbs down. With the Hammer, E picks it up.";
+            case FurnitureRules.BedRoughId:
+            case FurnitureRules.BedMattressId:
+            case FurnitureRules.BedStoreId: return "A bed. Set it up from Build, then E to Sleep in it: better rest than the ground, and you wake beside it. With the Hammer, E picks it up.";
+            case FurnitureRules.StrawMattressId: return "A straw tick. Craft it with a Rough Log Bed into a Mattress Bed.";
+            case WorkshopRules.StoolId:
+            case WorkshopRules.ChairId: return "Set it up from Build, then E to sit and get your breath back twice as fast; Space stands up. With the Hammer, E picks it up.";
+            case WorkshopRules.TableId:
+            case WorkshopRules.EndTableId: return "Set it up from Build; it holds a few things on top (E). With the Hammer, E picks it up with what it holds.";
             case MapleRules.SpileId: return "Equip it and click a Sugar Maple to tap it; needs a Sap Bucket.";
             case MapleRules.SapBucketId: return "Hangs under a Spile. Hold E at the tap to collect sap; boil it in the Pot.";
             case MapleRules.SapId: return "10 L boils to 1 Syrup in the Pot on a tripod at a fire.";

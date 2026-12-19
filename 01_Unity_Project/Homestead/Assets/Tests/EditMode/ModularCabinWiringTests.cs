@@ -22,7 +22,7 @@ public class ModularCabinWiringTests
     [Test]
     public void TheTwoNewKindsGoOnTheEnd()
     {
-        Assert.That(Wood, Does.Contain("SplitRailFence, FenceSite, FenceSupply, CabinBlueprintSite, ModularCabin, StepLadder6, StepLadder8, StepLadder10 }"));
+        Assert.That(Wood, Does.Contain("SplitRailFence, FenceSite, FenceSupply, CabinBlueprintSite, ModularCabin, StepLadder6, StepLadder8, StepLadder10, "));   // the furniture kinds follow (2026-12-18, SetUpWiringTests)
     }
 
     [Test]

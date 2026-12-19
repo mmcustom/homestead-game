@@ -184,6 +184,9 @@ public static class LedgerCategories
         { SmithyRules.NailsId, LedgerCategory.BuyOtherGoods }, // on the shelf since G3
         // Step ladders (2026-12-12): building gear.
         { LadderRules.Ladder6Id, LedgerCategory.BuyBuildingMaterials }, { LadderRules.Ladder8Id, LedgerCategory.BuyBuildingMaterials }, { LadderRules.Ladder10Id, LedgerCategory.BuyBuildingMaterials },
+        // Furniture (2026-12-18): beds and their mattress are bedding.
+        { FurnitureRules.BedRoughId, LedgerCategory.BuyShelterBedding }, { FurnitureRules.BedMattressId, LedgerCategory.BuyShelterBedding },
+        { FurnitureRules.BedStoreId, LedgerCategory.BuyShelterBedding }, { FurnitureRules.StrawMattressId, LedgerCategory.BuyShelterBedding },
     };
 
     // The expense category for buying a stocked item; anything unlisted (a future stock item) is "other goods".

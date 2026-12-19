@@ -370,7 +370,7 @@ public class WorkshopTests
         Assert.That((int)Kind("HandCartSite"), Is.EqualTo(31));
         Assert.That((int)Kind("LeachHopper"), Is.EqualTo(30));
         Assert.That((int)Kind("Felled"), Is.EqualTo(0));
-        Assert.That(Enum.GetValues(Find("PileKind")).Length, Is.EqualTo(124), "the Rabbitry and its site (L3, 2026-12-01); the Milk Stand (L2b, 2026-11-29); the Goat Shed and its site (L2a, 2026-11-29); the Processing Station (L1d, 2026-11-29); the three Chicken Coop kinds (L1a, 2026-11-29); the Vent Opener (G6, 2026-11-27); the Hose Bib, Hose Reel, Hand Pump and Fuel Pump (G5, 2026-11-27); the Wood Stove, Propane Heater and Water Barrels (G4, 2026-11-26); the six Glass Greenhouse kinds and the Seedling Bench (G3, 2026-11-26); the six Hoop House kinds (G2, 2026-11-26); the three Cold Frame kinds (G1, 2026-11-26); nothing was inserted in the middle (the three garden fence kinds came last, GB4a)");   // +8 (2026-12-12): Split Rail Fence, Fence Site, Fence Supply; the cabin's site and modular cabin; three Step Ladders
+        Assert.That(Enum.GetValues(Find("PileKind")).Length, Is.EqualTo(131), "the seven furniture kinds (2026-12-18); the Rabbitry and its site (L3, 2026-12-01); the Milk Stand (L2b, 2026-11-29); the Goat Shed and its site (L2a, 2026-11-29); the Processing Station (L1d, 2026-11-29); the three Chicken Coop kinds (L1a, 2026-11-29); the Vent Opener (G6, 2026-11-27); the Hose Bib, Hose Reel, Hand Pump and Fuel Pump (G5, 2026-11-27); the Wood Stove, Propane Heater and Water Barrels (G4, 2026-11-26); the six Glass Greenhouse kinds and the Seedling Bench (G3, 2026-11-26); the six Hoop House kinds (G2, 2026-11-26); the three Cold Frame kinds (G1, 2026-11-26); nothing was inserted in the middle (the three garden fence kinds came last, GB4a)");   // +8 (2026-12-12): Split Rail Fence, Fence Site, Fence Supply; the cabin's site and modular cabin; three Step Ladders
     }
 
     [Test]
@@ -546,7 +546,7 @@ public class WorkshopTests
     [Test]
     public void TheListIsTheFourPiecesInTheAgreedOrder()
     {
-        Assert.That(WorkshopRules.Recipes.Select(r => r.name), Is.EqualTo(new[] { "Rough Stool", "End Table", "Chair", "Table" }));
+        Assert.That(WorkshopRules.Recipes.Select(r => r.name), Is.EqualTo(new[] { "Rough Stool", "End Table", "Chair", "Table", "Rough Log Bed" })); // the bed added 2026-12-18 (furniture)
         Assert.That(WorkshopRules.IsProduct("table"), Is.True);
         Assert.That(WorkshopRules.IsProduct("chair"), Is.True);
         Assert.That(WorkshopRules.IsProduct("end_table"), Is.True);
@@ -690,6 +690,13 @@ public class WorkshopTests
             Assert.That((float)def.GetProperty("WeightKg").GetValue(item), Is.EqualTo(recipe.weightKg));
             Assert.That((bool)def.GetProperty("IsPerishable").GetValue(item), Is.False);
             Assert.That(Table.TryGetRow(recipe.itemId, out MarketRow row), Is.True, recipe.name);
+            if (FurnitureRules.IsBed(recipe.itemId))
+            {
+                // The Rough Log Bed (2026-12-18) is also on the store's shelf: bought back at its bench price.
+                Assert.That(row.kind, Is.EqualTo(MarketKind.Stocked), recipe.name);
+                Assert.That(row.sellCents, Is.EqualTo(recipe.baseCents), recipe.name);
+                continue;
+            }
             Assert.That(row.baseCents, Is.EqualTo(recipe.baseCents), recipe.name);
             Assert.That(LedgerCategories.ForSale(row.group), Is.EqualTo(LedgerCategory.SalesCrafted), recipe.name);
         }
@@ -742,7 +749,7 @@ public class WorkshopTests
         Assert.That(names, Does.Contain("jobHours"));
         Assert.That(names.Length, Is.EqualTo(26), "GB3b added chillDays; a2-1 added no saved field; the Garden Bed (GB1) added four; Pottery P1 added jobCount; the Leach Hopper stock added hopperWater and hopperBatch");   // +3: fenceSiteType, fenceLineType (fence sites), blueprintPieces (modular cabin)
         Assert.That(LedgerSaveData.CurrentVersion, Is.EqualTo(1));
-        Assert.That(Enum.GetValues(Find("PileKind")).Length, Is.EqualTo(124), "the Rabbitry and its site (L3, 2026-12-01); the Milk Stand (L2b, 2026-11-29); the Goat Shed and its site (L2a, 2026-11-29); the Processing Station (L1d, 2026-11-29); the three Chicken Coop kinds (L1a, 2026-11-29); the Vent Opener (G6, 2026-11-27); the Hose Bib, Hose Reel, Hand Pump and Fuel Pump (G5, 2026-11-27); the Wood Stove, Propane Heater and Water Barrels (G4, 2026-11-26); the six Glass Greenhouse kinds and the Seedling Bench (G3, 2026-11-26); the six Hoop House kinds (G2, 2026-11-26); the three Cold Frame kinds (G1, 2026-11-26); the Potter and Kiln kinds, then the rest appended through the garden fences (GB4a)");   // +8 (2026-12-12): Split Rail Fence, Fence Site, Fence Supply; the cabin's site and modular cabin; three Step Ladders
+        Assert.That(Enum.GetValues(Find("PileKind")).Length, Is.EqualTo(131), "the seven furniture kinds (2026-12-18); the Rabbitry and its site (L3, 2026-12-01); the Milk Stand (L2b, 2026-11-29); the Goat Shed and its site (L2a, 2026-11-29); the Processing Station (L1d, 2026-11-29); the three Chicken Coop kinds (L1a, 2026-11-29); the Vent Opener (G6, 2026-11-27); the Hose Bib, Hose Reel, Hand Pump and Fuel Pump (G5, 2026-11-27); the Wood Stove, Propane Heater and Water Barrels (G4, 2026-11-26); the six Glass Greenhouse kinds and the Seedling Bench (G3, 2026-11-26); the six Hoop House kinds (G2, 2026-11-26); the three Cold Frame kinds (G1, 2026-11-26); the Potter and Kiln kinds, then the rest appended through the garden fences (GB4a)");   // +8 (2026-12-12): Split Rail Fence, Fence Site, Fence Supply; the cabin's site and modular cabin; three Step Ladders
     }
 
     // --- The Workshop screen's text ---
@@ -874,6 +881,17 @@ public class WorkshopTests
     }
 
     [Test]
+    public void FiveChoosesTheFifthPieceTheRoughLogBed()
+    {
+        // 2026-12-18 (furniture): the bench has five pieces now.
+        WorkshopRules.KeyAction action = WorkshopRules.Resolve(WorkshopRules.Key.Five, 0, 5);
+        Assert.That(action.kind, Is.EqualTo(WorkshopRules.ActionKind.Choose));
+        Assert.That(action.choice, Is.EqualTo(4));
+        Assert.That(WorkshopRules.Resolve(WorkshopRules.Key.Five, 0, 4).kind, Is.EqualTo(WorkshopRules.ActionKind.None), "past the end of a shorter list");
+        StringAssert.Contains("digit5Key", System.IO.File.ReadAllText(System.IO.Path.Combine(Application.dataPath, "Scripts/UI/WorkshopScreen.cs")));
+    }
+
+    [Test]
     public void UpAndDownMoveTheChoiceAndWrapRoundAtTheEnds()
     {
         Assert.That(WorkshopRules.Resolve(WorkshopRules.Key.Down, 0, 4).choice, Is.EqualTo(1));
@@ -906,7 +924,7 @@ public class WorkshopTests
     {
         string hint = WorkshopRules.KeyHint;
         Assert.That(hint, Does.Not.Contain("\n"));
-        foreach (string word in new[] { "1-4", "Up/Down", "Enter", "R", "Esc" })
+        foreach (string word in new[] { "1-5", "Up/Down", "Enter", "R", "Esc" })
             Assert.That(hint, Does.Contain(word));
         Assert.That(hint.Length, Is.LessThanOrEqualTo(70), "one line at 28 px across 1436 px");
     }
@@ -933,7 +951,7 @@ public class WorkshopTests
             screen.GetMethod("Build", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(instance, null);
             string[] names =
             {
-                "Title", "Close", "Status", "Pack", "Row 0", "Row 1", "Row 2", "Row 3", "Stock Reason", "Stock", "Piece", "Piece Line", "Needs Heading", "Need 0", "Need 1", "Need 2",
+                "Title", "Close", "Status", "Pack", "Row 0", "Row 1", "Row 2", "Row 3", "Row 4", "Stock Reason", "Stock", "Piece", "Piece Line", "Needs Heading", "Need 0", "Need 1", "Need 2",
                 "Reason", "Start", "Hint",
             };
             RectTransform[] all = go.GetComponentsInChildren<RectTransform>(true);

@@ -761,3 +761,27 @@ Full design: `docs/superpowers/specs/2026-12-12-step-ladders-design.md`; plan: `
 - Set up from the Build tab (Home and Shelter, "Set Up"): on the ground or any built floor, all four feet within 0.3 m of level, with room to stand it; never on a ghost piece. No Hammer needed. The ladder stands at its feet, whatever was aimed at.
 - E on a ladder climbs it: you stand on the step 2 ft below the top, facing the ladder, and can't walk. Space, or E with nothing in sight, climbs down to where you climbed from (or in front of the ladder if that spot is now blocked). The aim looks past the ladder you stand on.
 - With the Hammer equipped, E picks a ladder up whole. Saving on a ladder saves you on the ground; sleeping or waiting climbs you down first.
+
+## FURNITURE BUILT 2026-12-18 (EditMode tests pass; awaiting Mike's Play Mode playtest, UNCOMMITTED, branch `furniture`)
+
+Spec `docs/superpowers/specs/2026-12-18-furniture-design.md`, plan `docs/superpowers/plans/2026-12-18-furniture.md`.
+
+- **Set up anywhere, pick up whole.** The step ladders' system now serves the beds, seats and tables too. Each piece is a carried item. It is set up from the Build tab (Home and Shelter, "Set Up", no Hammer) on any near-level surface, the ground or a built floor, and picked up whole with the Hammer and E. Footprints and heights are one row each in `SetUpRules`. Seven `PileKind`s were added at the end: RoughStool, Chair, Table, EndTable, BedRough, BedMattress, BedStore.
+- **Beds.**
+
+  | Bed | How it is made | Store price |
+  |---|---|---|
+  | Rough Log Bed | Workshop bench: 4 Logs, 6 Branches, 2 Cordage, 6 hours | $90 |
+  | Mattress Bed | Craft tab: a Rough Log Bed and a Straw Mattress | $150 |
+  | Store-bought Bed | Trading Post only | $450 |
+
+  The Straw Mattress is 10 Tall Grass and 2 Cordage on the Craft tab, or $30. The store buys any of them back at two-fifths.
+
+  - **Sleeping:** aim at the bed and press E. The cabin it stands in still counts. The bed keeps off its share of the cold on top: a quarter, a third or 0.45. Its rest is added to the cabin's: +0.25, +0.5 or +0.75, never below the Sleeping Bag's. A bag in the pack adds nothing more. A bed outdoors works with no shelter.
+  - **Waking after a collapse:** beside your nearest bed.
+- **Seats** (Rough Stool, Chair): E to sit, facing the front. There's no walking while seated, and stamina comes back twice as fast. Space, or E on nothing, stands you up. A save made sitting loads you standing.
+- **Tables** (Table, End Table): small stores. E opens the transfer screen. A Table holds 4 things and an End Table 2, anything but water, shown on top. The Hammer picks it up with what it holds.
+- **Art.** The Rough Log Bed is Mike's log bed from `mod_interior_furniture1`. The Mattress Bed adds Claude's straw tick, and the Store-bought Bed is Claude's. The beds are doubles, 1.4 m wide. Stools, chairs and tables stand as their own item art. Everything is in `Art/Blender_Work/furniture_beds`.
+- **Also changed.**
+  - Hammering a cabin piece takes 2 blows (was 3).
+  - The Workshop screen fits a fifth row and answers the 5 key.

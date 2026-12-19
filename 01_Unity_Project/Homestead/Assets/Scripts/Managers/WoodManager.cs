@@ -44,7 +44,7 @@ public class FelledTree
 // Kitchen add-ons, batch 1: Countertop, Shelving, Grill (a Wood-Fired Grill: a second furnished fire) and SlopSink stand in the four fixed slots of a finished Kitchen
 // (Setbacks.KitchenLayout; WoodManager.AddonSlots). Single-step builds with the Hammer; the slot is just their position, so there is no parent link saved.
 // (Saved as numbers, so new kinds go on the end.)
-public enum PileKind { Felled, WoodStorage, RockStorage, WaterBarrel, FoodCache, StorageBin, Tent, LeanTo, Cabin, CabinSite, ToolRack, TarpShelter, RainBarrel, WellSite, Well, Outhouse, OuthouseSite, WaterBarrelSite, RainBarrelSite, FoodCacheSite, WoodShedSite, WoodShed, KitchenSite, KitchenRoofSite, Kitchen, Countertop, Shelving, Grill, SlopSink, LeachHopperSite, LeachHopper, HandCartSite, HandCart, WorkshopSite, Workshop, PotterSite, PotterShed, KilnSite, Kiln, CharcoalPitSite, CharcoalPit, BloomerySite, Bloomery, SmithySite, Smithy, CompostBin, DryingRack, SmokehouseSite, Smokehouse, RootCellarSite, RootCellar, SawPitSite, SawPit, SaltBarrel, HideFrame, TanningVat, SawmillSite, Sawmill, GardenBed, TanningVatSite, RaisedBedSite, WattleFence, DeerFence, FenceGate, ColdFrameSmall, ColdFrameMedium, ColdFrameLarge, HoopHouseSiteSmall, HoopHouseSiteMedium, HoopHouseSiteLarge, HoopHouseSmall, HoopHouseMedium, HoopHouseLarge, GlassHouseSiteSmall, GlassHouseSiteMedium, GlassHouseSiteLarge, GlassHouseSmall, GlassHouseMedium, GlassHouseLarge, SeedlingBench, GreenhouseStove, PropaneHeater, WaterBarrels, HoseBib, HoseReel, HandPump, FuelPump, VentOpener, DeliveryPad, PoleBarnSiteSmall, PoleBarnSiteMedium, PoleBarnSiteLarge, PoleBarnSmall, PoleBarnMedium, PoleBarnLarge, DrilledWellSite, DrilledWell, PowerShed, SolarRack, Generator, ThermostatController, ElectricHeater, SinkFaucet, BatteryCharger, PowerShedSite, CabinPropaneHeater, CabinElectricHeater, ChickenCoopSite, ChickenCoopKitSite, ChickenCoop, ProcessingStation, GoatShedSite, GoatShed, MilkStand, RabbitrySite, Rabbitry, SplitRailFence, FenceSite, FenceSupply, CabinBlueprintSite, ModularCabin, StepLadder6, StepLadder8, StepLadder10 }
+public enum PileKind { Felled, WoodStorage, RockStorage, WaterBarrel, FoodCache, StorageBin, Tent, LeanTo, Cabin, CabinSite, ToolRack, TarpShelter, RainBarrel, WellSite, Well, Outhouse, OuthouseSite, WaterBarrelSite, RainBarrelSite, FoodCacheSite, WoodShedSite, WoodShed, KitchenSite, KitchenRoofSite, Kitchen, Countertop, Shelving, Grill, SlopSink, LeachHopperSite, LeachHopper, HandCartSite, HandCart, WorkshopSite, Workshop, PotterSite, PotterShed, KilnSite, Kiln, CharcoalPitSite, CharcoalPit, BloomerySite, Bloomery, SmithySite, Smithy, CompostBin, DryingRack, SmokehouseSite, Smokehouse, RootCellarSite, RootCellar, SawPitSite, SawPit, SaltBarrel, HideFrame, TanningVat, SawmillSite, Sawmill, GardenBed, TanningVatSite, RaisedBedSite, WattleFence, DeerFence, FenceGate, ColdFrameSmall, ColdFrameMedium, ColdFrameLarge, HoopHouseSiteSmall, HoopHouseSiteMedium, HoopHouseSiteLarge, HoopHouseSmall, HoopHouseMedium, HoopHouseLarge, GlassHouseSiteSmall, GlassHouseSiteMedium, GlassHouseSiteLarge, GlassHouseSmall, GlassHouseMedium, GlassHouseLarge, SeedlingBench, GreenhouseStove, PropaneHeater, WaterBarrels, HoseBib, HoseReel, HandPump, FuelPump, VentOpener, DeliveryPad, PoleBarnSiteSmall, PoleBarnSiteMedium, PoleBarnSiteLarge, PoleBarnSmall, PoleBarnMedium, PoleBarnLarge, DrilledWellSite, DrilledWell, PowerShed, SolarRack, Generator, ThermostatController, ElectricHeater, SinkFaucet, BatteryCharger, PowerShedSite, CabinPropaneHeater, CabinElectricHeater, ChickenCoopSite, ChickenCoopKitSite, ChickenCoop, ProcessingStation, GoatShedSite, GoatShed, MilkStand, RabbitrySite, Rabbitry, SplitRailFence, FenceSite, FenceSupply, CabinBlueprintSite, ModularCabin, StepLadder6, StepLadder8, StepLadder10, RoughStool, Chair, Table, EndTable, BedRough, BedMattress, BedStore }
 
 [Serializable]
 public class WoodPileState
@@ -330,6 +330,9 @@ public class WoodPileState
             case PileKind.Shelving: return WoodManager.IsDryGoods(itemId) || WoodManager.IsStorableFood(itemId);
             case PileKind.ToolRack: return WoodManager.IsTool(itemId);
             case PileKind.DeliveryPad: return !WoodManager.IsWater(itemId); // Trading Post deliveries, and anything put back (slice D1)
+            // A set-up Table or End Table (2026-12-18): a few of anything on top, up to FurnitureRules.TableSlots (WoodPile.RoomFor).
+            case PileKind.Table:
+            case PileKind.EndTable: return !WoodManager.IsWater(itemId);
             case PileKind.DrilledWellSite:
             case PileKind.DrilledWell: return false; // the driller brings everything (slice P2)
             case PileKind.PowerShed:
@@ -2105,7 +2108,7 @@ public class WoodManager : MonoBehaviour, ISaveable
     // CabinLayout.FootingShowing of stone above it. Every other kind stands where it is aimed.
     public static Vector3 SitePoint(PileKind kind, Vector3 point, float yaw) =>
         kind == PileKind.CabinBlueprintSite ? CabinSiteOn(point, yaw, out _)
-        : IsLadderKind(kind) ? LadderFeetPoint(point, yaw)   // a Step Ladder stands on its feet, not on whatever was aimed at
+        : IsSetUpKind(kind) ? SetUpFeetPoint(kind, point, yaw)   // a Step Ladder, bed, seat or table stands on its feet, not on whatever was aimed at
         : point;
 
     // The ground is read under the footing's corners, the middles of its sides and its centre (CabinLayout.RingToLocal: 6.3 x 4.8 m).
@@ -2159,39 +2162,99 @@ public class WoodManager : MonoBehaviour, ISaveable
         return new List<BlueprintCost>();
     }
 
-    // --- Step ladders (docs/superpowers/specs/2026-12-12-step-ladders-design.md) ---
+    // --- Set-up pieces: the Step Ladders (docs/superpowers/specs/2026-12-12-step-ladders-design.md) and, since 2026-12-18, the beds, seats
+    // and tables (docs/superpowers/specs/2026-12-18-furniture-design.md). Each is a carried item, set up whole from the Build tab where it is
+    // aimed and picked up whole with the Hammer; its footprint and height are its row in SetUpRules. ---
 
     public static bool IsLadderKind(PileKind k) => k == PileKind.StepLadder6 || k == PileKind.StepLadder8 || k == PileKind.StepLadder10;
 
     public static int LadderFeet(PileKind k) => k == PileKind.StepLadder6 ? 6 : k == PileKind.StepLadder8 ? 8 : k == PileKind.StepLadder10 ? 10 : 0;
 
-    // A ladder stands on any upward, near-level surface: the ground, a cabin floor, a deck. Not on a piece that is only a ghost (it isn't
-    // there yet). All four feet must touch something within LadderRules.MaxFootFall of each other, and the space the ladder stands in, from
-    // just above its feet to its top, must be clear (terrain, the surface under it and unbuilt ghost pieces apart).
-    bool CanSetUpLadderAt(PileKind kind, BuildSpot spot, float yaw, bool aimed, out string reason)
+    public static bool IsSetUpKind(PileKind k) => IsLadderKind(k) || (k >= PileKind.RoughStool && k <= PileKind.BedStore);
+
+    public static readonly PileKind[] SetUpKinds =
     {
-        int feet = LadderFeet(kind);
+        PileKind.StepLadder6, PileKind.StepLadder8, PileKind.StepLadder10, PileKind.RoughStool, PileKind.Chair, PileKind.Table, PileKind.EndTable,
+        PileKind.BedRough, PileKind.BedMattress, PileKind.BedStore,
+    };
+
+    // The item a set-up piece is (and comes back as), or null for any other kind.
+    public static string SetUpItemOf(PileKind k)
+    {
+        if (IsLadderKind(k))
+            return LadderRules.IdFor(LadderFeet(k));
+        switch (k)
+        {
+            case PileKind.RoughStool: return WorkshopRules.StoolId;
+            case PileKind.Chair: return WorkshopRules.ChairId;
+            case PileKind.Table: return WorkshopRules.TableId;
+            case PileKind.EndTable: return WorkshopRules.EndTableId;
+            case PileKind.BedRough: return FurnitureRules.BedRoughId;
+            case PileKind.BedMattress: return FurnitureRules.BedMattressId;
+            case PileKind.BedStore: return FurnitureRules.BedStoreId;
+            default: return null;
+        }
+    }
+
+    public static bool TrySetUpKindOf(string itemId, out PileKind kind)
+    {
+        foreach (PileKind k in SetUpKinds)
+        {
+            if (SetUpItemOf(k) == itemId)
+            {
+                kind = k;
+                return true;
+            }
+        }
+        kind = default;
+        return false;
+    }
+
+    public static SetUpUse SetUpUseOf(PileKind k) => SetUpRules.RowFor(SetUpItemOf(k)).use;
+
+    // The art a set-up piece stands as: the ladders and beds as structures (structure_step_ladder_8ft, structure_bed_rough), the stools,
+    // chairs and tables as their own item art, full size (item_chair).
+    public static string SetUpArtId(PileKind k)
+    {
+        string item = SetUpItemOf(k);
+        SetUpUse use = SetUpRules.RowFor(item).use;
+        return (use == SetUpUse.Ladder || use == SetUpUse.Bed ? "structure_" : "item_") + item;
+    }
+
+    // What the placing messages call it: "ladder", "bed", "rough stool", "chair", "table", "end table".
+    static string SetUpNoun(PileKind k) =>
+        IsLadderKind(k) ? "ladder" : SetUpUseOf(k) == SetUpUse.Bed ? "bed" : PileName(k).ToLowerInvariant();
+
+    static string AOrAn(string noun) => "aeiou".IndexOf(noun[0]) >= 0 ? "an " + noun : "a " + noun;
+
+    // A set-up piece stands on any upward, near-level surface: the ground, a cabin floor, a deck. Not on a piece that is only a ghost (it
+    // isn't there yet). All four feet must touch something within LadderRules.MaxFootFall of each other, and the space it stands in, from
+    // just above its feet to its top, must be clear (terrain, the surface under it and unbuilt ghost pieces apart).
+    bool CanSetUpAt(PileKind kind, BuildSpot spot, float yaw, bool aimed, out string reason)
+    {
+        SetUpRow row = SetUpRules.RowFor(SetUpItemOf(kind));
+        string noun = SetUpNoun(kind);
         if (spot.normal.y < 0.85f)
         {
-            reason = aimed ? "Too steep there to stand a ladder." : "Too steep in front of you to stand a ladder.";
+            reason = aimed ? $"Too steep there to stand {AOrAn(noun)}." : $"Too steep in front of you to stand {AOrAn(noun)}.";
             return false;
         }
         if (Animal.IsOverWater(spot.point, out _))
         {
-            reason = "Can't stand a ladder in water.";
+            reason = $"Can't stand {AOrAn(noun)} in water.";
             return false;
         }
         Quaternion turn = Quaternion.Euler(0f, yaw, 0f);
-        float hx = LadderRules.FootprintX / 2f, hz = LadderRules.FootprintZ / 2f;
+        float hx = row.footX / 2f, hz = row.footZ / 2f;
         var under = new HashSet<Collider>();
         float highest = float.MinValue, lowest = float.MaxValue;
         var probes = new[] { Vector2.zero, new Vector2(-hx, -hz), new Vector2(hx, -hz), new Vector2(hx, hz), new Vector2(-hx, hz) };
         for (int i = 0; i < probes.Length; i++)
         {
             Vector3 from = spot.point + turn * new Vector3(probes[i].x, 0f, probes[i].y) + Vector3.up;
-            if (!LadderFootHit(from, out RaycastHit hit))
+            if (!SetUpFootHit(from, out RaycastHit hit))
             {
-                reason = "A foot of the ladder would hang in the air there.";
+                reason = $"A foot of the {noun} would hang in the air there.";
                 return false;
             }
             BlueprintPieceView piece = hit.collider.GetComponentInParent<BlueprintPieceView>();
@@ -2209,11 +2272,11 @@ public class WoodManager : MonoBehaviour, ISaveable
         }
         if (!LadderRules.FeetLevelEnough(highest, lowest))
         {
-            reason = "Too uneven there for the ladder's feet.";
+            reason = $"Too uneven there for the {noun}'s feet.";
             return false;
         }
-        float tall = LadderRules.HeightMetres(feet);
-        // The ladder stands at its highest foot (SitePoint), so the space it needs starts there, whatever was aimed at.
+        float tall = row.height;
+        // It stands at its highest foot (SitePoint), so the space it needs starts there, whatever was aimed at.
         Vector3 feetAt = new Vector3(spot.point.x, highest, spot.point.z);
         Vector3 centre = feetAt + Vector3.up * (0.1f + tall / 2f);
         var half = new Vector3(hx - 0.02f, (tall - 0.1f) / 2f, hz - 0.02f);
@@ -2224,27 +2287,28 @@ public class WoodManager : MonoBehaviour, ISaveable
             BlueprintPieceView piece = c.GetComponentInParent<BlueprintPieceView>();
             if (piece != null && piece.IsGhost)
                 continue;
-            reason = "Something's in the way of the ladder there.";
+            reason = $"Something's in the way of the {noun} there.";
             return false;
         }
         reason = "";
         return true;
     }
 
-    // Where a ladder aimed at a point stands: at its highest foot, the feet read at its four corners (the point itself if none reach anything).
-    static Vector3 LadderFeetPoint(Vector3 point, float yaw)
+    // Where a set-up piece aimed at a point stands: at its highest foot, the feet read at its four corners (the point itself if none reach anything).
+    static Vector3 SetUpFeetPoint(PileKind kind, Vector3 point, float yaw)
     {
+        SetUpRow row = SetUpRules.RowFor(SetUpItemOf(kind));
         Quaternion turn = Quaternion.Euler(0f, yaw, 0f);
-        float hx = LadderRules.FootprintX / 2f, hz = LadderRules.FootprintZ / 2f;
+        float hx = row.footX / 2f, hz = row.footZ / 2f;
         float highest = float.MinValue;
         foreach (Vector2 c in new[] { new Vector2(-hx, -hz), new Vector2(hx, -hz), new Vector2(hx, hz), new Vector2(-hx, hz) })
-            if (LadderFootHit(point + turn * new Vector3(c.x, 0f, c.y) + Vector3.up, out RaycastHit hit))
+            if (SetUpFootHit(point + turn * new Vector3(c.x, 0f, c.y) + Vector3.up, out RaycastHit hit))
                 highest = Mathf.Max(highest, hit.point.y);
         return highest > float.MinValue ? new Vector3(point.x, highest, point.z) : point;
     }
 
     // The first solid thing straight down from a point (1 m above the aimed spot): not the player, not a trigger.
-    static bool LadderFootHit(Vector3 from, out RaycastHit found)
+    static bool SetUpFootHit(Vector3 from, out RaycastHit found)
     {
         found = default;
         float best = float.MaxValue;
@@ -2258,15 +2322,18 @@ public class WoodManager : MonoBehaviour, ISaveable
         return best < float.MaxValue;
     }
 
-    // Picking a Step Ladder up (E with the Hammer, LadderView): it comes back whole, into the pack or, with no room, onto the ground beside it.
-    public string PickUpLadder(WoodPileState ladder, Transform view)
+    // Picking a set-up piece up (E with the Hammer, LadderView or FurnitureView): it comes back whole, and a table gives back what is on it,
+    // into the pack or, with no room, onto the ground beside it.
+    public string PickUpSetUp(WoodPileState piece, Transform view)
     {
-        if (ladder == null || !IsLadderKind(ladder.kind))
-            return "Not a ladder.";
-        var refund = new StructureRefund(ladder.position, view);
-        refund.Return(LadderRules.IdFor(LadderFeet(ladder.kind)), 1);
-        RemovePile(ladder);
-        return refund.Describe(PileName(ladder.kind));
+        if (piece == null || !IsSetUpKind(piece.kind))
+            return "Nothing to pick up.";
+        var refund = new StructureRefund(piece.position, view);
+        refund.Return(SetUpItemOf(piece.kind), 1);
+        foreach (WoodStack c in piece.contents)
+            refund.Return(c.itemId, c.count);
+        RemovePile(piece);
+        return refund.Describe(PileName(piece.kind));
     }
 
     // Taking a modular cabin site down (two presses of E with the Hammer, BlueprintPieceView). What the pack can't carry is left on the ground.
@@ -2545,6 +2612,7 @@ public class WoodManager : MonoBehaviour, ISaveable
 
     public static readonly PileKind[] Buildable =
         { PileKind.WoodStorage, PileKind.RockStorage, PileKind.WaterBarrelSite, PileKind.RainBarrelSite, PileKind.FoodCacheSite, PileKind.WoodShedSite, PileKind.StorageBin, PileKind.SaltBarrel, PileKind.CompostBin, PileKind.DryingRack, PileKind.HideFrame, PileKind.ToolRack, PileKind.TarpShelter, PileKind.Tent, PileKind.LeanTo, PileKind.CabinBlueprintSite, PileKind.StepLadder6, PileKind.StepLadder8, PileKind.StepLadder10,
+          PileKind.BedRough, PileKind.BedMattress, PileKind.BedStore, PileKind.RoughStool, PileKind.Chair, PileKind.Table, PileKind.EndTable,
           PileKind.WellSite, PileKind.OuthouseSite, PileKind.KitchenSite, PileKind.LeachHopperSite, PileKind.HandCartSite, PileKind.WorkshopSite, PileKind.PotterSite, PileKind.KilnSite, PileKind.CharcoalPitSite, PileKind.BloomerySite, PileKind.SmithySite, PileKind.SmokehouseSite, PileKind.RootCellarSite, PileKind.SawPitSite, PileKind.SawmillSite, PileKind.GardenBed, PileKind.RaisedBedSite, PileKind.WattleFence, PileKind.DeerFence, PileKind.SplitRailFence, PileKind.FenceGate, PileKind.FenceSupply, PileKind.ColdFrameSmall, PileKind.ColdFrameMedium, PileKind.ColdFrameLarge, PileKind.HoopHouseSiteSmall, PileKind.HoopHouseSiteMedium, PileKind.HoopHouseSiteLarge, PileKind.GlassHouseSiteSmall, PileKind.GlassHouseSiteMedium, PileKind.GlassHouseSiteLarge, PileKind.GreenhouseStove, PileKind.PropaneHeater, PileKind.WaterBarrels, PileKind.HoseBib, PileKind.HoseReel, PileKind.HandPump, PileKind.FuelPump, PileKind.VentOpener, PileKind.DeliveryPad, PileKind.PoleBarnSiteSmall, PileKind.PoleBarnSiteMedium, PileKind.PoleBarnSiteLarge, PileKind.DrilledWellSite, PileKind.PowerShed, PileKind.SolarRack, PileKind.Generator, PileKind.ThermostatController, PileKind.ElectricHeater, PileKind.SinkFaucet, PileKind.BatteryCharger, PileKind.PowerShedSite, PileKind.CabinPropaneHeater, PileKind.CabinElectricHeater, PileKind.TanningVatSite, PileKind.ChickenCoopSite, PileKind.ChickenCoopKitSite, PileKind.ProcessingStation, PileKind.GoatShedSite, PileKind.MilkStand, PileKind.RabbitrySite,
           PileKind.Countertop, PileKind.Shelving, PileKind.Grill, PileKind.SlopSink };
 
@@ -2565,6 +2633,13 @@ public class WoodManager : MonoBehaviour, ISaveable
             case PileKind.StepLadder6:
             case PileKind.StepLadder8:
             case PileKind.StepLadder10: return LadderRules.NameFor(LadderFeet(kind));
+            case PileKind.RoughStool: return "Rough Stool";
+            case PileKind.Chair: return "Chair";
+            case PileKind.Table: return "Table";
+            case PileKind.EndTable: return "End Table";
+            case PileKind.BedRough:
+            case PileKind.BedMattress:
+            case PileKind.BedStore: return FurnitureRules.NameOf(SetUpItemOf(kind));
             case PileKind.RockStorage: return "Rock Pile";
             case PileKind.WaterBarrel: return "Water Barrel";
             case PileKind.RainBarrel: return "Rain Barrel";
@@ -2701,11 +2776,18 @@ public class WoodManager : MonoBehaviour, ISaveable
     {
         switch (kind)
         {
-            // A Step Ladder (2026-12-12) is made at the Craft tab and set up as it is: setting it up takes the ladder itself.
+            // A Step Ladder (2026-12-12), bed, seat or table (2026-12-18) is made elsewhere and set up as it is: setting it up takes the piece itself.
             case PileKind.StepLadder6:
             case PileKind.StepLadder8:
             case PileKind.StepLadder10:
-                return new[] { new WoodStack { itemId = LadderRules.IdFor(LadderFeet(kind)), count = 1 } };
+            case PileKind.RoughStool:
+            case PileKind.Chair:
+            case PileKind.Table:
+            case PileKind.EndTable:
+            case PileKind.BedRough:
+            case PileKind.BedMattress:
+            case PileKind.BedStore:
+                return new[] { new WoodStack { itemId = SetUpItemOf(kind), count = 1 } };
             case PileKind.WoodStorage: return new[] { new WoodStack { itemId = SticksId, count = woodPileSticks } };
             case PileKind.WaterBarrel: return new[] { new WoodStack { itemId = LogsId, count = 3 } };
             case PileKind.RainBarrel: return new[] { new WoodStack { itemId = LogsId, count = rainBarrelLogCount }, new WoodStack { itemId = BranchesId, count = rainBarrelBranches } };
@@ -2959,9 +3041,10 @@ public class WoodManager : MonoBehaviour, ISaveable
         if (!CanStartBuild(kind, player, out reason))
             return false;
 
-        // A Step Ladder (2026-12-12) answers to its own rules: any level surface, the ground or a built floor, with room to stand it.
-        if (IsLadderKind(kind))
-            return CanSetUpLadderAt(kind, spot, yaw, aimed, out reason);
+        // A Step Ladder (2026-12-12), and since 2026-12-18 a bed, seat or table, answers to its own rules: any level surface, the ground
+        // or a built floor, with room to stand it.
+        if (IsSetUpKind(kind))
+            return CanSetUpAt(kind, spot, yaw, aimed, out reason);
 
         // A Hoop House Site (G2) or a Glass Greenhouse Site (G3): over its whole footprint.
         if (IsWalkInSite(kind) || IsBarnSite(kind))
@@ -4204,6 +4287,8 @@ public class WoodManager : MonoBehaviour, ISaveable
             go.AddComponent<BlueprintSiteView>().Bind(pile);   // a modular Small Cabin going up piece by piece
         else if (IsLadderKind(pile.kind))
             go.AddComponent<LadderView>().Bind(pile);   // a Step Ladder, to climb or pick up
+        else if (IsSetUpKind(pile.kind) && SetUpUseOf(pile.kind) != SetUpUse.Table)
+            go.AddComponent<FurnitureView>().Bind(pile);   // a bed or seat (2026-12-18), to use or pick up; a table is a store (WoodPile, below)
         else if (pile.IsShelter)
             go.AddComponent<Shelter>().Bind(pile, BarkMaterial());
         else if (pile.IsPlacedStructure)

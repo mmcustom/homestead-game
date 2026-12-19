@@ -364,8 +364,8 @@ public class PotteryTests
     [Test]
     public void TheWorkshopsOwnKeysAreUntouched()
     {
-        Assert.That(Enum.GetNames(typeof(WorkshopRules.Key)), Is.EqualTo(new[] { "None", "One", "Two", "Three", "Four", "Up", "Down", "Enter", "Stock" }));
-        Assert.That(WorkshopRules.KeyHint, Does.Contain("1-4"));
+        Assert.That(Enum.GetNames(typeof(WorkshopRules.Key)), Is.EqualTo(new[] { "None", "One", "Two", "Three", "Four", "Up", "Down", "Enter", "Stock", "Five" }), "Five appended 2026-12-18 for the Rough Log Bed");
+        Assert.That(WorkshopRules.KeyHint, Does.Contain("1-5"));
     }
 
     // --- The bank ---
@@ -491,7 +491,7 @@ public class PotteryTests
         Assert.That((int)Kind("WorkshopSite"), Is.EqualTo(33));
         Assert.That((int)Kind("Workshop"), Is.EqualTo(34));
         Assert.That((int)Kind("Felled"), Is.EqualTo(0));
-        Assert.That(Enum.GetValues(Find("PileKind")).Length, Is.EqualTo(124)); // the Rabbitry and its site (L3); // the Milk Stand (L2b); the Goat Shed and its site (L2a)   // +8 (2026-12-12): Split Rail Fence, Fence Site, Fence Supply; the cabin's site and modular cabin; three Step Ladders
+        Assert.That(Enum.GetValues(Find("PileKind")).Length, Is.EqualTo(131)); // the seven furniture kinds (2026-12-18); // the Rabbitry and its site (L3); // the Milk Stand (L2b); the Goat Shed and its site (L2a)   // +8 (2026-12-12): Split Rail Fence, Fence Site, Fence Supply; the cabin's site and modular cabin; three Step Ladders
     }
 
     [Test]

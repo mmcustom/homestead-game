@@ -118,6 +118,8 @@ public static class WorkshopRules
         new Recipe { itemId = EndTableId, name = "End Table", logs = 1, branches = 3, cordage = 0, hours = 2, baseCents = 1200, weightKg = 8f },
         new Recipe { itemId = ChairId, name = "Chair", logs = 2, branches = 4, cordage = 1, hours = 4, baseCents = 1800, weightKg = 12f },
         new Recipe { itemId = TableId, name = "Table", logs = 3, branches = 4, cordage = 2, hours = 5, baseCents = 2800, weightKg = 24f },
+        // Furniture (docs/superpowers/specs/2026-12-18-furniture-design.md): the Rough Log Bed, a pole frame strung with rope (FurnitureRules has the numbers).
+        new Recipe { itemId = FurnitureRules.BedRoughId, name = "Rough Log Bed", logs = FurnitureRules.RoughBedLogs, branches = FurnitureRules.RoughBedBranches, cordage = FurnitureRules.RoughBedCordage, hours = FurnitureRules.RoughBedHours, baseCents = FurnitureRules.SellCents(FurnitureRules.BedRoughId), weightKg = 25f },
     };
 
     // Every piece the bench can make: the woodwork above, then the Leatherwork pieces (tanning slice T5a), each as a bench recipe with no Logs, Branches or Cordage. A
@@ -372,7 +374,7 @@ public static class WorkshopRules
     }
 
     // The keys the Workshop screen answers, as plain names (the screen turns the keyboard's own keys into these) and what each does.
-    public enum Key { None, One, Two, Three, Four, Up, Down, Enter, Stock }
+    public enum Key { None, One, Two, Three, Four, Up, Down, Enter, Stock, Five } // Five: the Rough Log Bed, 2026-12-18
     public enum ActionKind { None, Choose, Start, Stock }
 
     public struct KeyAction
@@ -392,6 +394,7 @@ public static class WorkshopRules
             case Key.Two: return pieces > 1 ? new KeyAction { kind = ActionKind.Choose, choice = 1 } : default;
             case Key.Three: return pieces > 2 ? new KeyAction { kind = ActionKind.Choose, choice = 2 } : default;
             case Key.Four: return pieces > 3 ? new KeyAction { kind = ActionKind.Choose, choice = 3 } : default;
+            case Key.Five: return pieces > 4 ? new KeyAction { kind = ActionKind.Choose, choice = 4 } : default;
             case Key.Up: return new KeyAction { kind = ActionKind.Choose, choice = (selected - 1 + pieces) % pieces };
             case Key.Down: return new KeyAction { kind = ActionKind.Choose, choice = (selected + 1) % pieces };
             case Key.Enter: return new KeyAction { kind = ActionKind.Start };
@@ -401,5 +404,5 @@ public static class WorkshopRules
     }
 
     // The one-line key hint along the bottom of the screen.
-    public const string KeyHint = "1-4 choose    Up/Down move    Enter start    R stock    Esc close";
+    public const string KeyHint = "1-5 choose    Up/Down move    Enter start    R stock    Esc close";
 }
