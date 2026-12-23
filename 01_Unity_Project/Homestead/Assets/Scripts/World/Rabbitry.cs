@@ -60,14 +60,6 @@ public static class Rabbitry
     static int Kits(WoodPileState s) => Stock != null ? Stock.RabbitsIn(s.id).Count - Weaned(s) : 0;
     public static bool HasRabbits(WoodPileState s) => s != null && Stock != null && Stock.RabbitsIn(s.id).Count > 0;
 
-    static int WaterCarried()
-    {
-        int n = 0;
-        foreach (string id in PotashRules.WaterWorstFirst)
-            n += Carried(id);
-        return n;
-    }
-
     static float GreensCarriedKg()
     {
         float kg = 0f;
@@ -109,7 +101,12 @@ public static class Rabbitry
             return HasRabbits(s) ? RabbitRules.RabbitsFirst : "Dismantle the rabbitry  (half its materials back)";
         if (ShovelEquipped)
             return RabbitRules.ShovelPrompt(TrayKg(s));
-        return RabbitRules.SecondaryPrompt(Carried(RabbitRules.HayId), HayKg(s), Carried(RabbitRules.PelletsId), PelletsKg(s), GreensCarriedKg(), GreensKg(s), WaterCarried(), Mathf.FloorToInt(WaterL(s)))
+        int bales = LivestockSupply.HaveItem(RabbitRules.HayId, s.position), bags = LivestockSupply.HaveItem(RabbitRules.PelletsId, s.position);
+        int water = LivestockSupply.WaterHave(s.position);
+        bool feed = bales > 0 && HayKg(s) + RabbitRules.BaleKg <= RabbitRules.RackCapKg + 0.01f || bags > 0 && PelletsKg(s) + RabbitRules.BagKg <= RabbitRules.FeederCapKg + 0.01f;
+        if (feed && water > 0 && WaterL(s) < RabbitRules.WaterCapL - 0.5f)
+            return AnimalSupplyRules.Prompt;
+        return RabbitRules.SecondaryPrompt(bales, HayKg(s), bags, PelletsKg(s), GreensCarriedKg(), GreensKg(s), water, Mathf.FloorToInt(WaterL(s)))
                ?? RabbitRules.DoorPrompt(DoorShut(s));
     }
 
@@ -123,21 +120,44 @@ public static class Rabbitry
         RabbitScreen.Open(shed);
     }
 
-    // R: the Shovel mucks out; otherwise feed and water in turn, else the door.
+    // R: the Shovel mucks out; otherwise feed and water all at once, else the door.
     public static string Secondary(WoodPileState s)
     {
         if (ShovelEquipped)
             return MuckOut(s) ?? RabbitRules.ShovelPrompt(TrayKg(s));
-        return FillRack(s) ?? FillFeeder(s) ?? AddGreens(s) ?? FillWater(s) ?? ToggleDoor(s);
+        return FeedAndWater(s) ?? ToggleDoor(s);
+    }
+
+    // Everything that has room, at once (Mike, 2026-12-23): Hay, Pellets (the pack, then a barn within reach), greens (the pack), then water
+    // (carried, then a barrel or the well within reach).
+    public static string FeedAndWater(WoodPileState s)
+    {
+        if (s == null)
+            return null;
+        LivestockSupply.Begin();
+        var what = new List<string>();
+        bool hay = false, pellets = false;
+        for (int i = 0; i < 8 && FillRack(s) != null; i++)
+            hay = true;
+        for (int i = 0; i < 8 && FillFeeder(s) != null; i++)
+            pellets = true;
+        if (hay)
+            what.Add("the hay rack");
+        if (pellets)
+            what.Add("the feeder");
+        if (AddGreens(s) != null)
+            what.Add("the greens box");
+        if (FillWater(s) != null)
+            what.Add("the water crocks");
+        return what.Count > 0 ? AnimalSupplyRules.Filled(what, LivestockSupply.Sources) : null;
     }
 
     public static string FillRack(WoodPileState s)
     {
         if (s == null || Inventory == null || WoodManager.Instance == null)
             return null;
-        if (Carried(RabbitRules.HayId) <= 0 || HayKg(s) + RabbitRules.BaleKg > RabbitRules.RackCapKg + 0.01f)
+        if (HayKg(s) + RabbitRules.BaleKg > RabbitRules.RackCapKg + 0.01f || !LivestockSupply.TakeItem(RabbitRules.HayId, s.position))
             return null;
-        Inventory.RemoveFromPlayer(RabbitRules.HayId, 1);
         s.soilMoisture = HayKg(s) + RabbitRules.BaleKg;
         Fed(s);
         return $"Put a bale of Hay in the rack  ({HayKg(s):0} kg)";
@@ -147,9 +167,8 @@ public static class Rabbitry
     {
         if (s == null || Inventory == null || WoodManager.Instance == null)
             return null;
-        if (Carried(RabbitRules.PelletsId) <= 0 || PelletsKg(s) + RabbitRules.BagKg > RabbitRules.FeederCapKg + 0.01f)
+        if (PelletsKg(s) + RabbitRules.BagKg > RabbitRules.FeederCapKg + 0.01f || !LivestockSupply.TakeItem(RabbitRules.PelletsId, s.position))
             return null;
-        Inventory.RemoveFromPlayer(RabbitRules.PelletsId, 1);
         s.leachHours = PelletsKg(s) + RabbitRules.BagKg;
         if (AudioManager.Instance != null)
             AudioManager.Instance.Play(SoundCue.Pour);
@@ -184,20 +203,9 @@ public static class Rabbitry
         if (s == null || Inventory == null || WoodManager.Instance == null)
             return null;
         int room = RabbitRules.WaterCapL - Mathf.CeilToInt(WaterL(s) - 0.001f);
-        if (WaterCarried() <= 0 || room <= 0)
+        int poured = room > 0 ? LivestockSupply.TakeWater(room, s.position) : 0; // carried, then a barrel or the well within reach
+        if (poured <= 0)
             return null;
-        int poured = 0;
-        foreach (string id in PotashRules.WaterWorstFirst)
-        {
-            if (room <= 0)
-                break;
-            int n = Mathf.Min(room, Carried(id));
-            if (n <= 0)
-                continue;
-            int removed = Inventory.RemoveFromPlayer(id, n);
-            room -= removed;
-            poured += removed;
-        }
         s.jobHours = Mathf.Min(RabbitRules.WaterCapL, WaterL(s) + poured);
         if (AudioManager.Instance != null)
             AudioManager.Instance.Play(SoundCue.Pour);

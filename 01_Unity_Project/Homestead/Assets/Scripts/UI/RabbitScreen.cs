@@ -231,19 +231,11 @@ public class RabbitScreen : MonoBehaviour
         Refresh();
     }
 
-    // Everything useful from the pack: Hay, Pellets, greens, then water, as much as fits.
+    // Everything that has room: Hay and Pellets (the pack, then a barn within 50 m), greens (the pack), then water (carried, then a barrel or the well).
     void FeedClicked()
     {
-        WoodPileState s = Shed;
-        var said = new List<string>();
-        for (int guard = 0; guard < 8; guard++)
-        {
-            string one = Rabbitry.FillRack(s) ?? Rabbitry.FillFeeder(s) ?? Rabbitry.AddGreens(s) ?? Rabbitry.FillWater(s);
-            if (one == null)
-                break;
-            said.Add(one);
-        }
-        Tell(said.Count > 0 ? string.Join(". ", said) + "." : "Carry Hay, Rabbit Pellets, greens (Tall Grass, Lettuce, Kale, Carrots) or water, with room for them here.", said.Count > 0);
+        string said = Rabbitry.FeedAndWater(Shed);
+        Tell(said ?? AnimalSupplyRules.Missing("Hay, Pellets, greens"), said != null); // or everything is full
     }
 
     void OrderClicked(int does, int bucks, long cents)

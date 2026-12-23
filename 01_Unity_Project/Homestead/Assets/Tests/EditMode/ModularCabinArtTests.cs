@@ -97,6 +97,36 @@ public class ModularCabinArtTests
             Assert.That(Resources.Load<GameObject>("Art/Modular/" + artId).transform.Find("Sash"), Is.Not.Null, artId);
     }
 
+    // Mike, 2026-12-23: inside, the fireplace has a stone surround, a raised hearth on the floor and a log mantel, part of the Hearth & Firebox piece.
+    [Test]
+    public void TheFireplaceHasAStoneSurroundAndMantelInsideTheRoom()
+    {
+        GameObject hearth = Resources.Load<GameObject>("Art/Modular/mod_fireplace_hearth");
+        Assert.That(hearth, Is.Not.Null);
+        Transform surround = hearth.transform.Find("Surround");
+        Assert.That(surround, Is.Not.Null, "the hearth piece carries the inside surround");
+        GameObject go = Object.Instantiate(hearth);
+        try
+        {
+            Renderer[] rs = go.transform.Find("Surround").GetComponentsInChildren<Renderer>();
+            Assert.That(rs.Length, Is.GreaterThanOrEqualTo(2), "stone and mantel");
+            Bounds b = rs[0].bounds;
+            foreach (Renderer r in rs)
+                b.Encapsulate(r.bounds);
+            Assert.That(b.max.z, Is.LessThan(0.15f), "it stands on the room's side of the wall (-Z), not out in the firebox");
+            Assert.That(b.min.z, Is.LessThan(-0.6f), "the hearth reaches out into the room");
+            Assert.That(b.min.y, Is.GreaterThan(0.2f).And.LessThan(0.32f), "it sits on the cabin floor (0.30)");
+            Assert.That(b.max.y, Is.GreaterThan(1.3f).And.LessThan(1.6f), "the mantel is at shelf height");
+            Assert.That(b.size.x, Is.GreaterThan(1.5f).And.LessThan(2.0f));
+            foreach (Renderer r in rs)
+                Assert.That(r.GetComponent<MeshCollider>(), Is.Not.Null, r.name + " can be stood on and aimed at");
+        }
+        finally
+        {
+            Object.DestroyImmediate(go);
+        }
+    }
+
     [Test]
     public void TheBlueprintAssetMatchesTheCode()
     {

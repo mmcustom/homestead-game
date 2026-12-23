@@ -22,9 +22,18 @@ public class GoatHerd : MonoBehaviour
         public bool walking;
         public bool wasKid;
         public Mode mode = Mode.None;
+        // Free range (FR2): out in the range. The trail is the spots it walked from (its way home); the route, steps it takes first without
+        // looking (through the pen's gate); returning, walking home after 7 p.m.; entered, through the gate on the way in.
+        public readonly List<Vector3> trail = new List<Vector3>();
+        public readonly List<Vector3> route = new List<Vector3>();
+        public bool returning, entered;
     }
 
-    enum Mode { None, Graze, Shed, Loose }
+    enum Mode { None, Graze, Shed, Loose, Range }
+
+    // The pen's gate (FR2), looked at with the pen: a step inside it and a step outside.
+    bool hasGate;
+    Vector3 gateIn, gateOut;
 
     int shedId;
     readonly List<Goat> goats = new List<Goat>();
@@ -93,6 +102,9 @@ public class GoatHerd : MonoBehaviour
         WoodPileState shed = LivestockManager.FindShed(shedId);
         pen = shed != null ? GoatShed.PenCells(shed) : new List<Vector2>();
         penLook = PenLookSeconds;
+        hasGate = GoatShed.PenGate(shed, out gateIn, out gateOut);
+        gateIn.y = Ground(gateIn);
+        gateOut.y = Ground(gateOut);
     }
 
     void Spawn()
@@ -195,14 +207,14 @@ public class GoatHerd : MonoBehaviour
         return true;
     }
 
-    // The next spot to walk to by day: one the goat can reach without going through the shed. Failing that, round the nearest
-    // corner of the shed first.
+    // The next spot to walk to by day: one the goat can reach without going through the shed or a fence (2026-12-23: an L-shaped
+    // pen let them cut across its fence). Failing that, round the nearest corner of the shed first.
     Vector3 NextDaySpot(Vector3 from)
     {
         for (int i = 0; i < 12; i++)
         {
             Vector3 p = DaySpot();
-            if (!CrossesShed(from, p))
+            if (!CrossesShed(from, p) && FreeRangeRoam.ClearPath(from, p, false))
                 return p;
         }
         Vector3 best = from;
@@ -212,7 +224,7 @@ public class GoatHerd : MonoBehaviour
             Vector3 c = transform.TransformPoint(new Vector3(corner.x * (ShedHalf.x + 0.15f), 0f, corner.y * (ShedHalf.y + 0.15f)));
             c.y = Ground(c);
             float distance = Vector3.Distance(from, c);
-            if (distance < bestDistance && !CrossesShed(from, c))
+            if (distance < bestDistance && !CrossesShed(from, c) && FreeRangeRoam.ClearPath(from, c, false))
             {
                 best = c;
                 bestDistance = distance;
@@ -304,19 +316,43 @@ public class GoatHerd : MonoBehaviour
                 g.body.gameObject.SetActive(show);
             if (!show)
                 continue;
-            Mode mode = st.escaped ? Mode.Loose : shutIn ? Mode.Shed : Mode.Graze;
+            // Free range (FR2): out in the range by day; from 7 p.m. it walks home, and at 7:30 any still out is placed home (Night).
+            if (g.mode == Mode.Range && !st.outside && !g.returning)
+            {
+                g.returning = true;
+                g.walking = false;
+                g.wait = 0f;
+            }
+            Mode mode = st.escaped ? Mode.Loose : st.outside || g.returning && !Night() ? Mode.Range : shutIn ? Mode.Shed : Mode.Graze;
             if (mode != g.mode)
             {
+                Mode was = g.mode;
                 g.mode = mode;
-                g.body.position = mode == Mode.Shed ? NightSpot() : mode == Mode.Loose ? LooseSpot(st) : DaySpot();
+                if (mode == Mode.Range)
+                {
+                    if (was != Mode.Graze)
+                        g.body.position = Door(); // out of the shed door
+                    g.trail.Clear();
+                    g.route.Clear();
+                    if (hasGate)
+                    {
+                        g.route.Add(gateIn);
+                        g.route.Add(gateOut);
+                    }
+                    g.returning = g.entered = false;
+                }
+                else if (!(was == Mode.Range && mode == Mode.Graze)) // one that walked home stays where it came in
+                    g.body.position = mode == Mode.Shed ? NightSpot() : mode == Mode.Loose ? LooseSpot(st) : DaySpot();
+                if (mode != Mode.Range)
+                    g.returning = g.entered = false;
                 g.walking = false;
-                g.wait = Random.Range(1f, 6f);
+                g.wait = mode == Mode.Range ? Random.Range(0f, 3f) : Random.Range(1f, 6f);
                 SetLoose(g, st, mode == Mode.Loose);
                 Play(g, "idle");
             }
             if (mode == Mode.Shed)
                 continue; // they stand quietly in the shed
-            float speed = WalkSpeed * (GoatRules.Lame(st.hoofDays) ? 0.5f : 1f); // a lame goat hobbles (L2d)
+            float speed = WalkSpeed * (GoatRules.Lame(st.hoofDays) ? 0.5f : 1f) * (g.returning ? 1.6f : 1f); // a lame goat hobbles (L2d); home at a trot (FR2)
             if (g.walking)
             {
                 Vector3 to = g.target - g.body.position;
@@ -325,7 +361,9 @@ public class GoatHerd : MonoBehaviour
                 {
                     g.walking = false;
                     g.wait = Random.Range(4f, 12f);
-                    Play(g, (pen.Count > 0 || mode == Mode.Loose) && Random.value < 0.7f ? "eat" : "idle");
+                    Play(g, (pen.Count > 0 || mode == Mode.Loose || mode == Mode.Range) && Random.value < 0.7f ? "eat" : "idle");
+                    if (g.returning)
+                        g.wait = 0f; // no browsing on the way home
                     continue;
                 }
                 KeepPlaying(g, WalkHash); // the pack's controller would drop back to idle after a step or two
@@ -340,12 +378,70 @@ public class GoatHerd : MonoBehaviour
                 g.wait -= dt;
                 if (g.wait > 0f)
                     continue;
-                g.target = mode == Mode.Loose ? LooseSpot(st) : NextDaySpot(g.body.position);
+                g.target = mode == Mode.Loose ? LooseSpot(st) : mode == Mode.Range ? RangeTarget(g, shed) : NextDaySpot(g.body.position);
                 g.walking = true;
                 Play(g, "walk");
             }
         }
     }
+
+    // --- Free range (FR2) ---
+
+    // Just outside the shed door, where the goats come out in the morning.
+    Vector3 Door()
+    {
+        WoodPileState shed = LivestockManager.FindShed(shedId);
+        Vector3 p = shed != null ? GoatShed.FrontPoint(shed) : transform.position;
+        p.y = Ground(p);
+        return p;
+    }
+
+    // Where the range is measured from and the walk home ends: outside the pen's gate, or the shed door with no gated pen.
+    Vector3 RangeHome() => hasGate ? gateOut : Door();
+
+    // The next spot for a goat out in the range (FreeRangeRoam, goats hop wattle): through the gate first, then a spot it can walk straight to
+    // past no deer fence or gate; on the way home (or shut out) back along its trail to the gate, and in.
+    Vector3 RangeTarget(Goat g, WoodPileState shed)
+    {
+        Vector3 here = g.body.position;
+        if (g.route.Count > 0)
+        {
+            Vector3 step = g.route[0];
+            g.route.RemoveAt(0);
+            return step;
+        }
+        Vector3 home = RangeHome();
+        bool homeward = g.returning || shed != null && GoatShed.DoorShut(shed);
+        if (homeward)
+        {
+            if (g.trail.Count > 0)
+            {
+                Vector3 back = g.trail[g.trail.Count - 1];
+                g.trail.RemoveAt(g.trail.Count - 1);
+                return back;
+            }
+            if (Flat(here, home) > 0.3f)
+                return home;
+            if (!g.returning)
+                return here; // shut out: it waits by the gate for the door to open
+            if (!g.entered)
+            {
+                g.entered = true;
+                if (hasGate)
+                    return gateIn;
+            }
+            g.returning = g.entered = false; // in: back to the pen (or the shed after dark)
+            return here;
+        }
+        float range = FreeRangeRules.RangeMetres(FreeRangeKind.Goat);
+        Vector3 spot = FreeRangeRoam.Spot(home, range, p => FreeRangeRoam.OpenGround(p, home, true) && FreeRangeRoam.ClearPath(here, p, true));
+        if (!FreeRangeRoam.ClearPath(here, spot, true))
+            return here; // nowhere in sight to go: it browses where it is a while
+        FreeRangeRules.AddToTrail(g.trail, here, (a, b) => FreeRangeRoam.ClearPath(a, b, true));
+        return spot;
+    }
+
+    static float Flat(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
 
     // A loose goat wanders within 3 m of where it got out (L2d).
     static Vector3 LooseSpot(GoatState st)

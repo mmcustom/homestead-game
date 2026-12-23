@@ -37,6 +37,48 @@ public static class GoatShed
     public static bool DoorShut(WoodPileState shed) => (shed.cropFlags & GoatRules.DoorShutFlag) != 0;
     public static bool GoatProof(WoodPileState shed) => (shed.cropFlags & GoatRules.GoatProofFlag) != 0;
 
+    // Free range (FR2): the switch on the shed screen, saved on cropFlags; it stays as set until changed.
+    public static bool FreeRange(WoodPileState shed) => shed != null && (shed.cropFlags & FreeRangeRules.ShedFreeRangeFlag) != 0;
+
+    public static void SetFreeRange(WoodPileState shed, bool on)
+    {
+        if (shed == null || FreeRange(shed) == on)
+            return;
+        shed.cropFlags = on ? shed.cropFlags | FreeRangeRules.ShedFreeRangeFlag : shed.cropFlags & ~FreeRangeRules.ShedFreeRangeFlag;
+        if (on && JournalManager.Instance != null)
+            JournalManager.Instance.NoteHappening(KnowHowRules.Happening.FreeRanged);
+        if (WoodManager.Instance != null)
+            WoodManager.Instance.NotifyChanged(shed);
+    }
+
+    // Free range (FR2): the pen's gate, a step inside it and a step outside (world, on the ground's height left to the caller). False with no pen or no gate.
+    public static bool PenGate(WoodPileState shed, out Vector3 inside, out Vector3 outside)
+    {
+        inside = outside = Vector3.zero;
+        if (shed == null || WoodManager.Instance == null)
+            return false;
+        List<Vector2> cells = PenCells(shed);
+        if (cells.Count == 0)
+            return false;
+        float g = GoatRules.PenGridMetres;
+        Vector2 origin = cells[0];
+        var keys = new HashSet<long>();
+        foreach (Vector2 c in cells)
+            keys.Add(CellKey(Mathf.RoundToInt((c.x - origin.x) / g), Mathf.RoundToInt((c.y - origin.y) / g)));
+        bool InPen(FenceRules.Point p) => keys.Contains(CellKey(Mathf.RoundToInt((p.x - origin.x) / g), Mathf.RoundToInt((p.z - origin.y) / g)));
+        if (!FenceRules.PenGate(WoodManager.Instance.FenceSegments(), InPen, out FenceRules.Point a, out FenceRules.Point b))
+            return false;
+        inside = new Vector3(a.x, 0f, a.z);
+        outside = new Vector3(b.x, 0f, b.z);
+        return true;
+    }
+
+    static long CellKey(int x, int z) => ((long)x << 32) ^ (uint)z;
+
+    // Whether free-range goats can get out of their pen today (FreeRangeRules.GoatsCanLeave): through a gate, over wattle, or with no pen at all.
+    public static bool CanFreeRange(WoodPileState shed) =>
+        shed != null && FreeRangeRules.GoatsCanLeave(GoatRules.IsPen(PenArea(shed)), GoatProof(shed), GoatRules.IsPen(PenArea(shed)) && GoatProof(shed) && PenGate(shed, out _, out _));
+
     public static string ToggleDoor(WoodPileState s)
     {
         if (s == null || WoodManager.Instance == null)
@@ -92,14 +134,6 @@ public static class GoatShed
 
     static int Goats(WoodPileState shed) => LivestockManager.Instance != null ? LivestockManager.Instance.GoatCount(shed.id) : 0;
     public static bool HasGoats(WoodPileState shed) => shed != null && Goats(shed) > 0;
-
-    static int WaterCarried()
-    {
-        int n = 0;
-        foreach (string id in PotashRules.WaterWorstFirst)
-            n += Carried(id);
-        return n;
-    }
 
     // --- The pen ---
 
@@ -192,7 +226,10 @@ public static class GoatShed
     {
         if (WoodManager.HammerEquipped)
             return HasGoats(s) ? GoatRules.GoatsFirst : "Dismantle the goat shed  (half its materials back)";
-        return GoatRules.SecondaryPrompt(Carried(GoatRules.HayId), HayKg(s), WaterCarried(), Mathf.FloorToInt(WaterL(s))) ?? GoatRules.DoorPrompt(DoorShut(s));
+        int bales = LivestockSupply.HaveItem(GoatRules.HayId, s.position), water = LivestockSupply.WaterHave(s.position);
+        if (bales > 0 && HayKg(s) + GoatRules.BaleKg <= GoatRules.RackCapKg + 0.01f && water > 0 && WaterL(s) < GoatRules.TroughCapL - 0.5f)
+            return AnimalSupplyRules.Prompt;
+        return GoatRules.SecondaryPrompt(bales, HayKg(s), water, Mathf.FloorToInt(WaterL(s))) ?? GoatRules.DoorPrompt(DoorShut(s));
     }
 
     // E: the shed screen.
@@ -206,16 +243,31 @@ public static class GoatShed
         GoatScreen.Open(shed);
     }
 
-    // R: a bale of Hay into the rack, else water into the trough. Returns what it did (null if nothing).
-    public static string Secondary(WoodPileState s) => FillRack(s) ?? FillTrough(s) ?? ToggleDoor(s); // nothing to pour: the door (L2d)
+    // R: the rack and the trough at once (Mike, 2026-12-23), from the pack, a barn, a barrel or the well within reach. Returns what it did (null if nothing).
+    public static string Secondary(WoodPileState s) => FeedAndWater(s) ?? ToggleDoor(s); // nothing to pour: the door (L2d)
+
+    public static string FeedAndWater(WoodPileState s)
+    {
+        if (s == null)
+            return null;
+        LivestockSupply.Begin();
+        var what = new List<string>();
+        bool fed = false;
+        for (int i = 0; i < 8 && FillRack(s) != null; i++)
+            fed = true;
+        if (fed)
+            what.Add("the hay rack");
+        if (FillTrough(s) != null)
+            what.Add("the trough");
+        return what.Count > 0 ? AnimalSupplyRules.Filled(what, LivestockSupply.Sources) : null;
+    }
 
     public static string FillRack(WoodPileState s)
     {
         if (s == null || Inventory == null || WoodManager.Instance == null)
             return null;
-        if (Carried(GoatRules.HayId) > 0 && HayKg(s) + GoatRules.BaleKg <= GoatRules.RackCapKg + 0.01f)
+        if (HayKg(s) + GoatRules.BaleKg <= GoatRules.RackCapKg + 0.01f && LivestockSupply.TakeItem(GoatRules.HayId, s.position))
         {
-            Inventory.RemoveFromPlayer(GoatRules.HayId, 1);
             s.soilMoisture = HayKg(s) + GoatRules.BaleKg;
             WoodManager.Instance.NotifyChanged(s);
             return $"Put a bale of Hay in the rack  ({HayKg(s):0} kg)";
@@ -228,20 +280,9 @@ public static class GoatShed
         if (s == null || Inventory == null || WoodManager.Instance == null)
             return null;
         int room = GoatRules.TroughCapL - Mathf.CeilToInt(WaterL(s) - 0.001f);
-        if (WaterCarried() <= 0 || room <= 0)
+        int poured = room > 0 ? LivestockSupply.TakeWater(room, s.position) : 0; // carried, then a barrel or the well within reach
+        if (poured <= 0)
             return null;
-        int poured = 0;
-        foreach (string id in PotashRules.WaterWorstFirst)
-        {
-            if (room <= 0)
-                break;
-            int n = Mathf.Min(room, Carried(id));
-            if (n <= 0)
-                continue;
-            int removed = Inventory.RemoveFromPlayer(id, n);
-            room -= removed;
-            poured += removed;
-        }
         s.jobHours = Mathf.Min(GoatRules.TroughCapL, WaterL(s) + poured);
         if (AudioManager.Instance != null)
             AudioManager.Instance.Play(SoundCue.Pour);

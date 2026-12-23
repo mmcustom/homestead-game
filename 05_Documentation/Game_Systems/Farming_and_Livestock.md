@@ -734,3 +734,31 @@ Design: docs/superpowers/specs/2026-12-22-free-range-livestock-design.md. The nu
 
 ## Know-how
 - **Entry 57, Free-Ranging Your Animals** (Journal_KnowHow_Text.md, word for word): opens when the switch is first turned on.
+
+
+# FR2 as built (2026-12-23): free-range goats
+Design: as FR1. The numbers are Claude's first pass, for Mike to change; FreeRangeRules has every one.
+
+## The switch
+- **Shed screen:** a "Free range: On/Off" button. It stays as set until changed. The status line says "Free range" or "In the pen". Saved as shed `cropFlags` bit 4.
+- **Getting out of the pen:** through a Gate in the pen (the gate with the pen on one side and the yard on the other), over a wattle pen (they hop it, as loose goats do), or straight out with no pen. A deer-fence pen with no gate keeps them in, and the button says to put a Gate in it.
+- **Who goes out:** with the switch on and the door open, from 6:30 a.m. until 7 p.m. The sick, the hurt, a goat on the Milk Stand or at the Gambrel, and a loose one stay as they are; kids under 60 days go where their mother goes. Saved as `GoatState.outside`; older saves load with every goat in.
+- **Coming home:** from 7 p.m. each walks back along its trail to the gate and in; any still out at 7:30 is placed home. A door shut on goats that are out leaves them outside, waiting by the gate.
+
+## Out in the range
+- **Range:** about 40 m from the pen's gate (or the shed door), on open ground (FreeRangeRoam). A goat only walks a leg whose straight line crosses no deer fence or gate, and goes home by the legs it came, so it never cuts through a fence.
+- **Feed:** a goat out browses first (a day: spring 1.6 kg, summer 1.8, fall 1.2, winter 0.2, of its 2 kg), then eats Hay from the rack. The pen grass isn't eaten while they're out and keeps growing.
+- **Garden:** each daylight hour each goat out nibbles the nearest unfenced crop within 40 m, half a deer's bite, as a loose goat does; deer fence keeps them off. One banner every 3 hours.
+- **Young trees:** at noon each goat out has an even chance to browse a regrowing sapling within 40 m that is below half grown and not inside deer fence. One under 35 days old is eaten back to the ground (it sprouts again the next day); a bigger one loses 14 days of growth. One banner a day.
+- **Escapes:** a goat out is already out: no fence-hop roll for it.
+- **Coyotes:** a shut door or a goat-proof pen keeps them off the goats inside, but not off any left outside.
+
+## Know-how
+- **Entry 57, Free-Ranging Your Animals:** now covers goats too, and opens when either switch is first turned on.
+
+# Feeding from the stores (2026-12-23, Mike)
+- R at a Chicken Coop, Goat Shed or Rabbitry fills everything that has room at once (prompt "Feed and water"); the screens' buttons use the same supply.
+- Feed, Hay and Rabbit Pellets: the pack first, then a Pole Barn within 50 m of the building (BarnRules.FeedRadius), nearest first. Greens: the pack only.
+- Water: what is carried (worst first), then Water or Rain Barrels and wells within 50 m, nearest first; the barrel or well goes down by what was used.
+- The message says what was filled and where from, e.g. "Filled the hay rack and the trough  (from the barn and the well)".
+- Code: AnimalSupplyRules (words, reach), LivestockSupply (taking); tests FeedFromStoresTests.

@@ -236,13 +236,13 @@ public class CoopScreen : MonoBehaviour
     void FeedClicked()
     {
         string said = ChickenCoop.FillFeeder(Coop);
-        Tell(said ?? "Carry a bag of Chicken Feed, with room for it in the feeder.", said != null);
+        Tell(said ?? "No Chicken Feed in your pack or a barn within 50 m, or the feeder is full.", said != null);
     }
 
     void WaterClicked()
     {
         string said = ChickenCoop.FillWaterer(Coop);
-        Tell(said ?? "Carry water, with room for it in the waterer.", said != null);
+        Tell(said ?? "No water carried or in a barrel or well within 50 m, or the waterer is full.", said != null);
     }
 
     void DoorClicked() => Tell(ChickenCoop.ToggleDoor(Coop), true); // the pop door (L1c)
@@ -364,16 +364,14 @@ public class CoopScreen : MonoBehaviour
         string kit = chosen != null ? VetRules.BirdKit(chosen.ailment) : null;
         Label(treatButton, kit == VetRules.WoundKitId ? "Treat the wound  (a Wound Kit)" : kit == VetRules.MedicineId ? "Give medicine  (Livestock Medicine)" : "Treat a sick or hurt bird", kit != null);
         InventoryManager inv = InventoryManager.Instance;
-        feedButton.interactable = inv != null && inv.Player.Count(ChickenRules.FeedId) > 0 && ChickenCoop.FeedKg(s) + ChickenRules.FeedBagKg <= ChickenRules.FeederCapKg + 0.01f;
-        int water = 0;
-        if (inv != null)
-            foreach (string id in PotashRules.WaterWorstFirst)
-                water += inv.Player.Count(id);
+        // From the pack, or a barn, barrel or well within 50 m (LivestockSupply, Mike 2026-12-23).
+        feedButton.interactable = inv != null && LivestockSupply.HaveItem(ChickenRules.FeedId, s.position) > 0 && ChickenCoop.FeedKg(s) + ChickenRules.FeedBagKg <= ChickenRules.FeederCapKg + 0.01f;
+        int water = LivestockSupply.WaterHave(s.position);
         waterButton.interactable = water > 0 && ChickenCoop.WaterL(s) < ChickenRules.WatererCapL - 0.5f;
         Label(doorButton, ChickenCoop.DoorShut(s) ? "Open the Door" : "Shut the Door", true);
         Label(rangeButton, ChickenCoop.FreeRange(s) ? "Free range: On" : "Free range: Off", true);
 
-        noticeLabel.text = notice ?? "Carry Chicken Feed (Trading Post) or water to fill the feeder and waterer. Hens lay most in spring and summer.";
+        noticeLabel.text = notice ?? "Chicken Feed and water from your pack, or a barn, barrel or well within 50 m, fill the feeder and waterer. Hens lay most in spring and summer.";
         noticeLabel.color = notice == null ? UiKit.InkMuted : noticeGood ? UiKit.InkAccent : UiKit.InkWarning;
     }
 

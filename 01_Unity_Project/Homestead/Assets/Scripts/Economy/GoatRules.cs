@@ -104,6 +104,17 @@ public static class GoatRules
         return rest - fromHay <= 0.0001f;
     }
 
+    // Free range (FR2): goats out in their range browse first, then eat Hay from the rack; the pen grass isn't touched that hour.
+    public static bool EatFreeRange(float needKg, float browseKg, ref float hayKg)
+    {
+        float rest = Math.Max(0f, needKg - Math.Max(0f, browseKg));
+        float fromHay = Math.Min(rest, Math.Max(0f, hayKg));
+        hayKg -= fromHay;
+        return rest - fromHay <= 0.0001f;
+    }
+
+    public static string FreeRangeWords(bool on) => on ? "Free range" : "In the pen";
+
     // --- Neglect (as the chickens', a little slower to kill a bigger animal) ---
 
     public const float HungryHours = 24f;
@@ -271,6 +282,8 @@ public static class GoatRules
     public const string LedHome = "You lead the goat back to the shed.";
     public static string CoyoteTook(string goat) => $"A coyote took a {goat.ToLowerInvariant()} in the night. Shut the shed door at dusk, or fence the pen with deer fence.";
     public static string NibblingBanner(string crop) => $"A loose goat is eating your {crop}!";
+    public static string FreeRangeNibbling(string crop) => $"The goats are eating your {crop}!";
+    public const string BrowsingBanner = "The goats are browsing your young trees. Deer fence keeps them out.";
     public static string TrimAim(float strokes) => $"Trim her hooves  (hold click)   {Math.Min(100, (int)Math.Round(strokes / TrimStrokes * 100f))}%";
     public const string Trimmed = "Hooves trimmed: she's sound again for about two months.";
     public static string DoorWords(bool shut) => shut ? "Door shut" : "Door open";

@@ -304,9 +304,13 @@ public partial class LivestockManager : MonoBehaviour, ISaveable
             float area = GoatShed.PenArea(shed);
             float grass = GoatRules.GrassAfter(GoatShed.GrassKg(shed), area, season, 1f);
             List<GoatState> goats = GoatsIn(shed.id);
+            UpdateGoatsOutside(shed, goats, hourOfDay); // FR2
             int eaters = goats.FindAll(g => GoatRules.Eats(g.ageDays)).Count;
+            int outEaters = goats.FindAll(g => GoatRules.Eats(g.ageDays) && g.outside).Count;
             float hay = GoatShed.HayKg(shed);
-            bool fed = GoatRules.Eat(GoatRules.FeedKgPerGoatDay / 24f * eaters, ref grass, ref hay);
+            // Free range (FR2): the goats out browse first, then eat Hay; the ones in the pen eat its grass, then Hay. Pen grass keeps growing for them.
+            bool fed = GoatRules.EatFreeRange(GoatRules.FeedKgPerGoatDay / 24f * outEaters, FreeRangeRules.GoatBrowseKg(season) / 24f * outEaters, ref hay);
+            fed &= GoatRules.Eat(GoatRules.FeedKgPerGoatDay / 24f * (eaters - outEaters), ref grass, ref hay);
             float waterNeed = GoatRules.WaterLPerGoatDay / 24f * eaters;
             bool watered = GoatShed.WaterL(shed) >= waterNeed;
             GoatShed.Set(shed, hay, Mathf.Max(0f, GoatShed.WaterL(shed) - waterNeed), grass);
@@ -367,6 +371,7 @@ public partial class LivestockManager : MonoBehaviour, ISaveable
             foreach (GoatState doe in kidding)
                 Kid(shed, doe);
             Loose(shed, goats, hourOfDay); // L2d
+            BrowseSaplings(shed, goats, hourOfDay); // FR2
             Coyote(shed, goats, hourOfDay);
         }
         foreach (GoatState goat in dead)
@@ -392,7 +397,7 @@ public partial class LivestockManager : MonoBehaviour, ISaveable
             List<Vector2> cells = null;
             foreach (GoatState goat in goats)
             {
-                if (!GoatRules.MayEscape(pen, GoatShed.GoatProof(shed), GoatShed.DoorShut(shed), goat.Away, goat.escaped) || goat.health <= 0f)
+                if (goat.outside || !GoatRules.MayEscape(pen, GoatShed.GoatProof(shed), GoatShed.DoorShut(shed), goat.Away, goat.escaped) || goat.health <= 0f)
                     continue;
                 if (UnityEngine.Random.value >= GoatRules.EscapeChancePerDay)
                     continue;
@@ -407,6 +412,19 @@ public partial class LivestockManager : MonoBehaviour, ISaveable
                 if (JournalManager.Instance != null)
                     JournalManager.Instance.NoteHappening(KnowHowRules.Happening.GoatsGuarded);
                 RedrawShed(shed.id);
+            }
+        }
+        // Free range (FR2): each goat out nibbles unfenced crops in its range each daylight hour, as a loose goat does (deer fence keeps it out).
+        bool nibbled = false;
+        foreach (GoatState goat in goats)
+        {
+            if (!goat.outside || goat.escaped || !FreeRangeRules.IsOutHour(hourOfDay))
+                continue;
+            string crop = GardenBeds.GoatNibble(shed.position, FreeRangeRules.RangeMetres(FreeRangeKind.Goat), GoatRules.EscapeBitePerHour);
+            if (crop != null && !nibbled && hourOfDay % 3 == 0)
+            {
+                nibbled = true;
+                ToolStatus.Banner(GoatRules.FreeRangeNibbling(crop), 6f, "goats");
             }
         }
         foreach (GoatState goat in goats)
@@ -426,6 +444,50 @@ public partial class LivestockManager : MonoBehaviour, ISaveable
                 if (crop != null && hourOfDay % 3 == 0)
                     ToolStatus.Banner(GoatRules.NibblingBanner(crop), 6f, "goats");
             }
+        }
+    }
+
+    // Free range (FR2): who is out in the range this hour. Out from morning to 7 p.m. with the switch on and the door open; the sick, the hurt, a goat on
+    // the Milk Stand or at the Gambrel, and a loose one stay as they are; kids under 60 days go where their mother goes. A door shut on goats that are out
+    // leaves them outside until it opens.
+    void UpdateGoatsOutside(WoodPileState shed, List<GoatState> goats, int hourOfDay)
+    {
+        bool freeRange = GoatShed.FreeRange(shed) && GoatShed.CanFreeRange(shed); // a deer-fence pen with no gate keeps them in
+        bool shut = GoatShed.DoorShut(shed);
+        bool changed = false;
+        foreach (GoatState goat in goats)
+        {
+            if (goat.motherId != 0 && goat.ageDays < FreeRangeRules.KidFollowsDays)
+                continue;
+            bool home = FreeRangeRules.StaysHome(goat.ailment != VetRules.None, false, goat.Away || goat.escaped);
+            bool was = goat.outside;
+            goat.outside = FreeRangeRules.GoesOut(freeRange, shut, hourOfDay, home) || !home && FreeRangeRules.ShutOut(goat.outside, shut, hourOfDay);
+            changed |= was != goat.outside;
+        }
+        foreach (GoatState kid in goats)
+        {
+            if (kid.motherId == 0 || kid.ageDays >= FreeRangeRules.KidFollowsDays)
+                continue;
+            GoatState mother = goats.Find(g => g.id == kid.motherId);
+            bool was = kid.outside;
+            kid.outside = mother != null && mother.outside && !kid.Away && kid.ailment == VetRules.None;
+            changed |= was != kid.outside;
+        }
+        if (changed)
+            RedrawShed(shed.id);
+    }
+
+    // Free range (FR2): once a day at noon each goat out has an even chance to browse a young tree in its range; one banner a day at most.
+    void BrowseSaplings(WoodPileState shed, List<GoatState> goats, int hourOfDay)
+    {
+        if (hourOfDay == FreeRangeRules.BrowseHour && WoodManager.Instance != null)
+        {
+            bool browsed = false;
+            foreach (GoatState goat in goats)
+                if (goat.outside && !goat.escaped && GoatRules.Eats(goat.ageDays) && UnityEngine.Random.value < FreeRangeRules.SaplingBrowseChance)
+                    browsed |= WoodManager.Instance.BrowseSapling(shed.position, FreeRangeRules.RangeMetres(FreeRangeKind.Goat));
+            if (browsed)
+                ToolStatus.Banner(GoatRules.BrowsingBanner, 8f, "goats");
         }
     }
 
@@ -454,9 +516,12 @@ public partial class LivestockManager : MonoBehaviour, ISaveable
         if (hour < 0 || hourOfDay != hour % 24)
             return;
         shed.picksTaken = 0;
-        if (!GoatRules.CoyoteGetsIn(GoatShed.DoorShut(shed), GoatShed.GoatProof(shed)))
+        // Free range (FR2): a shut door or a goat-proof pen keeps the coyote off the goats inside, but not off any left out (shut out).
+        bool getsIn = GoatRules.CoyoteGetsIn(GoatShed.DoorShut(shed), GoatShed.GoatProof(shed));
+        bool anyOutside = goats.Exists(g => g.outside && !g.Away && g.health > 0f);
+        if (!FreeRangeRules.FoxCanReach(!getsIn, anyOutside))
             return;
-        List<GoatState> here = goats.FindAll(g => !g.Away && g.health > 0f && state.goats.Contains(g));
+        List<GoatState> here = goats.FindAll(g => !g.Away && g.health > 0f && state.goats.Contains(g) && (getsIn || g.outside));
         List<GoatState> kids = here.FindAll(g => GoatRules.IsKid(g.ageDays));
         GoatState taken = null;
         if (kids.Count > 0)
@@ -1486,6 +1551,7 @@ public class GoatState
     public float vaxDays;    // days since her CDT vaccination (L2f); a kid is born needing its first
     public float wormDays;   // days since she was dewormed
     public float checkDays;  // days since the Vet's checkup
+    public bool outside;     // out in its range on a free-range day (FR2); an old save loads with every goat in
     public bool escaped;     // loose outside the pen (L2d)
     public float escX, escZ; // where she is
 }
