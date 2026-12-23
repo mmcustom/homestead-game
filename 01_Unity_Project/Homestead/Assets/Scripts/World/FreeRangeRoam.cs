@@ -61,8 +61,10 @@ public static class FreeRangeRoam
             ringsAt = Time.time;
             var all = new List<FenceRules.Segment>(wood.FenceSegments());
             var tall = all.FindAll(s => FenceRules.DeerProof(s.type));
-            allRings = FenceRules.Rings(all);
-            deerRings = FenceRules.Rings(tall);
+            // A pen fenced against a building's walls is closed by them (Mike, 2026-12-23).
+            List<FenceRules.Wall> walls = wood.StructureWalls();
+            allRings = FenceRules.Rings(FenceRules.WithWalls(all, walls));
+            deerRings = FenceRules.Rings(FenceRules.WithWalls(tall, walls));
         }
         return deerOnly ? deerRings : allRings;
     }

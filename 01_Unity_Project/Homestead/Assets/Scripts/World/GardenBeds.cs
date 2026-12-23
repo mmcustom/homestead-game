@@ -87,6 +87,7 @@ public static class GardenBeds
         int hourNow = TimeManager.Instance != null ? TimeManager.Instance.Hour : -1;
         bool raidHour = FenceRules.IsRaidHour(hourNow);
         List<FenceRules.Segment> fences = raidHour ? wood.FenceSegments() : null;
+        List<FenceRules.Wall> walls = raidHour ? wood.StructureWalls() : null; // a fence closed on a building's walls is a ring too (Mike, 2026-12-23)
         int rabbitBeds = 0, deerBeds = 0;
         var lonelyCorn = new List<string>();
         var wintered = new List<string>();
@@ -215,7 +216,7 @@ public static class GardenBeds
                 }
             }
             // A Cold Frame keeps the raiders out (G1).
-            if (raidHour && frame == null && crop != null && !Dead(bed) && Raid(bed, crop, fences, out bool rabbit, out bool deer))
+            if (raidHour && frame == null && crop != null && !Dead(bed) && Raid(bed, crop, fences, walls, out bool rabbit, out bool deer))
             {
                 if (rabbit) rabbitBeds++;
                 if (deer) deerBeds++;
@@ -260,9 +261,9 @@ public static class GardenBeds
     // One raid hour for one bed (GB4a): a rabbit, a deer, both or neither come, if the fences let them and the crop is one they eat, and each nibbles its share.
     // GB4b: with the player near and awake, each one that comes is a real animal sent to the bed instead (its bite comes when it has eaten, RaiderAte); the
     // out flags then stay false, as nothing has been eaten yet.
-    static bool Raid(WoodPileState bed, GardenRules.Crop crop, List<FenceRules.Segment> fences, out bool rabbit, out bool deer)
+    static bool Raid(WoodPileState bed, GardenRules.Crop crop, List<FenceRules.Segment> fences, List<FenceRules.Wall> walls, out bool rabbit, out bool deer)
     {
-        FenceRules.Protection fenced = FenceRules.ProtectionAt(fences, new FenceRules.Point(bed.position.x, bed.position.z));
+        FenceRules.Protection fenced = FenceRules.ProtectionAt(fences, new FenceRules.Point(bed.position.x, bed.position.z), walls);
         bool young = StageOf(bed) == GardenRules.Stage.Sprouting;
         rabbit = !fenced.rabbits && FenceRules.RabbitEats(crop.id, young) && Random.value < FenceRules.RabbitChance;
         deer = !fenced.deer && FenceRules.DeerEats(crop.id) && Random.value < FenceRules.DeerChance;
