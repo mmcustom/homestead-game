@@ -24,6 +24,7 @@ public class CoopFlock : MonoBehaviour
         public bool wasChick;
         public bool rooster;
         public Vector3 baseScale;  // the prefab's own scale, before the bird's age and sex
+        public readonly List<Vector3> trail = new List<Vector3>(); // out in the yard: the spots she walked from (coop frame), her way home
     }
 
     int coopId;
@@ -183,6 +184,19 @@ public class CoopFlock : MonoBehaviour
             bird.animator.CrossFade(hash, 0.2f);
     }
 
+    // Called every frame she walks: a cross-fade asked for on the frame the eat clip loops back on itself can be dropped, and she slid
+    // along still pecking (playtest 2026-12-23). If she isn't in (or fading to) the state, ask again.
+    static void KeepPlaying(Bird bird, string stateName)
+    {
+        Animator a = bird.animator;
+        if (a == null || a.runtimeAnimatorController == null || !a.isActiveAndEnabled)
+            return;
+        int hash = Animator.StringToHash(stateName);
+        if (a.GetCurrentAnimatorStateInfo(0).shortNameHash == hash || a.IsInTransition(0) && a.GetNextAnimatorStateInfo(0).shortNameHash == hash)
+            return;
+        Play(bird, stateName);
+    }
+
     // --- Voices (AnimalVoices, 2026-12-07) ---
     // A grown rooster crows: the morning chorus from just before the birds come out (from inside the house, then the run), now and then
     // through the day, never at night. The hens cluck on a loop near the coop while they are out, when the coop_hens_loop clip is there.
@@ -282,11 +296,25 @@ public class CoopFlock : MonoBehaviour
         return Mathf.Abs(local.x - c.x) <= h.x + 0.3f && Mathf.Abs(local.z - c.z) <= h.y + 0.3f;
     }
 
-    // A spot in the yard, in world space (never stuck: the coop itself when nothing is open).
-    Vector3 YardSpot()
+    // A spot in the yard, in world space (never stuck: the coop itself when nothing is open). Walking from a point, only a spot she can
+    // reach in a straight line without going through a fence.
+    Vector3 YardSpot(Vector3? from = null)
     {
         Vector3 home = transform.TransformPoint(Gate);
-        return FreeRangeRoam.Spot(home, FreeRangeRules.RangeMetres(FreeRangeKind.Chicken), p => FreeRangeRoam.OpenGround(p, home, false));
+        return FreeRangeRoam.Spot(home, FreeRangeRules.RangeMetres(FreeRangeKind.Chicken),
+            p => FreeRangeRoam.OpenGround(p, home, false) && (from == null || FreeRangeRoam.ClearPath(from.Value, p, false)));
+    }
+
+    bool Clear(Vector3 localA, Vector3 localB) => FreeRangeRoam.ClearPath(transform.TransformPoint(localA), transform.TransformPoint(localB), false);
+
+    // Out in the yard and heading in: back along her trail, the gate at the end of it.
+    Vector3 HomeLeg(Bird b)
+    {
+        if (b.trail.Count == 0)
+            return Gate;
+        Vector3 next = b.trail[b.trail.Count - 1];
+        b.trail.RemoveAt(b.trail.Count - 1);
+        return next;
     }
 
     static bool SittingNest(BirdState state, out Vector3 at)
@@ -311,17 +339,29 @@ public class CoopFlock : MonoBehaviour
     // Where a bird walks next: out through the gate to the yard while she is out, back through the gate into the run when she isn't.
     Vector3 NextTarget(Bird b, bool homeTime, bool closed)
     {
-        if (closed && !InRun(b.body.localPosition))
-            return Gate; // shut out (FR1): they wait by the run for the door to open
+        Vector3 here = b.body.localPosition;
+        bool inRun = InRun(here);
+        if (inRun)
+            b.trail.Clear();
+        if (closed && !inRun)
+            return HomeLeg(b); // shut out (FR1): they wait by the run for the door to open
         bool wantOut = b.state != null && b.state.outside && !homeTime;
-        bool inRun = InRun(b.body.localPosition);
         if (wantOut)
-            return inRun ? Gate : transform.InverseTransformPoint(YardSpot());
+        {
+            if (inRun)
+                return Gate;
+            Vector3 fromWorld = b.body.position;
+            Vector3 spot = YardSpot(fromWorld);
+            if (!FreeRangeRoam.ClearPath(fromWorld, spot, false))
+                return here; // nowhere in sight to go: she pecks where she is a while
+            FreeRangeRules.AddToTrail(b.trail, here, Clear);
+            return transform.InverseTransformPoint(spot);
+        }
         if (inRun)
             return RandomSpot();
-        Vector3 toGate = Gate - b.body.localPosition;
+        Vector3 toGate = Gate - here;
         toGate.y = 0f;
-        return toGate.magnitude < 0.3f ? RandomSpot() : Gate;
+        return toGate.magnitude < 0.3f ? RandomSpot() : HomeLeg(b);
     }
 
     void Update()
@@ -342,6 +382,7 @@ public class CoopFlock : MonoBehaviour
                 if (show)
                 {
                     b.body.localPosition = ChickenCoop.DoorLocal; // out of the pop door in the morning
+                    b.trail.Clear();
                     b.walking = false;
                     b.wait = 0f;
                 }
@@ -374,6 +415,7 @@ public class CoopFlock : MonoBehaviour
                     Play(b, Random.value < 0.6f ? "eat" : "idle");
                     continue;
                 }
+                KeepPlaying(b, "walk");
                 Quaternion face = Quaternion.LookRotation(to.normalized, Vector3.up);
                 b.body.localRotation = Quaternion.RotateTowards(b.body.localRotation, face, TurnSpeed * dt);
                 b.body.localPosition += to.normalized * Mathf.Min((goingHome ? HomeSpeed : WalkSpeed) * dt, to.magnitude);

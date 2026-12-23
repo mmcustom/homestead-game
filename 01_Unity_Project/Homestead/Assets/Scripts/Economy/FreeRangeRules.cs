@@ -78,6 +78,19 @@ public static class FreeRangeRules
         y = floor + up;
     }
 
+    // An animal's way home in the yard (playtest 2026-12-23): the spots it walked from, oldest first. Each new spot cuts the trail back to the
+    // earliest spot it can walk straight to (clear(from, to)), so the trail stays short and walking it backwards never crosses a fence.
+    public static void AddToTrail<T>(System.Collections.Generic.List<T> trail, T spot, System.Func<T, T, bool> clear)
+    {
+        for (int i = 0; i < trail.Count; i++)
+            if (clear(trail[i], spot))
+            {
+                trail.RemoveRange(i + 1, trail.Count - i - 1);
+                break;
+            }
+        trail.Add(spot);
+    }
+
     // A spot within range of home from two numbers in [0, 1): an angle and a distance, spread evenly over the disc.
     public static void SpotAround(float homeX, float homeZ, float range, float u, float v, out float x, out float z)
     {

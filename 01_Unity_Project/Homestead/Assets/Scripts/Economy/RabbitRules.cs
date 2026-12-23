@@ -27,10 +27,10 @@ public static class RabbitRules
     // --- The rabbitry ---
 
     public const int Capacity = 8;                     // cages; a doe's unweaned kits share hers
-    public const float RackCapKg = 20f;                // one bale
     public const float BaleKg = GoatRules.BaleKg;
-    public const float FeederCapKg = 25f;              // one bag
+    public const float RackCapKg = 2 * BaleKg;         // two bales, so a bale tops up a half-empty rack
     public const float BagKg = 25f;
+    public const float FeederCapKg = 2 * BagKg;        // two bags, like the chicken feeder
     public const long PelletsCents = 1400;             // $14 a 25 kg bag
     public const float GreensCapKg = 10f;
     public const int WaterCapL = 20;

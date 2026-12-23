@@ -190,7 +190,7 @@ public class ClayPotTests
         Assert.That(KnowHowRules.AfterHang(Clay), Does.Contain("Boil water or sap"));
         Assert.That(KnowHowRules.AfterHang(Kettle), Does.Contain("Lye"));
         Assert.That(KnowHowRules.ItemTip(Clay), Does.Contain("tripod").And.Contain("boil water or sap"));
-        Assert.That(KnowHowRules.ItemTip(Iron), Is.EqualTo("Hang it on a tripod at a fire (hold E) to boil water or sap."), "the iron pot's tip is unchanged");
+        Assert.That(KnowHowRules.ItemTip(Iron), Is.EqualTo("Hang it on a tripod at a fire (press E) to boil water or sap."), "the iron pot's tip is unchanged");
     }
 
     // --- The item, the market and what did not change ---

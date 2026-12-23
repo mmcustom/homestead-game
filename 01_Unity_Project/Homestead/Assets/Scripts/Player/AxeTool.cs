@@ -338,7 +338,8 @@ public class AxeTool : MonoBehaviour
             // A laid-out fence section or gate (Fence_Layout_and_Supply.md): built from the pack, a Fence Supply or a Pole Barn near it.
             // A piece of a modular building going up (docs/superpowers/specs/2026-12-11-modular-buildings-design.md): each piece is hammered in on its own.
             BlueprintPieceView pieceView = hit.collider.GetComponentInParent<BlueprintPieceView>();
-            if (pieceView != null && pieceView.Site != null && pieceView.Site.kind == PileKind.CabinBlueprintSite)
+            // On a site going up, or a finished cabin's add-on pieces (the stone fireplace, 2026-12-19).
+            if (pieceView != null && pieceView.Site != null && WoodManager.IsModularCabin(pieceView.Site.kind))
             {
                 HammerBlueprintPiece(wood, pieceView, point);
                 return;

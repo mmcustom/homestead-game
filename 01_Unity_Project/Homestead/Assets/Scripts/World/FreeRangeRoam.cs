@@ -12,7 +12,7 @@ public static class FreeRangeRoam
     const float RingCacheSeconds = 5f;
 
     static float ringsAt = -100f;
-    static List<FenceRules.Segment> allRings, deerRings;
+    static List<FenceRules.Segment> allRings, deerRings, solidSegments, tallSegments;
 
     public static Vector3 Spot(Vector3 home, float range, Func<Vector3, bool> allowed)
     {
@@ -49,6 +49,17 @@ public static class FreeRangeRoam
         return FenceRules.Inside(rings, new FenceRules.Point(p.x, p.z)) == FenceRules.Inside(rings, new FenceRules.Point(home.x, home.z));
     }
 
+    // Whether an animal can walk straight from one point to another without going through a fence panel or gate (playtest 2026-12-23: hens
+    // walked through a wattle garden). Split rail keeps nothing out; a wattle-hopper (goat) only minds deer fence and gates.
+    public static bool ClearPath(Vector3 from, Vector3 to, bool hopsWattle)
+    {
+        WoodManager wood = WoodManager.Instance;
+        if (wood == null)
+            return true;
+        Rings(wood, hopsWattle); // refreshes the cached segments with the rings
+        return !FenceRules.PathCrosses(hopsWattle ? tallSegments : solidSegments, new FenceRules.Point(from.x, from.z), new FenceRules.Point(to.x, to.z));
+    }
+
     static bool Big(PileKind kind) =>
         kind == PileKind.Cabin || kind == PileKind.ModularCabin || kind == PileKind.CabinBlueprintSite || kind == PileKind.Kitchen ||
         kind == PileKind.PoleBarnSmall || kind == PileKind.PoleBarnMedium || kind == PileKind.PoleBarnLarge;
@@ -61,6 +72,8 @@ public static class FreeRangeRoam
             ringsAt = Time.time;
             var all = new List<FenceRules.Segment>(wood.FenceSegments());
             var tall = all.FindAll(s => FenceRules.DeerProof(s.type));
+            solidSegments = all.FindAll(s => s.type != FenceRules.Type.SplitRail);
+            tallSegments = tall;
             // A pen fenced against a building's walls is closed by them (Mike, 2026-12-23).
             List<FenceRules.Wall> walls = wood.StructureWalls();
             allRings = FenceRules.Rings(FenceRules.WithWalls(all, walls));
