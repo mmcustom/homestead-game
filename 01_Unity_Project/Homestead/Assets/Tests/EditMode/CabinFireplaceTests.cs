@@ -19,6 +19,16 @@ public class CabinFireplaceTests
         return source.Substring(at, (end < 0 ? source.Length : end) - at);
     }
 
+    // Playtest 2026-12-23: the Hearth said "Stocked - hold click with the Hammer" but the Hammer did nothing, inside or out. The fireplace is
+    // an add-on to a FINISHED cabin (ModularCabin), and the Hammer only took pieces on a cabin still a site (CabinBlueprintSite).
+    [Test]
+    public void TheHammerBuildsAddOnPiecesOnAFinishedCabin()
+    {
+        string hammering = Body(SourceText("Scripts/Player/AxeTool.cs"), "void UpdateHammering()");
+        StringAssert.Contains("pieceView != null && pieceView.Site != null && WoodManager.IsModularCabin(pieceView.Site.kind)", hammering);
+        StringAssert.DoesNotContain("pieceView.Site.kind == PileKind.CabinBlueprintSite", hammering);
+    }
+
     [Test]
     public void TheLastBlowLightsUpTheFireplace()
     {

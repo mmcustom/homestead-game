@@ -50,9 +50,11 @@ public class InteractionPromptHud : MonoBehaviour
         panel.sizeDelta = new Vector2(label.preferredWidth + 48f, label.preferredHeight + 16f);
     }
 
+    // E and R act on a press (PlayerController: WasPressedThisFrame). The actions carry a Hold interaction, which Unity's display string
+    // turned into "Hold E"; it is left out, and the prompt says Press (Mike, playtest 2026-12-23).
     static string WithKey(InputAction action, string text)
     {
-        string key = action != null ? action.GetBindingDisplayString(InputBinding.MaskByGroup("Keyboard&Mouse")) : "";
-        return string.IsNullOrEmpty(key) ? text : $"[{key}]  {text}";
+        string key = action != null ? action.GetBindingDisplayString(InputBinding.MaskByGroup("Keyboard&Mouse"), InputBinding.DisplayStringOptions.DontIncludeInteractions) : "";
+        return string.IsNullOrEmpty(key) ? text : $"[Press {key}]  {text}";
     }
 }

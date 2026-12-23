@@ -395,6 +395,28 @@ public static class FenceRules
         return new Protection { rabbits = Inside(Rings(tight), bed), deer = Inside(Rings(deerOnly), bed) };
     }
 
+    // --- Walking past fences (free range, playtest 2026-12-23) ---
+
+    // Whether a straight walk from one point to another goes through any of these fence segments (touching an end doesn't count).
+    public static bool PathCrosses(List<Segment> fences, Point from, Point to)
+    {
+        if (fences == null)
+            return false;
+        foreach (Segment s in fences)
+            if (Cross(from, to, s.a, s.b))
+                return true;
+        return false;
+    }
+
+    // Two segments cross when each one's ends lie on opposite sides of the other (strictly: touching or running alongside doesn't count).
+    static bool Cross(Point p1, Point p2, Point q1, Point q2)
+    {
+        double d1 = Side(q1, q2, p1), d2 = Side(q1, q2, p2), d3 = Side(p1, p2, q1), d4 = Side(p1, p2, q2);
+        return (d1 > 0 && d2 < 0 || d1 < 0 && d2 > 0) && (d3 > 0 && d4 < 0 || d3 < 0 && d4 > 0);
+    }
+
+    static double Side(Point a, Point b, Point p) => (double)(b.x - a.x) * (p.z - a.z) - (double)(b.z - a.z) * (p.x - a.x);
+
     // --- Rings closed on structure walls (Mike, 2026-12-23) ---
 
     // A structure's footprint on the ground: its four corners in order round it.

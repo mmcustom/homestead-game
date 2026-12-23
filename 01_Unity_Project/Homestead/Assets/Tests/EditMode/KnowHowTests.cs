@@ -212,8 +212,8 @@ public class KnowHowTests
     [Test]
     public void TheVesselTipsSayHoldE()
     {
-        Assert.That(KnowHowRules.ItemTip("cooking_pot"), Is.EqualTo("Hang it on a tripod at a fire (hold E) to boil water or sap."));
-        Assert.That(KnowHowRules.ItemTip("potash_kettle"), Is.EqualTo("Hang it on a tripod at a lit fire (hold E), then Boil Lye (I)."));
+        Assert.That(KnowHowRules.ItemTip("cooking_pot"), Is.EqualTo("Hang it on a tripod at a fire (press E) to boil water or sap."));
+        Assert.That(KnowHowRules.ItemTip("potash_kettle"), Is.EqualTo("Hang it on a tripod at a lit fire (press E), then Boil Lye (I)."));
     }
 
     [Test]

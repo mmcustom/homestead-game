@@ -6,7 +6,7 @@ using System;
 //   fire, and a plucking table. R loads it with Firewood and water, or fits a Drum Plucker.
 //   1. The coop screen sends a chosen bird to the station's cone.
 //   2. Dispatch: the Knife, held click (a few strokes). One quiet line marks it, and the Journal counts the bird taken.
-//   3. Scald: hold E at the station. It takes 1 Firewood and 1 L of the pot's water (the pot needs at least 8 L).
+//   3. Scald: press E at the station. It takes 1 Firewood and 1 L of the pot's water (the pot needs at least 8 L).
 //   4. Pluck: bare hands, held click (12 strokes; 3 with the Drum Plucker fitted). It gives Feathers and a Plucked Chicken.
 //   5. Dress: carry the Plucked Chicken to a Countertop or the Slop Sink and work it with the Knife, held click. It gives a Whole Chicken, Giblets,
 //      Soup Bones (feet, back and neck) and Blood and Offal.
@@ -126,5 +126,5 @@ public static class ProcessingRules
     public const string StationBusy = "The Processing Station already has a bird: finish it first.";
     public const string PluckerFitted = "Fitted the Drum Plucker: plucking is quick work now.";
 
-    public const string Help = "a killing cone, a scald pot over its own small fire, and a plucking table. Choose a bird on the coop screen to bring it here. Knife: hold click to dispatch it; hold E to scald it (the pot needs water and Firewood: R loads both); bare hands: hold click to pluck it. Then dress the Plucked Chicken at a Countertop or the Slop Sink with the Knife. A Drum Plucker from the Trading Post, fitted with R, makes plucking quick.";
+    public const string Help = "a killing cone, a scald pot over its own small fire, and a plucking table. Choose a bird on the coop screen to bring it here. Knife: hold click to dispatch it; press E to scald it (the pot needs water and Firewood: R loads both); bare hands: hold click to pluck it. Then dress the Plucked Chicken at a Countertop or the Slop Sink with the Knife. A Drum Plucker from the Trading Post, fitted with R, makes plucking quick.";
 }

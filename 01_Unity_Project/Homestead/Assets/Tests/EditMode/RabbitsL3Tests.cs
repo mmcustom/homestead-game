@@ -38,12 +38,22 @@ public class RabbitsL3Tests
         Assert.That(RabbitRules.RabbitsARunFeeds(4.8f * 4.8f * 4f, 0), Is.GreaterThanOrEqualTo(8), "a wattle ring of 8 sections keeps a rabbitry in spring");
     }
 
+    // Playtest 2026-12-23: the feeder held exactly one bag, so a bag would only go in when it was empty (13/25 kg: "won't let me put more pellets in").
+    [Test]
+    public void ABagTopsUpAHalfFullFeederAndABaleAHalfFullRack()
+    {
+        Assert.That(RabbitRules.SecondaryPrompt(0, 0f, 1, 13f, 0f, 0f, 0, 0), Is.EqualTo("Pour a bag of Rabbit Pellets in the feeder"));
+        Assert.That(RabbitRules.SecondaryPrompt(1, 10f, 0, 0f, 0f, 0f, 0, 0), Is.EqualTo("Put a bale of Hay in the rack"));
+        Assert.That(RabbitRules.FeederCapKg, Is.EqualTo(2 * RabbitRules.BagKg), "two bags, like the chicken feeder");
+        Assert.That(RabbitRules.RackCapKg, Is.EqualTo(2 * RabbitRules.BaleKg));
+    }
+
     [Test]
     public void ABagAndABaleLastTheTrioWeeksAndTheCrocksDays()
     {
         float trio = 3 * RabbitRules.FeedGrownKg;
-        Assert.That(RabbitRules.FeederCapKg / trio, Is.InRange(30f, 60f));
-        Assert.That(RabbitRules.FeederCapKg / (RabbitRules.Capacity * RabbitRules.FeedGrownKg), Is.InRange(14f, 17f), "the Pellets tip: a bag feeds 8 rabbits two weeks");
+        Assert.That(RabbitRules.BagKg / trio, Is.InRange(30f, 60f));
+        Assert.That(RabbitRules.BagKg / (RabbitRules.Capacity * RabbitRules.FeedGrownKg), Is.InRange(14f, 17f), "the Pellets tip: a bag feeds 8 rabbits two weeks");
         Assert.That(RabbitRules.WaterCapL / (3 * RabbitRules.WaterGrownL), Is.InRange(10f, 15f));
         Assert.That(RabbitRules.StarterTrioCents, Is.LessThan(2 * RabbitRules.DoeCents + RabbitRules.BuckCents));
         Assert.That(RabbitRules.Fits(0, 0, 3), Is.True);

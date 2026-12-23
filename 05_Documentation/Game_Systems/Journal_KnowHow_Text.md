@@ -1,6 +1,6 @@
 # Journal Know-how Entries: Text (draft 2026-10-27)
 
-Written by Claude (docs) for Claude Code to use verbatim in Economy/KnowHowRules.cs. Plain player-facing wording. Keys written as the game shows them ("hold E" where the game asks for a hold). If a number or key in the code differs from the text, tell Mike instead of changing the meaning.
+Written by Claude (docs) for Claude Code to use verbatim in Economy/KnowHowRules.cs. Plain player-facing wording. Keys written as the game shows them ("press E" where the game asks for a hold). If a number or key in the code differs from the text, tell Mike instead of changing the meaning.
 
 The Journal screen gets a seventh section, Know-how. Each entry unlocks the first time its trigger happens (see the plan: first item held, first vessel hung, first site placed).
 
@@ -30,10 +30,10 @@ Boiling needs the Cooking Pot hung on a tripod over a lit fire. Carrying the Pot
 
 1. Craft a Tripod (Craft tab, Fire and Light: 3 Branches and 1 Cordage).
 2. Open Build, then Other, and click Set Up. Aim at a campfire or hearth within 3 m and click when the ghost is green. The Grill cannot take a tripod.
-3. Aim at the tripod and hold E to hang the Cooking Pot from your pack.
+3. Aim at the tripod and press E to hang the Cooking Pot from your pack.
 4. Stand within 3 m of the lit fire, open Inventory (I) and press Boil on the water.
 
-One vessel hangs at a time, and holding E swaps or takes it down. To dismantle the tripod, put the fire out, equip the Hammer and hold R; the Tripod and the Pot come back to you.
+One vessel hangs at a time, and pressing E swaps or takes it down. To dismantle the tripod, put the fire out, equip the Hammer and press R; the Tripod and the Pot come back to you.
 
 ## 4. Tapping Maples
 
@@ -45,7 +45,7 @@ Maples run sap only in Winter and Spring, on days that thaw after a freezing nig
 2. Equip the Spile. While you hold it, a green droplet floats over each Maple within 80 m that you can tap.
 3. Walk up and click the Maple. One tap per tree, up to 12.
 
-Your taps show a pail marker, visible from far away and on the minimap: grey while filling, amber when 4 L or more is ready, brown-red when the sap has soured. Hold E at a tap to collect, and R to take the tap down. Sap sours after 48 hours in the bucket, so check your taps about once a day.
+Your taps show a pail marker, visible from far away and on the minimap: grey while filling, amber when 4 L or more is ready, brown-red when the sap has soured. Press E at a tap to collect, and R to take the tap down. Sap sours after 48 hours in the bucket, so check your taps about once a day.
 
 ## 5. Sap to Syrup
 
@@ -70,8 +70,8 @@ Trigger: first Ash, Lye or Potash Kettle held, or a Leach Hopper site first plac
 Potash sells for far more than the Ash it comes from: about $5 of Potash per Ash, against $2 for the raw Ash. The chain has three steps.
 
 1. Leach. Build a Leach Hopper (see "Using the Leach Hopper"), load Ash and water, and wait 24 game hours.
-2. Collect. Hold E at the hopper to take the Lye. Lye also sells by itself for about $3, but it is worth more as Potash.
-3. Boil. Buy a Potash Kettle at the Trading Post ($25). Set up a tripod over a lit fire and hold E at it to hang the Kettle. Open Inventory (I) and press Boil on the Lye row: 3 Lye and 2 Firewood make 1 Potash in 18 seconds. The Firewood is used up and leaves no Ash.
+2. Collect. Press E at the hopper to take the Lye. Lye also sells by itself for about $3, but it is worth more as Potash.
+3. Boil. Buy a Potash Kettle at the Trading Post ($25). Set up a tripod over a lit fire and press E at it to hang the Kettle. Open Inventory (I) and press Boil on the Lye row: 3 Lye and 2 Firewood make 1 Potash in 18 seconds. The Firewood is used up and leaves no Ash.
 
 Sell the Potash at the Trading Post (about $16 each).
 
@@ -539,7 +539,7 @@ Trigger: a Processing Station placed, a bird dispatched or dressed, or a by-prod
 
 When the time comes to take a bird for the table, do it with care and use all of it. Build a Processing Station (Build tab, Farming and Livestock): a killing cone, a scald pot over its own small fire, and a plucking table. Fill the pot with at least 8 L of water and lay Firewood under it (R).
 
-Choose the bird on the coop screen and press Process: it goes to the cone. Equip the Knife and hold click to dispatch it quickly. Hold E to scald it in the hot water, then pluck it with bare hands (hold click). A Drum Plucker from the Trading Post, fitted with R, makes plucking quick.
+Choose the bird on the coop screen and press Process: it goes to the cone. Equip the Knife and hold click to dispatch it quickly. Press E to scald it in the hot water, then pluck it with bare hands (hold click). A Drum Plucker from the Trading Post, fitted with R, makes plucking quick.
 
 Carry the Plucked Chicken to a Countertop or the Slop Sink and dress it with the Knife (hold click). You get a Whole Chicken to roast or sell, Giblets to cook, Soup Bones, and Blood and Offal.
 
