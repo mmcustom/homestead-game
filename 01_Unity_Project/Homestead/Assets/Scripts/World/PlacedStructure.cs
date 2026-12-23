@@ -875,14 +875,35 @@ public static class StructureVisuals
                        : phase == HideFrameRules.Phase.Drying ? ScrapedHideColor
                        : phase == HideFrameRules.Phase.Softening ? Color.Lerp(RawhideColor, SoftHideColor, 0.5f)
                        : soft ? SoftHideColor : RawhideColor;
-            if (!furs)
+            // A deer or goat hide shows its own picture (fresh, rawhide or soft), as big as fits the frame with its shape kept; without the art, the tinted panel.
+            string hideArt = HideFrameRules.HideArtId(kind, phase, outputId);
+            Material hideMat = hideArt != null ? Resources.Load<Material>("Art/" + hideArt) : null;
+            Texture hideTex = hideMat != null ? hideMat.GetTexture("_BaseColorMap") : null;
+            if (!furs && hideTex != null)
+            {
+                float maxW = inner, maxH = height * 1.08f, aspect = (float)hideTex.width / hideTex.height; // stretched out to the lacing, bar to bar
+                float w = Mathf.Min(maxW, maxH * aspect), h = w / aspect;
+                Piece(parent, pieces, PrimitiveType.Quad, new Vector3(0f, mid, 0f), Vector3.zero, new Vector3(w, h, 1f), hideMat);
+            }
+            else if (!furs)
                 Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, mid, 0f), Vector3.zero, new Vector3(inner * 0.92f, height * 0.9f, 0.02f), null), tone);
             else
             {
                 int n = Mathf.Clamp(phase == HideFrameRules.Phase.Scraping ? pieceCount : outputCount, 1, HideFrameRules.FursPerBundle);
                 float w = inner / HideFrameRules.FursPerBundle;
                 for (int i = 0; i < n; i++)
-                    Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(-inner / 2f + w * (i + 0.5f), mid + 0.15f, 0f), Vector3.zero, new Vector3(w * 0.8f, 0.55f, 0.02f), null), tone);
+                {
+                    // Each fur its own picture (rabbit, squirrel, fox in turn), hung side by side; without the art, the tinted panel.
+                    Material furMat = Resources.Load<Material>("Art/" + HideFrameRules.FurArtId(phase, outputId, i));
+                    Texture furTex = furMat != null ? furMat.GetTexture("_BaseColorMap") : null;
+                    if (furTex != null)
+                    {
+                        float aspect = (float)furTex.width / furTex.height, fh = Mathf.Min(height * 0.8f, w * 0.95f / aspect);
+                        Piece(parent, pieces, PrimitiveType.Quad, new Vector3(-inner / 2f + w * (i + 0.5f), mid + 0.1f, 0f), Vector3.zero, new Vector3(fh * aspect, fh, 1f), furMat);
+                    }
+                    else
+                        Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(-inner / 2f + w * (i + 0.5f), mid + 0.15f, 0f), Vector3.zero, new Vector3(w * 0.8f, 0.55f, 0.02f), null), tone);
+                }
             }
             // The lacing to the uprights, one cord each side.
             foreach (float side in new[] { -1f, 1f })

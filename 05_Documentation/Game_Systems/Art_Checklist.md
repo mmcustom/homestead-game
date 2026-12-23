@@ -15,6 +15,7 @@ Add this to the end of every image prompt, unless the item says otherwise:
 The game shows these out of season and your fruited ones (Apple tree.glb, Blackberry bush.glb, Raspberry bush.glb, already in your folder) in season. Both are needed before either goes in.
 - [x] **apple_tree_bare**: received (apple_tree_bare.glb).
 - [x] **Berry bushes** (Mike, 2026-12-07): one bush serves both raspberries and blackberries (separate images didn't come out well). Raspberry_bush_bare.glb is the bare look; the fruited look is Raspberry bush.glb or Blackberry bush.glb. No separate bare blackberry needed.
+- In the game (2026-12-23): forage_appletree_bare / _fruit on the Old Apple Tree (5 m tall), forage_berrybush_bare with forage_raspberry_fruit or forage_blackberry_fruit on the berry patches (1.4 m). The bare model shows while there is nothing to pick, the fruited one while there is (ForageArtRules). About 63,000 triangles a tree and 42,000 a bush (the leaves fall apart cut lower). The Pawpaw Grove keeps its stand-in tree. Awaiting Mike's in-game check.
 
 ### B. The hide frame and the hides (9)
 The game puts the hide in the frame and draws the lacing, so each hide is its own flat image. Use this ending instead of the usual one for the eight hides: `single object, laid flat, seen straight on from the front, plain white background, soft even lighting, no cast shadows, no text, photorealistic`
@@ -24,14 +25,17 @@ Hides only need the image (PNG or JPG); no 3D model needed.
 - [x] **hide_deer_buckskin**: received (jpg).
 - [x] **hide_goat_fresh**, **hide_goat_rawhide**, **hide_goat_buckskin**: received (jpg; names sorted out 2026-12-07).
 - [x] **furs_fresh**, **furs_soft**: received (jpg).
+- In the game (2026-12-23): the A-frame is structure_hideframe (the old frame kept as structure_hideframe_previous); each hide is cut out as Resources/Art/hide_<animal>_<stage>, laid on the frame's leaning face: fresh while scraped, rawhide while drying and softening, buckskin once soft. The three small furs are cut apart as furs_fresh_1..3 and furs_soft_1..3, hung side by side in turn. Awaiting Mike's in-game check.
 
 ### C. The processing station, more realistic (3)
 Claude sets them where the station's pieces stand now.
 - [x] **Processing station.glb** (Animals folder, 2026-12-07): the cone on its post, the pot on the grate over the fire ring, and the plucking table, in one model. Claude splits it into its three pieces when bringing it in (the post looks to lean back a little; straightened then).
+- In the game (2026-12-23): structure_processingstation is now Mike's model, stood upright (the whole model leaned 23 degrees) and split into Station_Cone, Station_Pot and Station_Table, each scaled to its job: the cone 1 m up on a 1.4 m post, the pot's rim at 0.62 m on a fire ring about 1 m across, the long table (1.7 m) with its top at 0.875 m, turned to run front to back. The old station is kept as structure_processingstation_previous. The water, the birds on the table and the drum plucker's spot moved to match. Awaiting Mike's in-game check.
 
 ### D. Seedling tray (1)
 Your prop_seedling_tray.glb becomes the ready tray; the growing stages need the tray with soil only.
 - [x] **seedling_tray_soil**: received (seedling_tray_soil.glb, in Vegitation).
+- In the game (2026-12-23): prop_seedling_tray_soil and prop_seedling_tray_ready, levelled and squared, 0.36 m across; a sown greenhouse bench holds three in a row, soil while the seedlings come on (the shoots still drawn growing in them, brown if they die), the ready tray once they are ready to take up. Awaiting Mike's in-game check.
 
 ### E. Free-range chickens: the hidden nest (1, added 2026-12-22)
 Hens on free range sometimes lay in a hidden nest out in the yard. The game draws the eggs on top, so the model is the empty nest only. Until it comes, a small straw-coloured disc stands in.
@@ -73,6 +77,7 @@ Look for free sounds with a clear licence, CC0 best (freesound.org lets you filt
 - [x] **Circular saw, close up**: received ("Circular Saw" by derjuli, freesound.org/s/448133, CC0: 18 s of cutting a piece of wood; in Hand Tools). tferrino's city recording isn't needed; keep it out of any asset pack you sell (the author asks that the raw files not be passed on).
 - [x] **Hen's egg song after laying**: received ("Chicken Cackling" by Jofae, freesound.org/s/353252, CC0, 7.3 s; in Chickens). The author asks that his sounds be used only in clean, appropriate projects.
 - [x] **Tom's gobble**: received ("Fowl - Turkey; Two Turkeys, Tom Gobble and Hen Cluck" by TheKingOfGeeks360, freesound.org/s/844562, CC0, 4 s; in Turkey). Rabbit thumps: none found; Claude can make one if wanted.
+- In the game (2026-12-23), all CC0 and in Asset_Credits.md: chick_peep_1 to 4 (the chicks peep by day), hen_egg_song_1 (a hen sings as an egg is laid, not over a load or time skip), turkey_call_8 and 9 (the gobble and a hen's yelps joined the wild turkeys' calls), goat_bleat_1 to 10 (goats bleat now and then by day from the pen, a kid higher), tool_impact_driver and tool_circular_saw (each blow plays a burst instead of the axe's chop). Awaiting Mike's in-game listen.
 
 ## 3. For features not built yet (wait until we start them)
 

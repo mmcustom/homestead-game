@@ -47,6 +47,7 @@ public class ForageNode : MonoBehaviour, IInteractable
     {
         site = GetComponent<DiscoverySite>();
         ownColliders = GetComponents<Collider>();
+        ApplyArt(); // Mike's models from the first frame, not a second later
     }
 
     void OnEnable() => All.Add(this);
@@ -86,10 +87,51 @@ public class ForageNode : MonoBehaviour, IInteractable
     void RefreshCrop()
     {
         ApplyActive(Active);
+        ApplyArt();
         bool show = shownActive && Available > 0;
         if (crop != null && show != cropShown)
             crop.SetActive(show);
         cropShown = show;
+        // Mike's models: the bare one while there's nothing to pick, the fruited one (under Crop) while there is.
+        if (bareArt != null)
+            bareArt.SetActive(!show);
+    }
+
+    // --- Mike's fruit tree and berry bush models (ForageArtRules) ---
+
+    GameObject bareArt;
+    bool artApplied;
+
+    // Once: where the patch has models of its own, the placeholder plant and crop shapes are hidden (the plant's collider stays) and the bare model goes
+    // under Plant, the fruited one under Crop, turned a little differently for each patch so two patches don't look alike.
+    void ApplyArt()
+    {
+        if (artApplied || species == null)
+            return;
+        artApplied = true;
+        string bareId = ForageArtRules.BareArtId(species.itemId), ripeId = ForageArtRules.RipeArtId(species.itemId);
+        GameObject barePrefab = bareId != null ? Resources.Load<GameObject>("Art/" + bareId) : null;
+        GameObject ripePrefab = ripeId != null ? Resources.Load<GameObject>("Art/" + ripeId) : null;
+        Transform plant = transform.Find("Plant");
+        if (barePrefab == null || ripePrefab == null || plant == null || crop == null)
+            return;
+        float yaw = (Mathf.Abs(NodeId.GetHashCode()) % 360);
+        foreach (Renderer r in plant.GetComponentsInChildren<Renderer>(true))
+            r.enabled = false;
+        foreach (Renderer r in crop.GetComponentsInChildren<Renderer>(true))
+            r.enabled = false;
+        bareArt = Instantiate(barePrefab, plant);
+        bareArt.name = "Art";
+        bareArt.transform.localPosition = plant.InverseTransformPoint(transform.position);
+        bareArt.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+        GameObject ripe = Instantiate(ripePrefab, crop.transform);
+        ripe.name = "Art";
+        ripe.transform.position = transform.position;
+        ripe.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+        foreach (Collider c in bareArt.GetComponentsInChildren<Collider>(true))
+            Destroy(c);
+        foreach (Collider c in ripe.GetComponentsInChildren<Collider>(true))
+            Destroy(c);
     }
 
     int Available => shownActive && ForagingManager.Instance != null ? ForagingManager.Instance.Available(NodeId, species) : 0;

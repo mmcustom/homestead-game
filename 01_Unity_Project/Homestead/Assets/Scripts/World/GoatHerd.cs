@@ -34,6 +34,34 @@ public class GoatHerd : MonoBehaviour
 
     public void Bind(int id) => shedId = id;
 
+    // Mike's goat bleats (2026-12-23, AnimalSoundRules): now and then by day, from one of the goats out in the pen (or loose); quiet when they are shut in.
+    AudioSource bleatSource;
+    float nextBleat = -1f;
+
+    void Bleat(bool shutIn)
+    {
+        if (bleatSource == null)
+        {
+            var voice = new GameObject("Goat Voice");
+            voice.transform.SetParent(transform, false);
+            bleatSource = AnimalVoices.Source(voice, 70f);
+            nextBleat = Time.time + AnimalSoundRules.NextBleat(Random.value) * Random.value; // not all at once on load
+        }
+        if (shutIn || Time.time < nextBleat)
+            return;
+        nextBleat = Time.time + AnimalSoundRules.NextBleat(Random.value);
+        Goat pick = null;
+        foreach (Goat g in goats)
+            if (g.body != null && g.body.gameObject.activeInHierarchy && g.mode != Mode.Shed && (pick == null || Random.value < 0.5f))
+                pick = g;
+        if (pick == null)
+            return;
+        bleatSource.transform.position = pick.body.position;
+        AnimalVoices.PlayOne(bleatSource, AnimalVoices.Clips("goat_bleat"), 0.85f);
+        if (pick.wasKid)
+            bleatSource.pitch *= 1.3f; // a kid's bleat is higher
+    }
+
     void Start()
     {
         LookAtPen();
@@ -263,6 +291,7 @@ public class GoatHerd : MonoBehaviour
         WoodPileState shed = LivestockManager.FindShed(shedId);
         // In the shed: at night, and by day with the door shut (L2d).
         bool shutIn = Night() || shed != null && GoatShed.DoorShut(shed);
+        Bleat(shutIn);
         float dt = Time.deltaTime;
         foreach (Goat g in goats)
         {

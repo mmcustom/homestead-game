@@ -59,6 +59,12 @@ public static class GlassHouseRules
     // --- The seedling benches, along the back wall ---
 
     public const float BenchDepth = 0.6f, BenchHeight = 0.8f;
+
+    // Mike's seedling trays (2026-12-23): a sown bench holds three 0.36 m trays in a row, soil while the seedlings come on (or once they have died), his
+    // ready tray once they are ready to take up. Resources/Art ids.
+    public const int TraysPerBench = 3;
+    public const float TraySize = 0.36f, TraySoilTop = 0.11f;
+    public static string TrayArtId(bool ready, bool dead) => ready && !dead ? "prop_seedling_tray_ready" : "prop_seedling_tray_soil";
     public static int Benches(Size size) => size == Size.Small ? 1 : size == Size.Medium ? 2 : 3;
     public static float BenchWidth(Size size) => size == Size.Small ? 1.6f : size == Size.Medium ? 2.0f : 1.8f;   // the Small one leaves the back corner for a heater (G4)
 

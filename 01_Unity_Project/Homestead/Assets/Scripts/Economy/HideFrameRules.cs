@@ -68,6 +68,28 @@ public static class HideFrameRules
 
     public static bool Laces(string itemId) => KindOf(itemId) != Kind.None;
 
+    // The picture of the hide laced in the frame (Resources/Art/<id>, Mike 2026-12-05: each hide looks like the animal it came from): the fresh hide
+    // with its hair while it is scraped, rawhide while it dries and is worked soft, the soft white hide once done. Null for furs (drawn as before) or nothing.
+    public static string HideArtId(Kind kind, Phase phase, string outputId)
+    {
+        string animal = kind == Kind.Deer ? "deer" : kind == Kind.Goat ? "goat" : null;
+        if (animal == null || phase == Phase.Empty)
+            return null;
+        string stage = phase == Phase.Scraping ? "fresh" : phase == Phase.Done && outputId == SoftHideId ? "buckskin" : "rawhide";
+        return "hide_" + animal + "_" + stage;
+    }
+
+    public const int FurPictures = 3; // furs_fresh_1..3 and furs_soft_1..3: a rabbit, a squirrel and a fox
+
+    // The picture for the index-th fur of a bundle laced in the frame: hair on (fresh) until it is worked into Soft Furs, the pictures taken in turn.
+    public static string FurArtId(Phase phase, string outputId, int index)
+    {
+        if (phase == Phase.Empty)
+            return null;
+        string stage = phase == Phase.Done && outputId == SoftFursId ? "soft" : "fresh";
+        return "furs_" + stage + "_" + (1 + Math.Abs(index) % FurPictures);
+    }
+
     public static bool IsOutput(string itemId) => itemId == RawhideId || itemId == DriedFursId || itemId == SoftHideId || itemId == SoftFursId || itemId == GoatRawhideId;
 
     // What brain tanning on the frame turns an output into: Rawhide into a Soft Hide, Dried Furs into Soft Furs. False for anything else.

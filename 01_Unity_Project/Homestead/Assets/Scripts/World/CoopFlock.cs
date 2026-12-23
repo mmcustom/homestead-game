@@ -186,8 +186,9 @@ public class CoopFlock : MonoBehaviour
     // --- Voices (AnimalVoices, 2026-12-07) ---
     // A grown rooster crows: the morning chorus from just before the birds come out (from inside the house, then the run), now and then
     // through the day, never at night. The hens cluck on a loop near the coop while they are out, when the coop_hens_loop clip is there.
-    AudioSource crowSource, henSource;
-    float nextCrow = -1f;
+    AudioSource crowSource, henSource, chickSource, songSource;
+    float nextCrow = -1f, nextPeep;
+    int lastEggs = -1; // the coop's eggs last frame (-1 until first seen, so a load doesn't sing)
 
     void Voices(bool night)
     {
@@ -222,6 +223,30 @@ public class CoopFlock : MonoBehaviour
             else
                 nextCrow = Time.time + 30f; // night: look again in a while
         }
+
+        // Mike's sounds (2026-12-23): the chicks peep from among them by day, and a hen sings her egg song as an egg is laid (AnimalSoundRules).
+        if (chickSource == null)
+        {
+            var peep = new GameObject("Chick Voice");
+            peep.transform.SetParent(transform, false);
+            chickSource = AnimalVoices.Source(peep, 25f);
+            songSource = AnimalVoices.Source(gameObject, 60f);
+        }
+        Bird chick = null;
+        foreach (Bird b in birds)
+            if (b.body != null && b.body.gameObject.activeInHierarchy && b.wasChick && (chick == null || Random.value < 0.5f))
+                chick = b;
+        if (chick != null && !night && Time.time >= nextPeep)
+        {
+            nextPeep = Time.time + AnimalSoundRules.NextPeep(Random.value);
+            chickSource.transform.position = chick.body.position;
+            AnimalVoices.PlayOne(chickSource, AnimalVoices.Clips("chick_peep"), 0.7f);
+        }
+        WoodPileState coop = LivestockManager.FindCoop(coopId);
+        int eggs = coop != null ? ChickenCoop.Eggs(coop) : 0;
+        if (lastEggs >= 0 && AnimalSoundRules.SingsEggSong(lastEggs, eggs, night))
+            AnimalVoices.PlayOne(songSource, AnimalVoices.Clips("hen_egg_song"), 0.8f);
+        lastEggs = eggs;
 
         if (henSource != null)
         {
