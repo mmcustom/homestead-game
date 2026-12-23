@@ -198,13 +198,19 @@ public static class ChickenRules
     public static bool AutoShut(int hourOfDay) => hourOfDay >= AutoShutHour || hourOfDay < AutoOpenHour;
 
     // The hawk's chance today: none over netting or with the birds shut in; a grown rooster calls the alarm and halves it.
-    public static float HawkChance(bool netting, bool doorShut, bool grownRooster) =>
-        netting || doorShut ? 0f : HawkChancePerDay * (grownRooster ? 0.5f : 1f);
+    public static float HawkChance(bool netting, bool doorShut, bool grownRooster) => HawkChance(netting, doorShut, grownRooster, false);
+
+    // Free range (FR1): birds out in the yard draw the hawk oftener, and the netting over the run doesn't cover them.
+    public static float HawkChance(bool netting, bool doorShut, bool grownRooster, bool freeRange) =>
+        doorShut || (netting && !freeRange) ? 0f : (freeRange ? FreeRangeRules.FreeRangeHawkChance : HawkChancePerDay) * (grownRooster ? 0.5f : 1f);
+
+    public static string FreeRangeWords(bool on) => on ? "Free range" : "In the run";
 
     public static string DoorWords(bool shut, bool auto) => (shut ? "Door shut" : "Door open") + (auto ? " (auto)" : "");
     public const string FoxAtCoop = "A fox is at the chicken coop! Go and chase it off.";
     public static string FoxTook(string bird) => $"A fox got into the coop in the night and took a {bird}. Shut the pop door at dusk.";
     public static string HawkTook(string bird) => $"A hawk took a {bird} from the run. Run Netting keeps hawks out.";
+    public static string HawkTook(string bird, bool yard) => yard ? $"A hawk took a {bird} from the yard." : HawkTook(bird);
     public const string FoxGaveUp = "The fox found the coop door shut and gave up.";
     public const string AutoDoorFitted = "Fitted the Automatic Coop Door: it shuts at 8 p.m. and opens at 6 a.m.";
     public const string NettingFitted = "Fitted the Run Netting over the run: hawks can't reach the birds now.";

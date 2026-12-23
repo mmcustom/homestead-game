@@ -710,3 +710,27 @@ The numbers are Claude's first pass, for Mike to change. RabbitRules and RabbitB
 ## Not in L3 (next)
 - Blender models for the Rabbitry and the four new items. For now RabbitryArtBuilder (Homestead > Art > Build Rabbitry And Rabbit Items) bakes the code-drawn shell into structure_rabbitry and makes simple block models for item_rabbit_pellets, item_rabbit_manure, item_whole_rabbit and item_roast_rabbit, so they have Build and Inventory icons.
 - L4 fields.
+
+# FR1 as built (2026-12-22): free-range chickens
+Design: docs/superpowers/specs/2026-12-22-free-range-livestock-design.md. The numbers are Claude's first pass, for Mike to change; FreeRangeRules has every one.
+
+## The switch
+- **Coop screen:** a "Free range: On/Off" button. It stays as set until changed. The status line says "Free range" or "In the run". Saved as coop `cropFlags` bit 8.
+- **Who goes out:** with the switch on and the door open, from 6:30 a.m. (the hourly tick lets them out at 7) until 7 p.m. The sick, the hurt and a hen sitting in the nest box stay home; chicks go where the hens go.
+- **Coming home:** from 7 p.m. they head for the run's front and are in by 7:30; any not there by then are placed home. A door shut on birds that are out leaves them outside (saved as `BirdState.outside`) until it opens; at night they wait by the run.
+
+## Out in the yard
+- **Range:** about 30 m from the coop, on open ground: off water, 1.5 m clear of built things (5 m of cabins, the kitchen and pole barns), and on the coop's side of every closed fence ring (FreeRangeRoam).
+- **Feed:** a bird out eats a third less from the feeder in spring, summer and fall, a tenth less in winter.
+- **Hawks:** 1 day in 4 on a free-range day (a grown rooster halves it); Run Netting doesn't cover birds out. The banner says "from the yard".
+- **Foxes:** at night only through an open door, or at birds left outside (worked out, no fox drawn then).
+- **Garden:** each daylight hour with birds out, a 1 in 4 chance they scratch the nearest planted bed within 30 m that no closed fence ring keeps them out of: a quarter of a deer's bite, a banner at most every 3 hours.
+
+## Hidden nests
+- **Laying out:** at 8 a.m. each laying hen out in the yard has a 1 in 10 chance to start laying in a hidden nest (one per coop at a time, a spot in her range). She keeps laying there while she is out until it is found, spoils or is sat on. Up to 12 eggs; more are lost.
+- **Finding it:** drawn as a little straw scrape with its eggs (swap point `Art/livestock_hidden_nest`). E picks the eggs up. 14 days after it was started it spoils and is gone.
+- **Going broody outside:** at the broody hour in spring and summer, with a grown rooster, a nest of 6 or more eggs may get a sitting hen by the nest-box rules (capped by the coop's room). She sits there day and night, where the fox can find her; the chicks hatch into the coop after 21 days.
+- **Saved:** `LivestockState.hiddenNests` (id, coop, x, z, eggs, first egg day, sitter) and `BirdState.nestId`. Older saves load with none. A nest whose coop is gone is removed.
+
+## Know-how
+- **Entry 57, Free-Ranging Your Animals** (Journal_KnowHow_Text.md, word for word): opens when the switch is first turned on.

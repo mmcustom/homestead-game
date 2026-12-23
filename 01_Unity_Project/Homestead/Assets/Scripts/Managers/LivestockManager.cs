@@ -899,6 +899,11 @@ public partial class LivestockManager : MonoBehaviour, ISaveable
             RedrawCoop(coop.id);
         }
 
+        // Hidden nests whose coop has come down go with it (FR1).
+        foreach (HiddenNest nest in state.hiddenNests.ToArray())
+            if (FindCoop(nest.coopId) == null)
+                RemoveNestsOf(nest.coopId);
+
         // Each coop's hour.
         var dead = new List<BirdState>();
         foreach (WoodPileState coop in wood.Piles)
@@ -910,8 +915,12 @@ public partial class LivestockManager : MonoBehaviour, ISaveable
             List<BirdState> birds = BirdsIn(coop.id);
             if (birds.Count == 0)
                 continue;
+            UpdateOutside(coop, birds, hourOfDay); // free range (FR1)
             int eaters = birds.FindAll(b => ChickenRules.Eats(b.ageDays)).Count; // a chick is kept by its mother (L1b)
-            float feedNeed = ChickenRules.FeedKgPerBirdDay / 24f * eaters;
+            float feedNeed = 0f;
+            foreach (BirdState b in birds)
+                if (ChickenRules.Eats(b.ageDays))
+                    feedNeed += FreeRangeRules.FeedNeedKg(ChickenRules.FeedKgPerBirdDay / 24f, b.outside, season); // out in the yard, they find some of their own
             float waterNeed = ChickenRules.WaterLPerBirdDay / 24f * eaters;
             bool hasFeed = ChickenCoop.FeedKg(coop) >= feedNeed;
             bool hasWater = ChickenCoop.WaterL(coop) >= waterNeed;
@@ -937,11 +946,19 @@ public partial class LivestockManager : MonoBehaviour, ISaveable
                     continue;
                 }
                 if (ChickenRules.Lays(neglect, bird.rooster, bird.ageDays, bird.health))
-                    eggs += ChickenRules.EggsPerHenDay(season) / 24f;
+                {
+                    HiddenNest nest = bird.outside && bird.nestId != 0 ? NestById(bird.nestId) : null;
+                    if (nest != null) // laying out in the yard (FR1): what doesn't fit is lost
+                        nest.eggs = Mathf.Min(FreeRangeRules.HiddenNestCap, nest.eggs + ChickenRules.EggsPerHenDay(season) / 24f);
+                    else
+                        eggs += ChickenRules.EggsPerHenDay(season) / 24f;
+                }
             }
             ChickenCoop.AddEggs(coop, eggs);
+            HiddenNests(coop, birds, day, season, hourOfDay); // free range (FR1)
             Brood(coop, birds, season, hourOfDay);
             Predators(coop, birds, hourOfDay);
+            Scratch(coop, birds, hour); // free range (FR1)
         }
         GoatHour(wood, day, hourOfDay, season); // slice L2a
         RabbitHour(wood, day, hourOfDay, season); // slice L3 (LivestockManager.Rabbits.cs)
@@ -968,6 +985,7 @@ public partial class LivestockManager : MonoBehaviour, ISaveable
             int chicks = Mathf.Min(ChickenRules.Hatched(hen.clutch), room);
             hen.clutch = 0;
             hen.sitDays = 0f;
+            RemoveNestSatBy(hen.id); // she hatched them out in the yard (FR1): she brings them home
             for (int i = 0; i < chicks; i++)
                 AddBird(coop.id, UnityEngine.Random.value < 0.5f, true);
             state.hatched += chicks;
@@ -1017,26 +1035,191 @@ public partial class LivestockManager : MonoBehaviour, ISaveable
         else if (foxHour >= 0 && hourOfDay == foxHour % 24)
         {
             coop.picksTaken = 0;
-            if (!ChickenCoop.DoorShut(coop) && birds.Count > 0)
+            bool shut = ChickenCoop.DoorShut(coop);
+            bool anyOutside = birds.Exists(b => b.outside);
+            if (birds.Count > 0 && FreeRangeRules.FoxCanReach(shut, anyOutside))
             {
-                bool sent = FoxSeen(coop) && WildlifeManager.Instance != null && WildlifeManager.Instance.SendRaider("fox", coop);
-                if (!sent)
-                    TakeBird(coop, true);
+                if (shut)
+                    TakeBird(coop, true, true); // the door is shut on birds left outside (FR1): the fox finds them
+                else
+                {
+                    bool sent = FoxSeen(coop) && WildlifeManager.Instance != null && WildlifeManager.Instance.SendRaider("fox", coop);
+                    if (!sent)
+                        TakeBird(coop, true);
+                }
             }
         }
 
+        bool freeRange = ChickenCoop.FreeRange(coop);
         if (hourOfDay == ChickenRules.HawkRollHour)
         {
             bool rooster = birds.Exists(b => b.rooster && ChickenRules.IsGrown(b.ageDays));
-            float chance = ChickenRules.HawkChance(ChickenCoop.HasNetting(coop), false, rooster);
+            float chance = ChickenRules.HawkChance(ChickenCoop.HasNetting(coop), false, rooster, freeRange); // free range (FR1): 1 in 4, netting no help
             coop.digProgress = UnityEngine.Random.value < chance ? UnityEngine.Random.Range(ChickenRules.HawkEarliest, ChickenRules.HawkLatest + 1) : 0f;
         }
         else if (coop.digProgress > 0f && hourOfDay == (int)coop.digProgress)
         {
             coop.digProgress = 0f;
-            if (!ChickenCoop.DoorShut(coop) && !ChickenCoop.HasNetting(coop))
+            if (birds.Exists(b => b.outside))
+                TakeBird(coop, false, true); // out in the yard (FR1)
+            else if (!ChickenCoop.DoorShut(coop) && !ChickenCoop.HasNetting(coop))
                 TakeBird(coop, false);
         }
+    }
+
+    // Free range (FR1): who is out in the yard this hour. Out from morning to 7 p.m. with the switch on and the door open; the sick, the hurt and a hen sitting
+    // in the nest box stay home; chicks go where the hens go. A door shut on birds that are out leaves them outside until it opens.
+    void UpdateOutside(WoodPileState coop, List<BirdState> birds, int hourOfDay)
+    {
+        bool freeRange = ChickenCoop.FreeRange(coop);
+        bool shut = ChickenCoop.DoorShut(coop);
+        bool hensOut = false;
+        foreach (BirdState bird in birds)
+        {
+            if (ChickenRules.IsChick(bird.ageDays))
+                continue;
+            if (SittingOutside(bird))
+            {
+                bird.outside = true; // on a hidden nest (FR1, Task 4)
+                continue;
+            }
+            bool home = FreeRangeRules.StaysHome(bird.ailment != VetRules.None, bird.clutch > 0, false);
+            bird.outside = FreeRangeRules.GoesOut(freeRange, shut, hourOfDay, home) || FreeRangeRules.ShutOut(bird.outside, shut, hourOfDay);
+            hensOut |= bird.outside && !bird.rooster;
+        }
+        foreach (BirdState bird in birds)
+            if (ChickenRules.IsChick(bird.ageDays))
+                bird.outside = hensOut;
+    }
+
+    // Whether a hen sits on a hidden nest out in the yard (FR1): she stays out at night, where the fox can find her.
+    public bool SittingOutside(BirdState bird) => bird.clutch > 0 && state.hiddenNests.Exists(n => n.sitterId == bird.id);
+
+    // --- Hidden nests (FR1) ---
+
+    public List<HiddenNest> Nests => state.hiddenNests;
+    HiddenNest NestById(int id) => state.hiddenNests.Find(n => n.id == id);
+
+    // Each day at 8 a.m. stale nests are swept and a free-range hen may start laying out; at the broody hour a big enough nest may get a sitting hen.
+    void HiddenNests(WoodPileState coop, List<BirdState> birds, int day, int season, int hourOfDay)
+    {
+        bool changed = false;
+        if (hourOfDay == FreeRangeRules.HiddenNestHour)
+        {
+            foreach (HiddenNest nest in state.hiddenNests.FindAll(n => n.coopId == coop.id))
+            {
+                bool sitterGone = nest.sitterId != 0 && !birds.Exists(b => b.id == nest.sitterId && b.clutch > 0);
+                if ((nest.sitterId == 0 && FreeRangeRules.NestSpoiled(nest.firstEggDay, day)) || sitterGone)
+                {
+                    RemoveNest(nest);
+                    changed = true;
+                }
+            }
+            foreach (BirdState hen in birds)
+            {
+                if (hen.rooster || !hen.outside || hen.nestId != 0 || hen.clutch > 0 || !ChickenRules.Lays(coop.cropDamage, false, hen.ageDays, hen.health))
+                    continue;
+                if (UnityEngine.Random.value >= FreeRangeRules.HiddenNestChance)
+                    continue;
+                HiddenNest nest = state.hiddenNests.Find(n => n.coopId == coop.id && n.sitterId == 0);
+                if (nest == null)
+                {
+                    FreeRangeRules.SpotAround(coop.position.x, coop.position.z, FreeRangeRules.RangeMetres(FreeRangeKind.Chicken),
+                        UnityEngine.Random.value, UnityEngine.Random.value, out float x, out float z);
+                    nest = new HiddenNest { id = state.nextId++, coopId = coop.id, x = x, z = z, firstEggDay = day };
+                    state.hiddenNests.Add(nest);
+                }
+                hen.nestId = nest.id;
+                changed = true;
+            }
+        }
+        if (hourOfDay == ChickenRules.BroodyHour && ChickenRules.BroodySeason(season))
+        {
+            bool rooster = birds.Exists(b => b.rooster && ChickenRules.IsGrown(b.ageDays) && b.health > 0f);
+            int count = CountIn(coop.id) + OnTheWay(coop.id);
+            foreach (HiddenNest nest in state.hiddenNests.FindAll(n => n.coopId == coop.id && n.sitterId == 0 && n.eggs >= FreeRangeRules.BroodyOutMinEggs))
+            {
+                BirdState hen = birds.Find(b => b.nestId == nest.id && b.clutch <= 0 && b.health > 0f);
+                if (!rooster || hen == null || UnityEngine.Random.value >= ChickenRules.BroodyChancePerDay)
+                    continue;
+                int clutch = ChickenRules.ClutchSize(Mathf.FloorToInt(nest.eggs), count); // capped by the coop's room, as the nest box is
+                if (clutch <= 0)
+                    continue;
+                hen.clutch = clutch;
+                hen.sitDays = 0f;
+                nest.sitterId = hen.id;
+                nest.eggs = 0f;
+                ToolStatus.Banner("A hen has gone broody on a hidden nest out in the yard. She'll sit there day and night.", 10f, "chickens");
+                changed = true;
+            }
+        }
+        if (changed)
+            NestsChanged();
+    }
+
+    // E at a hidden nest: its eggs into the pack. A nest a hen sits on can't be picked.
+    public int PickNest(int nestId)
+    {
+        HiddenNest nest = NestById(nestId);
+        if (nest == null || nest.sitterId != 0 || InventoryManager.Instance == null)
+            return 0;
+        int whole = Mathf.FloorToInt(nest.eggs);
+        int added = whole > 0 ? InventoryManager.Instance.AddToPlayer(ChickenRules.EggsId, whole) : 0;
+        if (added < whole)
+        {
+            nest.eggs -= added; // what doesn't fit stays
+            NestsChanged();
+            return added;
+        }
+        RemoveNest(nest);
+        NestsChanged();
+        return added;
+    }
+
+    public void RemoveNestsOf(int coopId)
+    {
+        foreach (HiddenNest nest in state.hiddenNests.FindAll(n => n.coopId == coopId))
+            RemoveNest(nest);
+        NestsChanged();
+    }
+
+    void RemoveNestSatBy(int henId)
+    {
+        HiddenNest nest = state.hiddenNests.Find(n => n.sitterId == henId);
+        if (nest == null)
+            return;
+        RemoveNest(nest);
+        NestsChanged();
+    }
+
+    void RemoveNest(HiddenNest nest)
+    {
+        state.hiddenNests.Remove(nest);
+        foreach (BirdState bird in state.birds)
+            if (bird.nestId == nest.id)
+                bird.nestId = 0;
+    }
+
+    void NestsChanged()
+    {
+        HiddenNestView.Sync(state.hiddenNests);
+        Changed?.Invoke();
+    }
+
+    // Free range (FR1): birds out by an unfenced, planted bed scratch it now and then, with a banner every few hours.
+    readonly Dictionary<int, long> lastScratchBanner = new Dictionary<int, long>();
+
+    void Scratch(WoodPileState coop, List<BirdState> birds, long hour)
+    {
+        if (!birds.Exists(b => b.outside && !ChickenRules.IsChick(b.ageDays)) || UnityEngine.Random.value >= FreeRangeRules.ScratchChancePerHour)
+            return;
+        string crop = GardenBeds.ChickenScratch(coop.position, FreeRangeRules.RangeMetres(FreeRangeKind.Chicken), FreeRangeRules.ChickenScratchBite);
+        if (crop == null)
+            return;
+        if (lastScratchBanner.TryGetValue(coop.id, out long last) && hour - last < FreeRangeRules.ScratchBannerEveryHours)
+            return;
+        lastScratchBanner[coop.id] = hour;
+        ToolStatus.Banner($"The hens are scratching in your {crop.ToLowerInvariant()}. A fence keeps them out.", 8f, "chickens");
     }
 
     static bool FoxSeen(WoodPileState coop)
@@ -1049,9 +1232,12 @@ public partial class LivestockManager : MonoBehaviour, ISaveable
     }
 
     // A fox or hawk takes a bird (the fox any bird it reaches; the hawk a chick or young bird, else a hen half the time). A sitting hen's eggs go with her.
-    public void TakeBird(WoodPileState coop, bool fox)
+    // onlyOutside (FR1): the predator can reach only the birds out in the yard.
+    public void TakeBird(WoodPileState coop, bool fox, bool onlyOutside = false)
     {
         List<BirdState> birds = BirdsIn(coop.id);
+        if (onlyOutside)
+            birds = birds.FindAll(b => b.outside);
         BirdState taken = null;
         if (fox)
         {
@@ -1081,11 +1267,11 @@ public partial class LivestockManager : MonoBehaviour, ISaveable
         state.birds.Remove(taken);
         state.lost++;
         string name = ChickenRules.BirdName(taken.rooster, taken.ageDays).ToLowerInvariant();
-        string said = fox ? ChickenRules.FoxTook(name) : ChickenRules.HawkTook(name);
+        string said = fox ? (onlyOutside ? $"A fox took a {name} that was shut outside the coop." : ChickenRules.FoxTook(name)) : ChickenRules.HawkTook(name, onlyOutside);
         ToolStatus.Banner(said, 10f, fox ? "fox" : "hawk");
         if (JournalManager.Instance != null)
         {
-            JournalManager.Instance.AddNote(fox ? "A fox at the coop" : "A hawk over the run", said);
+            JournalManager.Instance.AddNote(fox ? "A fox at the coop" : onlyOutside ? "A hawk over the yard" : "A hawk over the run", said);
             JournalManager.Instance.NoteHappening(KnowHowRules.Happening.FlockGuarded);
         }
         RedrawCoop(coop.id);
@@ -1138,6 +1324,7 @@ public partial class LivestockManager : MonoBehaviour, ISaveable
     {
         state = new LivestockState();
         lastHour = -1;
+        HiddenNestView.Sync(state.hiddenNests);
         Changed?.Invoke();
     }
 
@@ -1158,9 +1345,12 @@ public partial class LivestockManager : MonoBehaviour, ISaveable
             state.rabbits = new List<RabbitState>();     // a save from before L3
         if (state.rabbitOrders == null)
             state.rabbitOrders = new List<RabbitOrder>();
+        if (state.hiddenNests == null)
+            state.hiddenNests = new List<HiddenNest>();  // a save from before free range (FR1)
         if (state.nextId < 1)
             state.nextId = 1;
         lastHour = -1;
+        HiddenNestView.Sync(state.hiddenNests);
         Changed?.Invoke();
     }
 
@@ -1184,6 +1374,20 @@ public class BirdState
     public float sitDays;     // days she has sat
     public int ailment;       // VetRules.None, Sick or Injured (L2f)
     public float checkDays;   // days since the Vet's flock checkup (L2f)
+    public bool outside;      // out in the yard on free range (FR1); appended, so older saves load false
+    public int nestId;        // the hidden nest she lays in out in the yard (FR1), 0 for the nest box
+}
+
+// A hidden nest out in the yard (FR1): where a free-range hen lays instead of the nest box, until it is found, spoils or is sat on.
+[Serializable]
+public class HiddenNest
+{
+    public int id;
+    public int coopId;
+    public float x, z;
+    public float eggs;        // laid so far (whole eggs are what count)
+    public int firstEggDay;   // spoils 14 days after the first egg
+    public int sitterId;      // a hen sitting on it, 0 for none
 }
 
 // A visit booked with the Vet (L2f): a routine visit to a goat shed, a flock checkup at a coop, or an emergency call-out for every sick or hurt animal.
@@ -1227,6 +1431,7 @@ public class LivestockState
     public int rabbitsLost;
     public int rabbitsBorn;
     public int rabbitsButchered;
+    public List<HiddenNest> hiddenNests = new List<HiddenNest>(); // free range (FR1)
 }
 
 // A rabbit (slice L3): its rabbitry, doe or buck, age, health, and her litter.

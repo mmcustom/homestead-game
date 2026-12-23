@@ -311,6 +311,34 @@ public static class GardenBeds
         return CropOf(best).name;
     }
 
+    // Free-range chickens (FR1) scratch the nearest planted bed within reach that no closed fence ring keeps them out of: the bite, and the crop's name (null if none).
+    public static string ChickenScratch(Vector3 home, float reach, float bite)
+    {
+        WoodManager wood = WoodManager.Instance;
+        if (wood == null)
+            return null;
+        WoodPileState best = null;
+        float bestDistance = reach;
+        foreach (WoodPileState bed in wood.Piles)
+        {
+            GardenRules.Crop crop = bed.kind == PileKind.GardenBed && IsDug(bed) ? CropOf(bed) : null;
+            if (crop == null || Dead(bed))
+                continue;
+            float d = Vector2.Distance(new Vector2(home.x, home.z), new Vector2(bed.position.x, bed.position.z));
+            if (d > bestDistance || wood.FenceProtectionAt(bed.position).rabbits) // any closed ring keeps hens out
+                continue;
+            bestDistance = d;
+            best = bed;
+        }
+        if (best == null)
+            return null;
+        best.cropDamage = GardenRules.Clamp01(best.cropDamage + bite);
+        if (best.cropDamage >= 1f)
+            best.cropFlags |= GardenRules.FlagDead;
+        wood.NotifyChanged(best);
+        return CropOf(best).name;
+    }
+
     // Whether a raid on this bed comes as an animal the player can see: near and awake, with the wildlife running.
     static bool RaiderSeen(WoodPileState bed)
     {

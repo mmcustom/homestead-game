@@ -1,6 +1,6 @@
 # Homestead: Art Checklist
 
-Refreshed 2026-12-19. This replaces Art_Needed_List.md as the to-do list (that file stays as the history and the technical notes).
+Refreshed 2026-12-22. This replaces Art_Needed_List.md as the to-do list (that file stays as the history and the technical notes).
 
 How this is kept: Claude checks the game itself and your ComfyUI models folder (`MM Custom Wiring\Development\ComfyUI\Assets`), not the old list. Every item (260), every finished building and every tool already has art in the game, so everything below is an upgrade or something new.
 
@@ -32,6 +32,10 @@ Claude sets them where the station's pieces stand now.
 ### D. Seedling tray (1)
 Your prop_seedling_tray.glb becomes the ready tray; the growing stages need the tray with soil only.
 - [x] **seedling_tray_soil**: received (seedling_tray_soil.glb, in Vegitation).
+
+### E. Free-range chickens: the hidden nest (1, added 2026-12-22)
+Hens on free range sometimes lay in a hidden nest out in the yard. The game draws the eggs on top, so the model is the empty nest only. Until it comes, a small straw-coloured disc stands in.
+- [ ] **livestock_hidden_nest**: `a small hollow scraped in long grass and dry leaves at the edge of a woodland, lined with a little straw, empty, about 30 cm across, seen from slightly above, plain white background, soft even lighting, no cast shadows, no text, photorealistic`
 
 ## 1b. Modular Small Cabin pieces (started 2026-12-11)
 
@@ -98,6 +102,13 @@ Already in your folder, waiting for their feature (nothing to make):
 - [ ] Sycamores: gather them near the creek and pond, if you want that.
 - [ ] Grey coat for the squirrel; fox tail a little lighter.
 - [ ] In-hand look for the Tent, Sleeping Bag, Leather Pack and Weather Station (a plain placeholder shape when held).
+
+## Done 2026-12-22
+- [x] Marketing refresh: new logo (Badge 2.0, motto Build · Grow · Raise · Prosper), app icon and .ico, in 07_Marketing/2026-12_Refresh/Logos
+- [x] Marketing refresh: all Steam capsules, hero, library logo, page background and icons, in 07_Marketing/2026-12_Refresh/Steam
+- [x] Marketing refresh: 9 new screenshots (cabin build, interior, fireplace, garden and greenhouse, goats, chickens, smokehouse, seasons)
+- [x] Marketing refresh: 39 s teaser trailer and new store text and press kit
+- [x] **prop_coop_run_gate** (Claude, Blender): the chicken run's front gate, 0.6 m, timber frame, brace and mesh; and a matching opening with two gate posts cut in structure_chickencoop (script Art/Blender_Work/coop_run_gate.py)
 
 ## Done 2026-12-19
 

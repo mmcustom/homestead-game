@@ -662,3 +662,13 @@ Choose a weaned rabbit on the rabbitry screen and press Butcher: it goes to your
 One rabbit gives a Whole Rabbit, its pelt as Small Furs, Soup Bones, and Blood and Offal, and a grown one Giblets too. Roast the Whole Rabbit at a fire, or sell it. Simmer the bones for broth and put the offal in the Compost Bin.
 
 The pelt is Small Furs, like a trapped rabbit's: salt it to keep it, then scrape and dry it on the Hide Frame, soften and smoke it into Tanned Furs, and sew those into a Fur Hat or Fur Mittens. A doe nursing young kits can't be taken until they are 4 weeks old.
+
+## 57. Free-Ranging Your Animals
+
+Trigger: turning on Free range at a chicken coop.
+
+Free range lets your chickens out of their run to roam the yard by day. Turn it on or off on the coop screen (E): it stays as you set it, so some days they roam and some days they stay in. They go out when the door opens in the morning, wander about 30 m from the coop, and head home on their own at 7 p.m.
+
+Out in the yard they find bugs and greens, so they eat about a third less feed from spring to fall, and a little less in winter. The cost is trouble: hawks come oftener and Run Netting can't cover them, hens scratch up any garden bed without a fence around it, and now and then a hen lays in a hidden nest instead of the nest box. Look for it in the grass and press E to pick up the eggs before they spoil, in about two weeks. In spring and summer a hen may go broody on a hidden nest and sit out at night.
+
+Don't shut the door on birds that are still out: they wait outside it, and a fox can find them in the dark. Open the door and they go in.

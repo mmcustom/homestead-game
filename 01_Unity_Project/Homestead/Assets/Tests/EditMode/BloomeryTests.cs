@@ -672,7 +672,7 @@ public class BloomeryTests
     [Test]
     public void TheSmeltingEntryUnlocksOnAPlacedSiteOrAnIronBar()
     {
-        Assert.That(KnowHowRules.Entries.Length, Is.EqualTo(56)); // the two rabbit entries (L3); // the Mushrooms entry (F3); the Beech entry (F2); the Vet entry (L2f); the Butchering entry (L2e); the Herd entry (L2d); the Dairy entry (L2c); the Milking entry (L2b); the Goats entry (L2a); 11 chains + the Melee entry (Hands M0e-3) + Spoilage + Drying + Salting
+        Assert.That(KnowHowRules.Entries.Length, Is.EqualTo(57)); // the free range entry (FR1); the two rabbit entries (L3); // the Mushrooms entry (F3); the Beech entry (F2); the Vet entry (L2f); the Butchering entry (L2e); the Herd entry (L2d); the Dairy entry (L2c); the Milking entry (L2b); the Goats entry (L2a); 11 chains + the Melee entry (Hands M0e-3) + Spoilage + Drying + Salting
         Assert.That(KnowHowRules.TryGet(KnowHowRules.Smelting, out KnowHowRules.Entry entry), Is.True);
         Assert.That(entry.title, Is.EqualTo("Smelting Iron in the Bloomery"));
         Assert.That(KnowHowRules.ForItem("iron_bar"), Is.EqualTo(new[] { "smelting", "smithy" }), "holding an Iron Bar opens both the smelting and the Smithy entries");

@@ -9,11 +9,13 @@ public class CoopFlock : MonoBehaviour
 {
     const float WalkSpeed = 0.28f, TurnSpeed = 240f, RoosterScale = 1.25f, RoosterArtScale = 1.15f; // the rooster art is already the hen's length, comb and tail taller
     public const string RoosterArt = "Art/livestock_rooster", ChickArt = "Art/livestock_chick_mike";
-    const float DawnHour = 6.5f, DuskHour = 19.5f;
+    const float DawnHour = 6.5f, DuskHour = FreeRangeRules.HomeByHour;
+    const float HomeSpeed = 0.7f; // free range (FR1): hurrying home at dusk
 
     class Bird
     {
         public int id;
+        public BirdState state;    // its saved bird (FR1: whether it is out in the yard)
         public Transform body;
         public Animator animator;
         public Vector3 target;     // in the coop's frame
@@ -48,20 +50,32 @@ public class CoopFlock : MonoBehaviour
 
     void OnFlockChanged()
     {
-        if (LivestockManager.Instance != null && Shown() != birds.Count)
+        if (LivestockManager.Instance != null && (Shown() != birds.Count || Stale()))
             Spawn();
         else
             RescaleGrowing();
     }
 
-    // The birds drawn in the run: all but a hen sitting on her nest.
+    // The birds drawn: all but a hen sitting on her nest in the house (a hen sitting a hidden nest out in the yard is drawn there, FR1).
     int Shown()
     {
         int n = 0;
         foreach (BirdState b in LivestockManager.Instance.BirdsIn(coopId))
-            if (b.clutch <= 0)
+            if (Drawn(b))
                 n++;
         return n;
+    }
+
+    static bool Drawn(BirdState b) => b.clutch <= 0 || LivestockManager.Instance.SittingOutside(b);
+
+    // A load swaps every saved bird for a new one: redraw from the new ones.
+    bool Stale()
+    {
+        List<BirdState> now = LivestockManager.Instance.BirdsIn(coopId);
+        foreach (Bird b in birds)
+            if (!now.Contains(b.state))
+                return true;
+        return false;
     }
 
     // A growing bird is redrawn when it stops being a chick, and grows a little each hour until grown (L1b).
@@ -91,13 +105,15 @@ public class CoopFlock : MonoBehaviour
             return;
         foreach (BirdState state in LivestockManager.Instance.BirdsIn(coopId))
         {
-            if (state.clutch > 0)
+            if (!Drawn(state))
                 continue; // a broody hen stays on her nest in the house (L1b)
             Transform body = MakeBody(state);
             body.SetParent(transform, false);
             body.localPosition = RandomSpot();
+            if (state.outside) // out in the yard (FR1): somewhere in her range, or on her hidden nest
+                body.position = SittingNest(state, out Vector3 nest) ? nest : YardSpot();
             body.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
-            var bird = new Bird { id = state.id, body = body, animator = body.GetComponentInChildren<Animator>(), target = body.localPosition, wait = Random.Range(0f, 4f), wasChick = ChickenRules.IsChick(state.ageDays), rooster = state.rooster && ChickenRules.IsGrown(state.ageDays), baseScale = body.localScale / BodyScale(state) };
+            var bird = new Bird { id = state.id, state = state, body = body, animator = body.GetComponentInChildren<Animator>(), target = body.localPosition, wait = Random.Range(0f, 4f), wasChick = ChickenRules.IsChick(state.ageDays), rooster = state.rooster && ChickenRules.IsGrown(state.ageDays), baseScale = body.localScale / BodyScale(state) };
             birds.Add(bird);
             Play(bird, "idle");
         }
@@ -229,29 +245,99 @@ public class CoopFlock : MonoBehaviour
         return hour < DawnHour || hour >= DuskHour;
     }
 
+    // --- Free range (FR1): the yard ---
+
+    // The run's front gate, just outside the wire, in the coop's frame: the way out to the yard and back in.
+    static Vector3 Gate => ChickenCoop.RunCentre + new Vector3(0f, 0f, ChickenCoop.RunHalf.y + 0.6f);
+
+    static bool InRun(Vector3 local)
+    {
+        Vector3 c = ChickenCoop.RunCentre;
+        Vector2 h = ChickenCoop.RunHalf;
+        return Mathf.Abs(local.x - c.x) <= h.x + 0.3f && Mathf.Abs(local.z - c.z) <= h.y + 0.3f;
+    }
+
+    // A spot in the yard, in world space (never stuck: the coop itself when nothing is open).
+    Vector3 YardSpot()
+    {
+        Vector3 home = transform.TransformPoint(Gate);
+        return FreeRangeRoam.Spot(home, FreeRangeRules.RangeMetres(FreeRangeKind.Chicken), p => FreeRangeRoam.OpenGround(p, home, false));
+    }
+
+    static bool SittingNest(BirdState state, out Vector3 at)
+    {
+        at = default;
+        if (LivestockManager.Instance == null || !LivestockManager.Instance.SittingOutside(state))
+            return false;
+        HiddenNest nest = LivestockManager.Instance.Nests.Find(n => n.sitterId == state.id);
+        if (nest == null)
+            return false;
+        at = new Vector3(nest.x, 0f, nest.z);
+        at.y = FreeRangeRoam.Ground(at);
+        return true;
+    }
+
+    static bool HeadingHome()
+    {
+        TimeManager time = TimeManager.Instance;
+        return time != null && time.HourOfDay >= FreeRangeRules.HeadHomeHour && time.HourOfDay < FreeRangeRules.HomeByHour;
+    }
+
+    // Where a bird walks next: out through the gate to the yard while she is out, back through the gate into the run when she isn't.
+    Vector3 NextTarget(Bird b, bool homeTime, bool closed)
+    {
+        if (closed && !InRun(b.body.localPosition))
+            return Gate; // shut out (FR1): they wait by the run for the door to open
+        bool wantOut = b.state != null && b.state.outside && !homeTime;
+        bool inRun = InRun(b.body.localPosition);
+        if (wantOut)
+            return inRun ? Gate : transform.InverseTransformPoint(YardSpot());
+        if (inRun)
+            return RandomSpot();
+        Vector3 toGate = Gate - b.body.localPosition;
+        toGate.y = 0f;
+        return toGate.magnitude < 0.3f ? RandomSpot() : Gate;
+    }
+
     void Update()
     {
         WoodPileState coop = LivestockManager.FindCoop(coopId);
-        bool night = Night() || coop != null && ChickenCoop.DoorShut(coop); // the pop door shut keeps them in (L1c)
-        if (night != shutIn)
-        {
-            shutIn = night;
-            foreach (Bird b in birds)
-                if (b.body != null)
-                {
-                    b.body.gameObject.SetActive(!night);
-                    if (!night)
-                        b.body.localPosition = ChickenCoop.DoorLocal; // out of the pop door in the morning
-                }
-        }
-        Voices(night);
-        if (night)
-            return;
-        float dt = Time.deltaTime;
+        bool closed = Night() || coop != null && ChickenCoop.DoorShut(coop); // the pop door shut keeps them in (L1c)
+        bool homeTime = HeadingHome();
+        bool anyShown = false;
         foreach (Bird b in birds)
         {
             if (b.body == null)
                 continue;
+            // Shut in at night or behind a shut door, unless out in the yard (shut out, or sitting a hidden nest): home by 7:30, placed there if not.
+            bool show = !closed || b.state != null && b.state.outside;
+            if (b.body.gameObject.activeSelf != show)
+            {
+                b.body.gameObject.SetActive(show);
+                if (show)
+                {
+                    b.body.localPosition = ChickenCoop.DoorLocal; // out of the pop door in the morning
+                    b.walking = false;
+                    b.wait = 0f;
+                }
+            }
+            anyShown |= show;
+        }
+        shutIn = !anyShown;
+        Voices(closed);
+        if (!anyShown)
+            return;
+        float dt = Time.deltaTime;
+        foreach (Bird b in birds)
+        {
+            if (b.body == null || !b.body.gameObject.activeSelf)
+                continue;
+            if (SittingNest(b.state, out Vector3 nestAt))
+            {
+                b.body.position = nestAt; // she sits tight, day and night
+                continue;
+            }
+            bool goingHome = !InRun(b.body.localPosition) && (homeTime || b.state == null || !b.state.outside);
             if (b.walking)
             {
                 Vector3 to = b.target - b.body.localPosition;
@@ -259,20 +345,26 @@ public class CoopFlock : MonoBehaviour
                 if (to.magnitude < 0.05f)
                 {
                     b.walking = false;
-                    b.wait = Random.Range(2f, 7f);
+                    b.wait = goingHome || InRun(b.body.localPosition) != InRun(b.target) ? 0f : Random.Range(2f, 7f);
                     Play(b, Random.value < 0.6f ? "eat" : "idle");
                     continue;
                 }
                 Quaternion face = Quaternion.LookRotation(to.normalized, Vector3.up);
                 b.body.localRotation = Quaternion.RotateTowards(b.body.localRotation, face, TurnSpeed * dt);
-                b.body.localPosition += to.normalized * Mathf.Min(WalkSpeed * dt, to.magnitude);
+                b.body.localPosition += to.normalized * Mathf.Min((goingHome ? HomeSpeed : WalkSpeed) * dt, to.magnitude);
+                if (InRun(b.body.localPosition))
+                    b.body.localPosition = new Vector3(b.body.localPosition.x, 0f, b.body.localPosition.z);
+                else
+                    b.body.position = new Vector3(b.body.position.x, FreeRangeRoam.Ground(b.body.position), b.body.position.z); // on the ground out in the yard
             }
             else
             {
+                if (goingHome)
+                    b.wait = 0f;
                 b.wait -= dt;
                 if (b.wait > 0f)
                     continue;
-                b.target = RandomSpot();
+                b.target = NextTarget(b, homeTime, closed);
                 b.walking = true;
                 Play(b, "walk");
             }

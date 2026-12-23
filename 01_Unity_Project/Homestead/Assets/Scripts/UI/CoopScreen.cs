@@ -15,7 +15,7 @@ public class CoopScreen : MonoBehaviour
 
     const float PanelWidth = 1560f, PanelHeight = 1000f;
     const float ListX = 32f, ListY = 210f, ColumnWidth = 460f, ColumnGap = 20f, RowHeight = 96f, RowGap = 10f;
-    const float ActionX = 1012f, ActionWidth = 516f, ActionHeight = 56f, ActionGap = 6f; // ten buttons since L2f
+    const float ActionX = 1012f, ActionWidth = 516f, ActionHeight = 56f, ActionGap = 3f; // eleven buttons since FR1 (free range)
 
     static CoopScreen instance;
 
@@ -52,7 +52,7 @@ public class CoopScreen : MonoBehaviour
     readonly Text[] rowNames = new Text[Columns * RowsPerColumn];
     readonly Text[] rowDetails = new Text[Columns * RowsPerColumn];
     readonly int[] rowBirdIds = new int[Columns * RowsPerColumn];
-    Button collectButton, feedButton, waterButton, doorButton, flockButton, henButton, roosterButton, sellButton, processButton, treatButton;
+    Button collectButton, feedButton, waterButton, doorButton, rangeButton, flockButton, henButton, roosterButton, sellButton, processButton, treatButton;
 
     // --- Layout ---
 
@@ -118,6 +118,7 @@ public class CoopScreen : MonoBehaviour
         feedButton = Action(panel, "Fill the Feeder", FeedClicked, ref y);
         waterButton = Action(panel, "Fill the Waterer", WaterClicked, ref y);
         doorButton = Action(panel, "Shut the Door", DoorClicked, ref y);
+        rangeButton = Action(panel, "Free range: Off", RangeClicked, ref y); // FR1
         flockButton = Action(panel, "", () => OrderClicked(ChickenRules.StarterHens, ChickenRules.StarterRoosters, ChickenRules.StarterFlockCents), ref y);
         henButton = Action(panel, "", () => OrderClicked(1, 0, ChickenRules.HenCents), ref y);
         roosterButton = Action(panel, "", () => OrderClicked(0, 1, ChickenRules.RoosterCents), ref y);
@@ -246,6 +247,16 @@ public class CoopScreen : MonoBehaviour
 
     void DoorClicked() => Tell(ChickenCoop.ToggleDoor(Coop), true); // the pop door (L1c)
 
+    // Free range (FR1): let the birds out into the yard, or keep them in the run. It stays as set until changed.
+    void RangeClicked()
+    {
+        if (Coop == null)
+            return;
+        bool on = !ChickenCoop.FreeRange(Coop);
+        ChickenCoop.SetFreeRange(Coop, on);
+        Tell(on ? "Free range: the birds go out into the yard by day and come home at dusk." : "The birds stay in the run.", true);
+    }
+
     void OrderClicked(int hens, int roosters, long cents)
     {
         if (LivestockManager.Instance == null)
@@ -309,7 +320,7 @@ public class CoopScreen : MonoBehaviour
         int roosters = birds.FindAll(b => b.rooster && ChickenRules.IsGrown(b.ageDays)).Count;
         int young = birds.Count - hens - roosters;
         statusLabel.text = $"Feed {ChickenCoop.FeedKg(s):0.0} of {ChickenRules.FeederCapKg:0} kg     Water {Mathf.FloorToInt(ChickenCoop.WaterL(s))} of {ChickenRules.WatererCapL} L     Eggs: {ChickenCoop.Eggs(s)}     " +
-                           ChickenRules.DoorWords(ChickenCoop.DoorShut(s), ChickenCoop.HasAutoDoor(s)) + (ChickenCoop.HasNetting(s) ? ", netted run" : "");
+                           ChickenRules.DoorWords(ChickenCoop.DoorShut(s), ChickenCoop.HasAutoDoor(s)) + (ChickenCoop.HasNetting(s) ? ", netted run" : "") + "     " + ChickenRules.FreeRangeWords(ChickenCoop.FreeRange(s));
         int coming = LivestockManager.Instance.OnTheWay(s.id);
         int reserved = LivestockManager.Instance.Reserved(s.id);
         flockLabel.text = $"{birds.Count} of {ChickenRules.Capacity} birds: {hens} hens, {roosters} rooster{(roosters == 1 ? "" : "s")}" + (young > 0 ? $", {young} young" : "") +
@@ -360,6 +371,7 @@ public class CoopScreen : MonoBehaviour
                 water += inv.Player.Count(id);
         waterButton.interactable = water > 0 && ChickenCoop.WaterL(s) < ChickenRules.WatererCapL - 0.5f;
         Label(doorButton, ChickenCoop.DoorShut(s) ? "Open the Door" : "Shut the Door", true);
+        Label(rangeButton, ChickenCoop.FreeRange(s) ? "Free range: On" : "Free range: Off", true);
 
         noticeLabel.text = notice ?? "Carry Chicken Feed (Trading Post) or water to fill the feeder and waterer. Hens lay most in spring and summer.";
         noticeLabel.color = notice == null ? UiKit.InkMuted : noticeGood ? UiKit.InkAccent : UiKit.InkWarning;

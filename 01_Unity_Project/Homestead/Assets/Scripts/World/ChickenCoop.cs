@@ -12,6 +12,7 @@ using UnityEngine;
 public static class ChickenCoop
 {
     public const string FeederArt = "prop_coop_feeder", WatererArt = "prop_coop_waterer", AutoDoorArt = "prop_coop_auto_door";
+    public const string RunGateArt = "prop_coop_run_gate"; // free range (2026-12-22): Resources/Art/prop_coop_run_gate
 
     static InventoryManager Inventory => InventoryManager.Instance;
     static int Carried(string id) => Inventory != null ? Inventory.Player.Count(id) : 0;
@@ -47,6 +48,20 @@ public static class ChickenCoop
     public static bool DoorShut(WoodPileState coop) => ChickenRules.Flag(coop.cropFlags, ChickenRules.DoorShutFlag);
     public static bool HasAutoDoor(WoodPileState coop) => ChickenRules.Flag(coop.cropFlags, ChickenRules.AutoDoorFlag);
     public static bool HasNetting(WoodPileState coop) => ChickenRules.Flag(coop.cropFlags, ChickenRules.NettingFlag);
+
+    // Free range (FR1): the switch on the coop screen, saved on cropFlags; it stays as set until changed.
+    public static bool FreeRange(WoodPileState coop) => coop != null && ChickenRules.Flag(coop.cropFlags, FreeRangeRules.CoopFreeRangeFlag);
+
+    public static void SetFreeRange(WoodPileState coop, bool on)
+    {
+        if (coop == null || FreeRange(coop) == on)
+            return;
+        coop.cropFlags = ChickenRules.With(coop.cropFlags, FreeRangeRules.CoopFreeRangeFlag, on);
+        if (on && JournalManager.Instance != null)
+            JournalManager.Instance.NoteHappening(KnowHowRules.Happening.FreeRanged);
+        if (WoodManager.Instance != null)
+            WoodManager.Instance.NotifyChanged(coop);
+    }
 
     public static void SetDoor(WoodPileState coop, bool shut, bool redraw = true)
     {
@@ -275,23 +290,33 @@ public static class ChickenCoop
             float rz0 = -depth / 2f + ChickenRules.HouseDepth, rz1 = depth / 2f, rw = ChickenRules.RunWidth / 2f;
             foreach (Vector2 corner in new[] { new Vector2(-rw, rz0), new Vector2(rw, rz0), new Vector2(-rw, rz1), new Vector2(rw, rz1) })
                 Piece(parent, pieces, new Vector3(corner.x, 0.6f, corner.y), new Vector3(0.08f, 1.2f, 0.08f), Post);
+            // The front has the gate's opening in the middle (free range, 2026-12-22): its bottom rail and mesh stop at the gate posts.
+            float gh = FreeRangeRules.GateWidth / 2f, side = rw - gh, sideX = (rw + gh) / 2f;
             foreach (float y in new[] { 0.04f, 1.18f })
             {
-                Piece(parent, pieces, new Vector3(0f, y, rz1), new Vector3(rw * 2f, 0.05f, 0.05f), Post);
+                if (y > 1f)
+                    Piece(parent, pieces, new Vector3(0f, y, rz1), new Vector3(rw * 2f, 0.05f, 0.05f), Post);
+                else
+                    foreach (float sx in new[] { -sideX, sideX })
+                        Piece(parent, pieces, new Vector3(sx, y, rz1), new Vector3(side, 0.05f, 0.05f), Post);
                 Piece(parent, pieces, new Vector3(-rw, y, (rz0 + rz1) / 2f), new Vector3(0.05f, 0.05f, rz1 - rz0), Post);
                 Piece(parent, pieces, new Vector3(rw, y, (rz0 + rz1) / 2f), new Vector3(0.05f, 0.05f, rz1 - rz0), Post);
             }
+            foreach (float px in new[] { -gh - 0.03f, gh + 0.03f })
+                Piece(parent, pieces, new Vector3(px, 0.59f, rz1), new Vector3(0.06f, 1.18f, 0.06f), Post);   // the gate posts
             for (int i = 1; i < 12; i++)
             {
-                float t = i / 12f;
-                Piece(parent, pieces, new Vector3(-rw + t * rw * 2f, 0.6f, rz1), new Vector3(0.012f, 1.14f, 0.012f), Mesh);
+                float t = i / 12f, fx = -rw + t * rw * 2f;
+                if (Mathf.Abs(fx) > gh + 0.03f)
+                    Piece(parent, pieces, new Vector3(fx, 0.6f, rz1), new Vector3(0.012f, 1.14f, 0.012f), Mesh);
                 Piece(parent, pieces, new Vector3(-rw, 0.6f, rz0 + t * (rz1 - rz0)), new Vector3(0.012f, 1.14f, 0.012f), Mesh);
                 Piece(parent, pieces, new Vector3(rw, 0.6f, rz0 + t * (rz1 - rz0)), new Vector3(0.012f, 1.14f, 0.012f), Mesh);
             }
             for (int i = 1; i < 6; i++)
             {
                 float y = i * 0.2f;
-                Piece(parent, pieces, new Vector3(0f, y, rz1), new Vector3(rw * 2f, 0.012f, 0.012f), Mesh);
+                foreach (float sx in new[] { -sideX, sideX })
+                    Piece(parent, pieces, new Vector3(sx, y, rz1), new Vector3(side, 0.012f, 0.012f), Mesh);
                 Piece(parent, pieces, new Vector3(-rw, y, (rz0 + rz1) / 2f), new Vector3(0.012f, 0.012f, rz1 - rz0), Mesh);
                 Piece(parent, pieces, new Vector3(rw, y, (rz0 + rz1) / 2f), new Vector3(0.012f, 0.012f, rz1 - rz0), Mesh);
             }
@@ -336,6 +361,26 @@ public static class ChickenCoop
                 Piece(parent, pieces, new Vector3(0f, 1.21f, rz0 + t * (rz1 - rz0)), new Vector3(rw * 2f, 0.006f, 0.006f), new Color(0.15f, 0.15f, 0.15f));
             }
         }
+
+        // The run's front gate (free range, 2026-12-22): hung on its hinge post at the right of the opening, it swings out by itself (CoopGate).
+        // Swap point: Resources/Art/prop_coop_run_gate (Claude's Blender gate, hinged at its origin and reaching 0.58 m to -x); without it a drawn gate.
+        var gate = new GameObject("Run Gate");
+        gate.transform.SetParent(parent, false);
+        gate.transform.localPosition = new Vector3(FreeRangeRules.GateWidth / 2f, 0f, depth / 2f);
+        if (ArtProps.Place(gate.transform, null, RunGateArt, Vector3.zero) == null)
+        {
+            float gw = FreeRangeRules.GateWidth - 0.02f;
+            foreach (float gx in new[] { -0.02f, -gw + 0.02f })
+                Piece(gate.transform, null, new Vector3(gx, 0.57f, 0f), new Vector3(0.04f, 1.08f, 0.04f), Post);
+            foreach (float gy in new[] { 0.05f, 1.09f })
+                Piece(gate.transform, null, new Vector3(-gw / 2f, gy, 0f), new Vector3(gw, 0.04f, 0.04f), Post);
+            for (int i = 1; i < 6; i++)
+                Piece(gate.transform, null, new Vector3(-gw * i / 6f, 0.57f, -0.02f), new Vector3(0.008f, 1.0f, 0.008f), Mesh);
+            for (int j = 1; j < 6; j++)
+                Piece(gate.transform, null, new Vector3(-gw / 2f, 0.05f + j * 0.17f, -0.02f), new Vector3(gw, 0.008f, 0.008f), Mesh);
+        }
+        gate.AddComponent<CoopGate>().Bind(state.id);
+        pieces?.Add(gate);
 
         // The birds.
         var flock = new GameObject("Flock");
