@@ -38,8 +38,9 @@ Your prop_seedling_tray.glb becomes the ready tray; the growing stages need the 
 - In the game (2026-12-23): prop_seedling_tray_soil and prop_seedling_tray_ready, levelled and squared, 0.36 m across; a sown greenhouse bench holds three in a row, soil while the seedlings come on (the shoots still drawn growing in them, brown if they die), the ready tray once they are ready to take up. Awaiting Mike's in-game check.
 
 ### E. Free-range chickens: the hidden nest (1, added 2026-12-22)
-Hens on free range sometimes lay in a hidden nest out in the yard. The game draws the eggs on top, so the model is the empty nest only. Until it comes, a small straw-coloured disc stands in.
-- [ ] **livestock_hidden_nest**: `a small hollow scraped in long grass and dry leaves at the edge of a woodland, lined with a little straw, empty, about 30 cm across, seen from slightly above, plain white background, soft even lighting, no cast shadows, no text, photorealistic`
+Hens on free range sometimes lay in a hidden nest out in the yard. The game draws the eggs on top, so the model is the empty nest only. The straw-coloured disc stands in only if the model is missing.
+- [x] **livestock_hidden_nest**: `a small hollow scraped in long grass and dry leaves at the edge of a woodland, lined with a little straw, empty, about 30 cm across, seen from slightly above, plain white background, soft even lighting, no cast shadows, no text, photorealistic`
+- In the game (2026-12-23): received as Chicken nest 1_00001.fbx (in Animals\Chickens, made from the loose straw nest picture). Levelled, 30 x 24 cm and 16 cm tall, cut to 25k triangles (fewer shredded the straw), see-through straw ends. Each nest is turned a different way; the eggs sit in the bowl (one in the middle, six round it, the rest on top, up to 12). Awaiting Mike's in-game check.
 
 ## 1b. Modular Small Cabin pieces (started 2026-12-11)
 
