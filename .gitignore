@@ -48,3 +48,9 @@ Thumbs.db
 # Asset Store installer files (2026-12-12): the unpacked assets beside them are committed; the installers are re-downloadable and too big for GitHub
 *.unitypackage
 *.unitypackage.meta
+
+# Local scratch, never useful in the repo (2026-12-23): OneDrive's upload scratch, editor screenshots, AI model backups
+.tmp.driveupload/
+/01_Unity_Project/Homestead/Assets/Screenshots/
+/01_Unity_Project/Homestead/Assets/Screenshots.meta
+/Art/AI_Models/_backups/
