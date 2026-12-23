@@ -203,6 +203,20 @@ Tested in Play Mode: assigning and moving slots, equip, toggle-off, a Tool that 
 
 ---
 
+# As built 2026-12-22: grid and quick-key bar
+
+**Asked by Mike 2026-12-22:** "i think i want to use a grid layout for inventory and i want a quick key menu on the HUD too." Design: `docs/superpowers/specs/2026-12-22-inventory-grid-and-hotbar-design.md` (approved, "run it"). This replaces the list layout and the "Key" row button described above; the keys themselves (ten slots, saved, toggle) are unchanged.
+
+- **Grid (Inventory screen, I):** every kind of item carried is a 104 px square with its icon and a large count, in rows of eight, sorted by category then name. The weight, its bar and the Encumbered line sit across the top; "Holding: <tool>" sits beside the weight. The held tool and worn clothing are tinted green; the selected square has a dark edge.
+- **Selected-item panel (right side):** click a square to select it. The panel shows the icon large, the name, details (food values, fuel hours, risk, freshness, seed age), amount and weight, which key it is on, the main-use button (Equip / Put away, Eat, Drink, Wear / Take off, Sleep here; none for the Tent and Weather Station), and everything the old row had: the quantity stepper, Drop, the one action (Cook, Boil, Split, Refill, Salt), Cancel while a queue runs, and the info line. Double-clicking a square does its main use. When the selected item leaves the pack the panel says "Choose an item" with the how-to text. Craft and Build, the notice line and the Wearing panel stay below.
+- **Keys hold food and water too:** a tool's key equips it (again puts it away); a food's or water's key eats or drinks one. Anything else is refused ("Only tools, food and water go on a quick key."). Old saves keep their tool keys; a key saved with something else on it is cleared on load.
+- **Setting keys:** the ten key squares run along the bottom of the Inventory screen. Drag a tool, food or water from the grid onto a square to set it; drag a set square onto another to move it, or off the bar to clear it; or point at a grid square and press 1-9 / 0.
+- **HUD bar:** the same ten squares (72 px, dark) along the bottom centre of the HUD, only while playing: the item's icon, its key number, a count when more than one is carried; the held tool outlined in gold, a key whose item isn't carried dimmed, an empty key faint. It sits 24 px above the bottom edge, clear of the survival meters (bottom left), the tool status line and the interaction prompt (checked from the HUD prefab's layout).
+- **Code:** `HotkeyRules` and `InventoryGridRules` (Economy, tested), `QuickKeyStrip` / `QuickKeySquare` / `DragGhost`, `QuickKeyHud`, `GridItemDrag` / `GridSquare`, `InventoryScreen` rebuilt; `InventoryManager.CanHotkey`. Tests: `QuickKeyTests`.
+- **Not yet tested in Play Mode (left for Mike's playtest):** clicking every button in the panel for each kind of item, dragging onto the bar with a real mouse, the double-click, and the keys in play. The layout was checked by an off-screen render in the editor.
+
+---
+
 # Spoilage Interaction
 
 Raw food spoils whether carried or stored, per the Spoilage System defined in Core Survival System documentation.

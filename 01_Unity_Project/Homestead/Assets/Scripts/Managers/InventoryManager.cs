@@ -241,8 +241,15 @@ public class InventoryManager : MonoBehaviour, ISaveable
         return -1;
     }
 
-    // Puts a Tool on a slot (itemId null or empty clears it). A Tool lives on one slot at a time, so assigning it
-    // moves it off its old one, and whatever was on the target slot is replaced. Tools only.
+    // Whether an item may sit on a quick key: a Tool that goes in hand, or a food or water (HotkeyRules, 2026-12-22).
+    public static bool CanHotkey(string itemId)
+    {
+        ItemDefinition item = string.IsNullOrEmpty(itemId) ? null : ItemDatabase.Get(itemId);
+        return item != null && HotkeyRules.CanHold(item.Category == ItemCategory.Tool, IsCarriedOnly(item.Id), item.IsFood);
+    }
+
+    // Puts an item on a slot (itemId null or empty clears it). An item lives on one slot at a time, so assigning it
+    // moves it off its old one, and whatever was on the target slot is replaced. Tools that go in hand, food and water.
     public void SetHotkey(int slot, string itemId)
     {
         if (slot < 0 || slot >= HotkeySlots)
@@ -250,8 +257,7 @@ public class InventoryManager : MonoBehaviour, ISaveable
 
         if (!string.IsNullOrEmpty(itemId))
         {
-            ItemDefinition item = ItemDatabase.Get(itemId);
-            if (item == null || item.Category != ItemCategory.Tool || IsCarriedOnly(itemId))
+            if (!CanHotkey(itemId))
                 return;
             int old = HotkeySlotOf(itemId);
             if (old >= 0)
@@ -270,24 +276,29 @@ public class InventoryManager : MonoBehaviour, ISaveable
     public void PressHotkey(int slot)
     {
         string id = HotkeyItemId(slot);
-        if (id == null)
+        ItemDefinition item = id != null ? ItemDatabase.Get(id) : null;
+        string name = item != null ? item.DisplayName : id;
+        switch (HotkeyRules.OnPress(id != null, id != null && Player.Has(id), item != null && item.Category == ItemCategory.Tool,
+                                    id != null && equippedTool != null && equippedTool.Id == id))
         {
-            ToolStatus.Flash($"Nothing on key {HotkeyLabel(slot)} — assign a Tool from the Inventory screen (I).", 2f);
-            return;
+            case KeyPress.Empty:
+                ToolStatus.Flash(HotkeyRules.EmptyFlash(HotkeyLabel(slot)), 2f);
+                break;
+            case KeyPress.NotCarried:
+                ToolStatus.Flash(HotkeyRules.NotCarriedFlash(name), 2f);
+                break;
+            case KeyPress.Equip:
+                Equip(id);
+                break;
+            case KeyPress.PutAway:
+                Unequip();
+                break;
+            case KeyPress.Consume: // food or water on a key: eat or drink one (2026-12-22)
+                if (item != null)
+                    Food.Consume(item);
+                HotkeysChanged?.Invoke();
+                break;
         }
-
-        ItemDefinition tool = ItemDatabase.Get(id);
-        string name = tool != null ? tool.DisplayName : id;
-        if (!Player.Has(id))
-        {
-            ToolStatus.Flash($"Not carrying the {name}.", 2f);
-            return;
-        }
-
-        if (equippedTool != null && equippedTool.Id == id)
-            Unequip();
-        else
-            Equip(id);
     }
 
     // Number keys work whenever the world is live — not in a menu, with the Inventory open, or paused.
@@ -399,8 +410,7 @@ public class InventoryManager : MonoBehaviour, ISaveable
         {
             for (int i = 0; i < HotkeySlots && i < data.hotkeys.Count; i++)
             {
-                ItemDefinition item = string.IsNullOrEmpty(data.hotkeys[i]) ? null : ItemDatabase.Get(data.hotkeys[i]);
-                hotkeys[i] = item != null && item.Category == ItemCategory.Tool && !IsCarriedOnly(item.Id) ? item.Id : null;
+                hotkeys[i] = CanHotkey(data.hotkeys[i]) ? data.hotkeys[i] : null; // a non-equippable item from an odd save is dropped
             }
         }
         HotkeysChanged?.Invoke();

@@ -3,35 +3,40 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// Inventory_System.md's Inventory Screen (confirmed 2026-09-25): what the player is carrying, their weight against the
-// Encumbered and maximum carry thresholds, and which Tool is equipped. Clicking a carried tool equips it, clicking the
-// equipped tool again unequips it; clicking food or water eats or drinks one (Food). Standing by a burning campfire,
-// raw meat and fish rows get a Cook button and raw water a Boil button (Cooking) — Shift-click does the whole stack.
-// Each piece takes a few seconds (CampfireCooking); the row shows the progress, and its Cancel button stops it.
-// Carrying the Axe, Logs and Branches get a Split button the same way, making Firewood (AxeTool).
-// Every row is two lines (Quantity_Controls.md, Part 2): the name, quantity and weight on top (click it to equip a tool, eat or drink),
-// and below it ONE quantity stepper (QuantityStepper) that the row's buttons all use: "Drop n", "Cook n", "Boil n", "Split n" and
-// "Refill n". A plain click uses the amount in the stepper (1 by default, back to 1 after every move); Shift-click keeps the old shortcut:
-// Drop drops the stack, Cook and Split queue them all, Refill pours as many as fit. The stepper's most is what is carried; a button
-// clamps to its own limit (the room in the Lantern's tank, the splits the pack can make). The queue buttons (Cook, Boil, Split) add to the
-// queue, and Cancel is a separate button that shows while one is queued.
+// Inventory_System.md's Inventory Screen (confirmed 2026-09-25; a grid since 2026-12-22): what the player is carrying, their weight
+// against the Encumbered and maximum carry thresholds, and which Tool is held.
+// The grid (Mike, 2026-12-22): every kind of item carried is a square with its icon and count, in rows of eight (InventoryGridRules),
+// sorted by category then name. Clicking a square selects it; the panel on the right shows it large with everything the old list row
+// had: its details, the main use (Equip / Put away, Eat, Drink, Wear / Take off, Sleep here — double-clicking the square does the same),
+// ONE quantity stepper (QuantityStepper) that the buttons all use, "Drop n", and the one action it has: "Cook n" / "Boil n" by a burning
+// campfire (Cooking, CampfireCooking — progress and a Cancel button while queued), "Split n" with the Axe (AxeTool), "Refill n" for
+// Lamp Oil with a Lantern, "Salt n" for raw meat with a Crock Pot and for hides (Salting). A plain click uses the stepper's amount;
+// Shift-click keeps the old shortcut (Drop the stack, queue them all, pour as many as fit).
+// Under the grid are the ten quick keys (QuickKeyStrip, the same squares the HUD shows): drag a tool, food or water onto one to set that
+// key, drag a set square off to clear it, or point at a square and press 1-9 / 0.
 // Building and crafting moved to their own Craft and Build screen (CraftingScreen, key B, 2026-10-09) — a button here
 // opens it. Storage is filled and emptied in the World, not from this screen.
 public class InventoryScreen : GameScreen
 {
     const float KgToLb = 2.20462f;
 
-    // Row columns: Item | Qty | Weight | Drop button.
-    const float QtyMin = 0.5f, QtyMax = 0.66f, WeightMax = 0.84f;
+    // The grid's squares and the quick-key strip under it (left side); the header above the grid holds the weight and its bar.
+    public const float SquareSize = 104f, SquareGap = 2f, StripSquare = 76f, HeaderHeight = 128f, StripBand = 90f;
+    // The selected item's panel (right side), above Craft and Build and the Wearing panel.
+    public const float PanelHeight = 420f, PanelIcon = 110f;
+    public const int PanelTextSize = 26;
 
     static readonly Color BarNormal = new Color(0.55f, 0.66f, 0.36f);
     static readonly Color BarEncumbered = new Color(0.84f, 0.63f, 0.3f);
+    static readonly Color SquareInUse = new Color(0.72f, 0.81f, 0.58f, 1f); // the held tool and worn clothing
+    static readonly Color SelectedEdge = new Color(0.36f, 0.25f, 0.13f, 1f);
 
-    RectTransform list;
+    RectTransform grid;
+    RectTransform selectedPanel;
+    QuickKeyStrip strip;
     Text weightLabel;
     Text statusLabel;
     Text equippedLabel;
-    Text hintLabel;
     Button craftButton;
     Text noticeLabel;
     // The Wearing panel (tanning slice T5a): one button per clothing slot, naming what is worn there; a click takes it off.
@@ -46,11 +51,11 @@ public class InventoryScreen : GameScreen
     Text encumberedTickLabel;
     InventoryManager watched;
 
-    // The amount chosen in each row's stepper, by item id. Rows are rebuilt on every refresh, so the amounts live here; they go back to 1
-    // after a move and are cleared when the screen hides.
+    // The amount chosen in the panel's stepper, by item id. The panel is rebuilt on every refresh, so the amounts live here; they go back
+    // to 1 after a move and are cleared when the screen hides.
     readonly Dictionary<string, int> amounts = new Dictionary<string, int>();
 
-    // A row with a queue (Cook, Boil, Split): the line that shows its progress and the Cancel button that shows only while it is queued.
+    // A queue (Cook, Boil, Split): the line that shows its progress and the Cancel button that shows only while it is queued.
     class QueueRow
     {
         public ItemDefinition item;
@@ -61,36 +66,29 @@ public class InventoryScreen : GameScreen
     }
 
     readonly List<QueueRow> queueRows = new List<QueueRow>();
-    bool refreshPending; // a refresh was skipped while a quantity box had the keyboard: it happens when the typing ends
-    readonly List<(RectTransform row, ItemDefinition tool)> toolRows = new List<(RectTransform, ItemDefinition)>();
+    bool refreshPending; // a refresh was skipped while the amount box had the keyboard: it happens when the typing ends
+
+    // The selected item, kept across refreshes; cleared (the panel says "Choose an item") once it is no longer carried.
+    string selectedId;
+    // The grid's squares, for a number key pressed over one and for marking the selection.
+    readonly List<(Image square, ItemDefinition item)> gridSquares = new List<(Image, ItemDefinition)>();
 
     public override string Title => "Inventory";
 
     public override void Build(RectTransform area)
     {
-        // Item list on the left.
         RectTransform left = UiKit.Rect("Items", area).Region(0f, 0f, 0.6f, 1f);
-        RectTransform header = UiKit.Rect("Header", left);
-        header.anchorMin = new Vector2(0f, 1f);
-        header.anchorMax = new Vector2(1f, 1f);
-        header.offsetMin = new Vector2(0f, -36f);
-        header.offsetMax = Vector2.zero;
-        Column(header, "Item", 0f, 0.62f, TextAnchor.MiddleLeft, UiKit.InkMuted, 19, 18f);
-        Column(header, "Qty", QtyMin, QtyMax, TextAnchor.MiddleRight, UiKit.InkMuted, 19, 0f);
-        Column(header, "Weight", QtyMax, WeightMax, TextAnchor.MiddleRight, UiKit.InkMuted, 19, 0f, 8f);
 
-        list = UiKit.ScrollList(left, "List");
-        ((RectTransform)list.parent).Fill(0f, 0f, 0f, 40f);
+        // The weight across the top of the grid.
+        weightLabel = UiKit.Text(left, "Weight", "", 30, UiKit.Ink);
+        weightLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
+        Top(weightLabel.rectTransform, 0f, 44f);
+        equippedLabel = UiKit.Text(left, "Equipped", "", 26, UiKit.Ink, TextAnchor.MiddleRight);
+        equippedLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
+        Top(equippedLabel.rectTransform, 0f, 44f);
 
-        // Carrying summary on the right.
-        RectTransform right = UiKit.Rect("Carrying", area).Region(0.63f, 0f, 1f, 1f);
-
-        Heading(right, "Carrying", 0f);
-        weightLabel = UiKit.Text(right, "Weight", "", 34, UiKit.Ink);
-        Top(weightLabel.rectTransform, 44f, 48f);
-
-        RectTransform bar = UiKit.Image(right, "Bar", new Color(0f, 0f, 0f, 0.5f)).rectTransform;
-        Top(bar, 104f, 20f);
+        RectTransform bar = UiKit.Image(left, "Bar", new Color(0f, 0f, 0f, 0.5f)).rectTransform;
+        Top(bar, 50f, 20f);
         barFillImage = UiKit.Image(bar, "Fill", BarNormal);
         barFill = barFillImage.rectTransform;
         barFill.anchorMin = Vector2.zero;
@@ -107,23 +105,39 @@ public class InventoryScreen : GameScreen
         encumberedTickLabel.rectTransform.sizeDelta = new Vector2(160f, 22f);
         encumberedTickLabel.rectTransform.anchoredPosition = new Vector2(0f, -2f);
 
-        statusLabel = UiKit.Text(right, "Status", "", 21, UiKit.Ink);
-        Top(statusLabel.rectTransform, 148f, 52f);
+        statusLabel = UiKit.Text(left, "Status", "", 21, UiKit.Ink);
+        Top(statusLabel.rectTransform, 94f, 34f);
 
-        Heading(right, "Equipped Tool", 204f);
-        equippedLabel = UiKit.Text(right, "Equipped", "", 26, UiKit.Ink);
-        Top(equippedLabel.rectTransform, 242f, 34f);
+        // The grid: the old list's scroll view, its column layout swapped for squares in rows of eight.
+        grid = UiKit.ScrollList(left, "Grid");
+        ((RectTransform)grid.parent).Fill(0f, StripBand, 0f, HeaderHeight + 4f);
+        DestroyImmediate(grid.GetComponent<VerticalLayoutGroup>()); // one layout group per object: the list's goes before the grid's
+        var layout = grid.gameObject.AddComponent<GridLayoutGroup>();
+        layout.cellSize = new Vector2(SquareSize, SquareSize);
+        layout.spacing = new Vector2(SquareGap, SquareGap);
+        layout.padding = new RectOffset(6, 6, 6, 6);
+        layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+        layout.constraintCount = InventoryGridRules.GridColumns;
 
-        hintLabel = UiKit.Text(right, "Hint", "", 16, UiKit.InkMuted);
-        Top(hintLabel.rectTransform, 278f, 124f);
+        // The ten quick keys along the bottom, editable here.
+        strip = QuickKeyStrip.Create(left, StripSquare, true);
+        var stripRt = (RectTransform)strip.transform;
+        stripRt.anchorMin = stripRt.anchorMax = stripRt.pivot = new Vector2(0.5f, 0f);
+        stripRt.anchoredPosition = new Vector2(0f, 4f);
+
+        // The selected item, Craft and Build, the notice line and the Wearing panel on the right.
+        RectTransform right = UiKit.Rect("Carrying", area).Region(0.63f, 0f, 1f, 1f);
+        selectedPanel = UiKit.Rect("Selected", right);
+        Top(selectedPanel, 0f, PanelHeight);
 
         // Building and crafting live on their own screen now.
         craftButton = UiKit.Button(right, "Craft and Build", "Craft and Build  [B]", 22, OpenCrafting);
-        Top((RectTransform)craftButton.transform, 408f, 52f);
+        Top((RectTransform)craftButton.transform, PanelHeight + 6f, 50f);
         noticeLabel = UiKit.Text(right, "Notice", "", 18, UiKit.InkMuted);
-        Top(noticeLabel.rectTransform, 470f, 56f);
+        Top(noticeLabel.rectTransform, PanelHeight + 60f, 52f);
 
-        // What is worn, a line per slot (Head, Upper Body, Lower Body, Hands, Feet). Click clothing in the list to put it on; click its line here to take it off.
+        // What is worn, a line per slot (Head, Upper Body, Lower Body, Hands, Feet). Select clothing and Wear it (or double-click it);
+        // click its line here to take it off.
         Heading(right, "Wearing", WornTop);
         for (int i = 0; i < ClothingRules.SlotCount; i++)
         {
@@ -157,6 +171,8 @@ public class InventoryScreen : GameScreen
         Unsubscribe();
         amounts.Clear();
         refreshPending = false;
+        QuickKeyStrip.Dragging = null;
+        DragGhost.Hide();
         UiKit.ReleaseFocus();
     }
 
@@ -176,7 +192,7 @@ public class InventoryScreen : GameScreen
 
     void OnEquippedChanged(ItemDefinition tool) => Refresh();
 
-    // The Cook / Boil buttons count down while their item is cooking.
+    // The Cook / Boil / Split buttons count down while their item is queued.
     void Update()
     {
         if (watched != null)
@@ -214,7 +230,7 @@ public class InventoryScreen : GameScreen
         }
     }
 
-    // True while the player is typing in one of this screen's quantity boxes: a rebuild then would throw the typed amount away.
+    // True while the player is typing in the panel's amount box: a rebuild then would throw the typed amount away.
     bool TypingInRows
     {
         get
@@ -222,30 +238,13 @@ public class InventoryScreen : GameScreen
             if (!GameScreens.IsTyping || EventSystem.current == null)
                 return false;
             GameObject selected = EventSystem.current.currentSelectedGameObject;
-            return selected != null && selected.transform.IsChildOf(list);
+            return selected != null && selected.transform.IsChildOf(selectedPanel);
         }
     }
 
-    void Refresh()
+    // Carried items, grouped by category then name.
+    static List<(ItemDefinition item, int quantity)> CarriedStacks(InventoryManager inventory)
     {
-        if (TypingInRows)
-        {
-            refreshPending = true; // the typed amount must not be lost to a rebuild
-            return;
-        }
-
-        refreshPending = false;
-        UiKit.Clear(list);
-        queueRows.Clear();
-        toolRows.Clear();
-        InventoryManager inventory = InventoryManager.Instance;
-        if (inventory == null)
-        {
-            weightLabel.text = statusLabel.text = equippedLabel.text = "";
-            return;
-        }
-
-        // Carried items, grouped by category then name.
         var stacks = new List<(ItemDefinition item, int quantity)>();
         var totals = new Dictionary<string, int>();
         foreach (ItemStack stack in inventory.Player.Stacks)
@@ -259,19 +258,34 @@ public class InventoryScreen : GameScreen
         stacks.Sort((a, b) => a.item.Category != b.item.Category
             ? a.item.Category.CompareTo(b.item.Category)
             : string.CompareOrdinal(a.item.DisplayName, b.item.DisplayName));
+        return stacks;
+    }
 
-        if (stacks.Count == 0)
-            UiKit.Height(UiKit.Text(list, "Empty", "You're not carrying anything.", 21, UiKit.InkMuted), 50f);
+    void Refresh()
+    {
+        if (TypingInRows)
+        {
+            refreshPending = true; // the typed amount must not be lost to a rebuild
+            return;
+        }
 
+        refreshPending = false;
+        UiKit.Clear(grid);
+        gridSquares.Clear();
+        InventoryManager inventory = InventoryManager.Instance;
+        if (inventory == null)
+        {
+            UiKit.Clear(selectedPanel);
+            queueRows.Clear();
+            weightLabel.text = statusLabel.text = equippedLabel.text = "";
+            return;
+        }
+
+        List<(ItemDefinition item, int quantity)> stacks = CarriedStacks(inventory);
         ItemDefinition equipped = inventory.EquippedTool;
-        PlayerController player = FindAnyObjectByType<PlayerController>();
-        bool atFire = Cooking.FireInReach(player) != null;
         foreach ((ItemDefinition item, int quantity) in stacks)
-            AddRow(item, quantity, item == equipped, atFire, player);
-
-        hintLabel.text = "Click a tool to equip it, clothing to wear it, food or water to use one. Set an amount with - / + / Max or type it; Shift-click Drop: the stack. Point at a tool, press 1-9/0: hotkey. " +
-                         (atFire ? "<color=#2E6121>At the fire: Cook; Boil water or sap (Pot) or Lye (Kettle), hung on a tripod.</color>"
-                                 : "Cook at a burning campfire; split Logs and Branches with the Axe.");
+            AddSquare(item, quantity, item == equipped || inventory.IsWorn(item.Id));
+        RefreshPanel(stacks);
 
         // Weight against the thresholds.
         float carried = inventory.CarriedWeightKg, max = inventory.MaxCarryWeightKg, limit = inventory.EncumberedWeightKg;
@@ -290,7 +304,7 @@ public class InventoryScreen : GameScreen
         else
             statusLabel.text = $"Unencumbered. {limit - carried:0.0} kg before you slow down.";
 
-        equippedLabel.text = equipped != null ? equipped.DisplayName : "<color=#6B5538>None</color>";
+        equippedLabel.text = equipped != null ? $"Holding: {equipped.DisplayName}" : "<color=#6B5538>Holding nothing</color>";
         for (int i = 0; i < ClothingRules.SlotCount; i++)
         {
             string id = inventory.WornIn((ClothingRules.Slot)i);
@@ -299,6 +313,57 @@ public class InventoryScreen : GameScreen
             wornButtons[i].interactable = piece != null;
         }
         RefreshNotice();
+    }
+
+    // Rebuilds only the right-hand panel (a click that selects must not rebuild the grid under the pointer, or a double-click is lost).
+    void RefreshPanel(List<(ItemDefinition item, int quantity)> stacks = null)
+    {
+        UiKit.Clear(selectedPanel);
+        queueRows.Clear();
+        InventoryManager inventory = InventoryManager.Instance;
+        if (inventory == null)
+            return;
+        if (stacks == null)
+            stacks = CarriedStacks(inventory);
+
+        PlayerController player = FindAnyObjectByType<PlayerController>();
+        bool atFire = Cooking.FireInReach(player) != null;
+        inventoryHasLantern = inventory.Player.Has(PortableLight.LanternId);
+        foreach ((ItemDefinition item, int quantity) in stacks)
+        {
+            if (item.Id != selectedId)
+                continue;
+            BuildSelectedPanel(item, quantity, item == inventory.EquippedTool, atFire, player);
+            MarkSelection();
+            return;
+        }
+        selectedId = null; // gone from the pack (eaten, dropped, stored): nothing is selected
+        BuildEmptyPanel(stacks.Count == 0, atFire);
+        MarkSelection();
+    }
+
+    void Select(ItemDefinition item)
+    {
+        if (selectedId == item.Id)
+            return;
+        selectedId = item.Id;
+        UiKit.ReleaseFocus();
+        RefreshPanel();
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.Play(SoundCue.UiClick);
+    }
+
+    // The selected square gets a dark edge.
+    void MarkSelection()
+    {
+        foreach ((Image square, ItemDefinition item) in gridSquares)
+        {
+            if (square == null)
+                continue;
+            Outline edge = square.GetComponent<Outline>();
+            if (edge != null)
+                edge.enabled = item.Id == selectedId;
+        }
     }
 
     // Clothing: a click on its row puts it on, or takes it off when it is already on.
@@ -424,67 +489,146 @@ public class InventoryScreen : GameScreen
         return GardenRules.AgeTag(GardenRules.ForSeed(item.Id), GardenRules.AgeYears(batches[0].day, today, perYear));
     }
 
-    void AddRow(ItemDefinition item, int quantity, bool equipped, bool atFire, PlayerController player)
+    // One square of the grid: the item's icon (its name when it has none), how many, a green tint while held or worn.
+    // Click selects it; double-click does its main use; a tool, food or water can be dragged onto a quick key.
+    void AddSquare(ItemDefinition item, int quantity, bool inUse)
     {
-        inventoryHasLantern = InventoryManager.Instance != null && InventoryManager.Instance.Player.Has(PortableLight.LanternId);
-        bool isTool = item.Category == ItemCategory.Tool;
-        bool worn = InventoryManager.Instance != null && InventoryManager.Instance.IsWorn(item.Id);
-        UnityEngine.Events.UnityAction click = item.Id == SleepManager.SleepingBagId ? SleepHere
-                                             : InventoryManager.IsCarriedOnly(item.Id) ? null
-                                             : ClothingRules.IsWearable(item.Id) ? () => ToggleWear(item)
-                                             : isTool ? () => ToggleEquip(item)
-                                             : item.IsFood ? () => Food.Consume(item)
-                                             : (UnityEngine.Events.UnityAction)null;
+        Image square = UiKit.Image(grid, item.Id, inUse ? SquareInUse : UiKit.RaisedColor);
+        RectTransform rt = square.rectTransform;
+        Outline edge = square.gameObject.AddComponent<Outline>();
+        edge.effectColor = SelectedEdge;
+        edge.effectDistance = new Vector2(4f, -4f);
+        edge.enabled = item.Id == selectedId;
 
-        // The row is a panel. Its top half is the old click-to-equip or eat row, a button so it lights up under the pointer; the bottom
-        // half holds the stepper and the action buttons, outside that button so a click there never equips or eats by accident.
-        Image panel = UiKit.Image(list, item.Id, equipped || worn ? UiKit.SelectedColor : UiKit.RaisedColor);
-        RectTransform rt = panel.rectTransform;
-        UiKit.Height(rt, RowHeight);
-        if (click != null)
-        {
-            Button main = UiKit.Button(rt, "Main", "", 20, click);
-            Destroy(main.GetComponentInChildren<Text>().gameObject);
-            var mainRt = (RectTransform)main.transform;
-            mainRt.anchorMin = new Vector2(0f, 0.5f);
-            mainRt.anchorMax = Vector2.one;
-            mainRt.offsetMin = mainRt.offsetMax = Vector2.zero;
-            ColorBlock mainColors = main.colors;
-            var clear = new Color(0f, 0f, 0f, 0f);
-            mainColors.normalColor = mainColors.selectedColor = mainColors.disabledColor = clear;
-            mainColors.highlightedColor = new Color(UiKit.HoverColor.r, UiKit.HoverColor.g, UiKit.HoverColor.b, 0.6f);
-            main.colors = mainColors;
-        }
-
-        // The item's picture down the row's left side (ItemIcons, Wave 4), when it has one; both lines start to the right of it.
-        float inset = TextInset;
         Sprite icon = ItemIcons.For(item);
         if (icon != null)
         {
             Image picture = UiKit.Image(rt, "Icon", Color.white);
             picture.sprite = icon;
             picture.preserveAspect = true;
-            // Hovering the picture shows the item's name (Mike, 2026-11-19); a click on it still does what clicking the row does.
-            HoverTip.Add(picture, item.DisplayName, click);
+            picture.raycastTarget = false;
+            picture.rectTransform.Fill(8f, 8f, 8f, 8f);
+        }
+        else
+        {
+            Text name = UiKit.Text(rt, "Name", item.DisplayName, PanelTextSize, UiKit.Ink, TextAnchor.MiddleCenter);
+            name.rectTransform.Fill(4f, 4f, 4f, 4f);
+        }
+
+        if (quantity > 1)
+        {
+            Text count = UiKit.Text(rt, "Count", quantity.ToString(), 30, UiKit.Ink, TextAnchor.LowerRight, FontStyle.Bold);
+            count.horizontalOverflow = HorizontalWrapMode.Overflow;
+            count.rectTransform.Fill(0f, 2f, 6f, 0f);
+            Outline halo = count.gameObject.AddComponent<Outline>(); // readable over a dark icon
+            halo.effectColor = UiKit.RaisedColor;
+            halo.effectDistance = new Vector2(2f, -2f);
+        }
+
+        HoverTip.Add(square, item.DisplayName);
+        var handle = square.gameObject.AddComponent<GridSquare>();
+        handle.itemId = item.Id;
+        handle.onClick = () => Select(item);
+        handle.onDoubleClick = () =>
+        {
+            Select(item);
+            UnityEngine.Events.UnityAction use = MainUseAction(item);
+            if (use != null)
+                use();
+        };
+        if (InventoryManager.CanHotkey(item.Id))
+            square.gameObject.AddComponent<GridItemDrag>().itemId = item.Id;
+        gridSquares.Add((square, item));
+    }
+
+    // What the item's main use does: sleep in the Sleeping Bag, wear clothing, equip a tool, eat or drink food and water. Nothing for the
+    // carried-only things (the Tent, the Weather Station).
+    UnityEngine.Events.UnityAction MainUseAction(ItemDefinition item)
+    {
+        bool isTool = item.Category == ItemCategory.Tool;
+        return item.Id == SleepManager.SleepingBagId ? SleepHere
+             : InventoryManager.IsCarriedOnly(item.Id) ? null
+             : ClothingRules.IsWearable(item.Id) ? () => ToggleWear(item)
+             : isTool ? () => ToggleEquip(item)
+             : item.IsFood ? () => Food.Consume(item)
+             : (UnityEngine.Events.UnityAction)null;
+    }
+
+    // The main-use button's word: "Equip"/"Put away", "Eat"/"Drink", "Wear"/"Take off", "Sleep here"; null when there is none.
+    string MainUseLabel(ItemDefinition item)
+    {
+        InventoryManager inventory = InventoryManager.Instance;
+        if (MainUseAction(item) == null)
+            return null;
+        if (item.Id == SleepManager.SleepingBagId)
+            return "Sleep here";
+        if (ClothingRules.IsWearable(item.Id))
+            return inventory != null && inventory.IsWorn(item.Id) ? "Take off" : "Wear";
+        if (item.Category == ItemCategory.Tool)
+            return inventory != null && inventory.EquippedTool == item ? "Put away" : "Equip";
+        return item.HydrationRestored > 0f && item.HungerRestored <= 0f ? "Drink" : "Eat";
+    }
+
+    // A line of the panel: text a fixed distance from the panel's top, from x to the right edge.
+    Text PanelText(string name, string text, int size, float x, float top, float height, Color color)
+    {
+        Text label = UiKit.Text(selectedPanel, name, text, size, color);
+        RectTransform rt = label.rectTransform;
+        rt.anchorMin = new Vector2(0f, 1f);
+        rt.anchorMax = new Vector2(1f, 1f);
+        rt.pivot = new Vector2(0.5f, 1f);
+        rt.offsetMin = new Vector2(x, -top - height);
+        rt.offsetMax = new Vector2(0f, -top);
+        return label;
+    }
+
+    // Nothing selected (or the selection is gone): how the screen works.
+    void BuildEmptyPanel(bool nothingCarried, bool atFire)
+    {
+        PanelText("Choose", nothingCarried ? "You're not carrying anything." : "Choose an item", 32, 0f, 0f, 48f, UiKit.Ink);
+        if (nothingCarried)
+            return;
+        PanelText("Hint",
+                  "Click an item to see it here; double-click uses it (equip, eat, drink, wear). " +
+                  "Drag a tool, food or water onto a key square below, or point at it and press 1-9 / 0. Drag a key off the bar to clear it. " +
+                  (atFire ? "<color=#2E6121>At the fire: Cook; Boil water or sap (Pot) or Lye (Kettle), hung on a tripod.</color>"
+                          : "Cook at a burning campfire; split Logs and Branches with the Axe."),
+                  PanelTextSize, 0f, 60f, PanelHeight - 60f, UiKit.InkMuted);
+    }
+
+    // The selected item, large, with everything its list row had (the stepper, Drop and its one action, Cancel for a queue, the info line)
+    // and its main use.
+    void BuildSelectedPanel(ItemDefinition item, int quantity, bool equipped, bool atFire, PlayerController player)
+    {
+        InventoryManager inv = InventoryManager.Instance;
+        bool worn = inv != null && inv.IsWorn(item.Id);
+        bool isTool = item.Category == ItemCategory.Tool;
+
+        Sprite icon = ItemIcons.For(item);
+        float textX = 0f;
+        if (icon != null)
+        {
+            Image picture = UiKit.Image(selectedPanel, "Icon", Color.white);
+            picture.sprite = icon;
+            picture.preserveAspect = true;
+            picture.raycastTarget = false;
             RectTransform pictureRt = picture.rectTransform;
-            pictureRt.anchorMin = Vector2.zero;
-            pictureRt.anchorMax = new Vector2(0f, 1f);
-            pictureRt.pivot = new Vector2(0f, 0.5f);
-            pictureRt.sizeDelta = new Vector2(IconSize, -IconPad * 2f);
-            pictureRt.anchoredPosition = new Vector2(IconPad, 0f);
-            inset = IconPad + IconSize + IconGap;
+            pictureRt.anchorMin = pictureRt.anchorMax = pictureRt.pivot = new Vector2(0f, 1f);
+            pictureRt.sizeDelta = new Vector2(PanelIcon, PanelIcon);
+            pictureRt.anchoredPosition = Vector2.zero;
+            textX = PanelIcon + 12f;
         }
 
         string detail = item.IsFood ? FoodDetail(item) : CategoryName(item.Category);
-        string tag = equipped ? "  <color=#2E6121>• Equipped</color>" : worn ? "  <color=#2E6121>• Worn</color>" : "";
+        string tag = equipped ? "  <color=#2E6121>• Held</color>" : worn ? "  <color=#2E6121>• Worn</color>" : "";
         PortableLight light = PortableLight.Instance;
         if (light != null && item.Id == PortableLight.TorchId && light.TorchHoursLeft > 0f)
-            tag += $"  <size=18><color=#94520E>{light.TorchHoursLeft:0.0} h</color></size>";
+            tag += $"  <color=#94520E>{light.TorchHoursLeft:0.0} h</color>";
         else if (light != null && item.Id == PortableLight.LanternId)
-            tag += $"  <size=18><color=#94520E>{light.LanternFuelHours:0.0} h</color></size>";
+            tag += $"  <color=#94520E>{light.LanternFuelHours:0.0} h</color>";
         string risk = Food.RiskTag(item);
         if (risk != null)
-            tag += $"  <size=18><color=#94520E>{risk}</color></size>";
+            tag += $"  <color=#94520E>{risk}</color>";
         // Spoilage: how long the batch nearest to spoiling has left, in its colour (Food_Spoilage_and_Preservation.md).
         string fresh = FreshnessOfPack(item);
         if (fresh != null)
@@ -492,57 +636,49 @@ public class InventoryScreen : GameScreen
         // Seed age (gardening slice GB3a): the oldest packet carried, once it is a year old or more.
         string seedAge = SeedAgeOfPack(item);
         if (seedAge != null)
-            tag += $"  <size=18><color=#94520E>{seedAge}</color></size>";
+            tag += $"  <color=#94520E>{seedAge}</color>";
 
-        bool cookable = Cooking.IsCookable(item.Id), boilable = Cooking.IsBoilable(item.Id);
-        bool sapBoil = Cooking.IsSapBoil(item.Id); // Maple Sap boils down to Syrup in 10 L batches
-        bool lyeBoil = Cooking.IsLyeBoil(item.Id); // Lye boils down to Potash in the Potash Kettle, 3 Lye and 2 Firewood a batch
-        // (Bark is stripped at the Saw Pit with the Draw Knife since 2026-11-25, not from here.)
-        bool splittable = AxeTool.IsSplittable(item.Id) && AxeTool.AxeCarried;
-        bool refillable = item.Id == PortableLight.LampOilId && inventoryHasLantern; // Lamp Oil, while a Lantern is carried
-        bool cooks = atFire && (cookable || boilable || sapBoil || lyeBoil);
-        // Raw meat and fish get a Salt button while a Crock Pot is carried and no fire is in reach to cook them (SaltRules, Salting).
-        bool saltable = !cooks && SaltRules.Salts(item.Id) && Salting.CrockCarried;
-        // A raw Deer Hide or Small Furs gets a Salt button whenever the row shows: salting a hide needs only the Salt (HideRules, Salting.SaltHides).
-        bool hideSaltable = HideRules.Salts(item.Id);
-        // Only Tools that clicking equips: the Sleeping Bag (sleeps), Tent (placed) and Weather Station (carried) are Tools by category but aren't held.
-        bool hotkeyable = isTool && !InventoryManager.IsCarriedOnly(item.Id);
+        PanelText("Name", item.DisplayName, 32, textX, 0f, 44f, UiKit.Ink).horizontalOverflow = HorizontalWrapMode.Overflow;
+        PanelText("Detail", $"<color=#6B5538>{detail}</color>{tag}", PanelTextSize, textX, 44f, 66f, UiKit.Ink);
+        PanelText("Amount", $"×{quantity}    {item.WeightKg * quantity:0.0} kg", PanelTextSize, 0f, 114f, 36f, UiKit.Ink);
 
-        // Line one: name, the hotkey button, quantity, weight.
-        Column(rt, $"{item.DisplayName}  <size=18><color=#6B5538>{detail}</color></size>{tag}", 0f, hotkeyable ? 0.36f : QtyMin,
-               TextAnchor.MiddleLeft, UiKit.Ink, 21, inset, 0f, 0.5f);
-        // Tool Hotkeys (Inventory_System.md): the number key that equips this Tool. Click cycles 1-9, 0, none;
-        // or point at the row and press a number key.
-        if (hotkeyable)
+        // The main use, and which quick key it is on.
+        string useLabel = MainUseLabel(item);
+        if (useLabel != null)
         {
-            toolRows.Add((rt, item));
-            InventoryManager inv = InventoryManager.Instance;
-            int slot = inv != null ? inv.HotkeySlotOf(item.Id) : -1;
-            Button key = UiKit.Button(rt, "Hotkey", slot >= 0 ? $"Key {InventoryManager.HotkeyLabel(slot)}" : "Key —", 16,
-                                      () => CycleHotkey(item));
-            var keyRt = (RectTransform)key.transform;
-            keyRt.anchorMin = new Vector2(0.37f, 0.5f);
-            keyRt.anchorMax = new Vector2(0.49f, 1f);
-            keyRt.offsetMin = new Vector2(0f, 4f);
-            keyRt.offsetMax = new Vector2(0f, -4f);
+            UnityEngine.Events.UnityAction use = MainUseAction(item);
+            Button main = UiKit.Button(selectedPanel, "Main Use", useLabel, PanelTextSize, () =>
+            {
+                UiKit.ReleaseFocus();
+                use();
+            });
+            var mainRt = (RectTransform)main.transform;
+            mainRt.anchorMin = mainRt.anchorMax = mainRt.pivot = new Vector2(0f, 1f);
+            mainRt.sizeDelta = new Vector2(220f, 50f);
+            mainRt.anchoredPosition = new Vector2(0f, -156f);
         }
-        Column(rt, $"×{quantity}", QtyMin, QtyMax, TextAnchor.MiddleRight, UiKit.Ink, 21, 0f, 0f, 0.5f);
-        Column(rt, $"{item.WeightKg * quantity:0.0} kg", QtyMax, WeightMax, TextAnchor.MiddleRight, UiKit.Ink, 21, 0f, 8f, 0.5f);
-
-        // Line two: the stepper (the most is what is carried), what the row's queue is doing, then the buttons from the right.
-        QuantityStepper stepper = QuantityStepper.Create(rt, amounts.TryGetValue(item.Id, out int chosen) ? chosen : 1, quantity);
-        RectTransform stepperRt = stepper.Root;
-        stepperRt.anchorMin = stepperRt.anchorMax = stepperRt.pivot = Vector2.zero;
-        stepperRt.anchoredPosition = new Vector2(inset, ControlY);
-
-        Button AddButton(string label, float fromRight, float width, UnityEngine.Events.UnityAction onClick)
+        if (InventoryManager.CanHotkey(item.Id) && inv != null)
         {
-            Button b = UiKit.Button(rt, label, label, 18, onClick);
+            int slot = inv.HotkeySlotOf(item.Id);
+            PanelText("Key", slot >= 0 ? $"On key {InventoryManager.HotkeyLabel(slot)}" : "<color=#6B5538>Not on a key</color>",
+                      PanelTextSize, useLabel != null ? 236f : 0f, 156f, 50f, UiKit.Ink);
+        }
+
+        // The stepper (the most is what is carried), then the buttons that use it, then what the queue is doing.
+        const float StepperTop = 216f, ButtonsTop = 262f, ButtonHeight = 42f, InfoTop = 312f;
+        QuantityStepper stepper = QuantityStepper.Create(selectedPanel, amounts.TryGetValue(item.Id, out int chosen) ? chosen : 1, quantity);
+        RectTransform stepperRt = stepper.Root;
+        stepperRt.anchorMin = stepperRt.anchorMax = stepperRt.pivot = new Vector2(0f, 1f);
+        stepperRt.anchoredPosition = new Vector2(0f, -StepperTop);
+
+        Button AddButton(string label, float x, float width, UnityEngine.Events.UnityAction onClick)
+        {
+            Button b = UiKit.Button(selectedPanel, label, label, 22, onClick);
             QuantityStepper.Style(b);
             var brt = (RectTransform)b.transform;
-            brt.anchorMin = brt.anchorMax = brt.pivot = new Vector2(1f, 0f);
-            brt.sizeDelta = new Vector2(width, QuantityStepper.Height);
-            brt.anchoredPosition = new Vector2(-fromRight, ControlY);
+            brt.anchorMin = brt.anchorMax = brt.pivot = new Vector2(0f, 1f);
+            brt.sizeDelta = new Vector2(width, ButtonHeight);
+            brt.anchoredPosition = new Vector2(x, -ButtonsTop);
             return b;
         }
 
@@ -554,9 +690,22 @@ public class InventoryScreen : GameScreen
             move(shift, stepper.Amount);
         };
 
-        Button drop = AddButton("Drop", 8f, 112f, Act((shift, n) => DropItem(item, n, shift)));
+        Button drop = AddButton("Drop", 0f, 130f, Act((shift, n) => DropItem(item, n, shift)));
         Text dropLabel = drop.GetComponentInChildren<Text>();
 
+        bool cookable = Cooking.IsCookable(item.Id), boilable = Cooking.IsBoilable(item.Id);
+        bool sapBoil = Cooking.IsSapBoil(item.Id); // Maple Sap boils down to Syrup in 10 L batches
+        bool lyeBoil = Cooking.IsLyeBoil(item.Id); // Lye boils down to Potash in the Potash Kettle, 3 Lye and 2 Firewood a batch
+        // (Bark is stripped at the Saw Pit with the Draw Knife since 2026-11-25, not from here.)
+        bool splittable = AxeTool.IsSplittable(item.Id) && AxeTool.AxeCarried;
+        bool refillable = item.Id == PortableLight.LampOilId && inventoryHasLantern; // Lamp Oil, while a Lantern is carried
+        bool cooks = atFire && (cookable || boilable || sapBoil || lyeBoil);
+        // Raw meat and fish get a Salt button while a Crock Pot is carried and no fire is in reach to cook them (SaltRules, Salting).
+        bool saltable = !cooks && SaltRules.Salts(item.Id) && Salting.CrockCarried;
+        // A raw Deer Hide or Small Furs gets a Salt button whenever it shows: salting a hide needs only the Salt (HideRules, Salting.SaltHides).
+        bool hideSaltable = HideRules.Salts(item.Id);
+
+        const float ActionX = 140f, ActionWidth = 140f, CancelX = 290f, CancelWidth = 110f;
         Button action = null;
         Text actionLabel = null;
         QueueRow queue = null;
@@ -566,7 +715,7 @@ public class InventoryScreen : GameScreen
         {
             PortableLight lantern = PortableLight.Instance;
             int room = lantern != null ? lantern.RefillRoom : 0;
-            action = AddButton("Refill", 126f, 118f, Act((shift, n) => RefillLantern(n, shift)));
+            action = AddButton("Refill", ActionX, ActionWidth, Act((shift, n) => RefillLantern(n, shift)));
             QuantityStepper.SetEnabled(action, lantern != null && lantern.CanRefill);
             actionText = () => room > 0 ? $"Refill {QuantityRules.MaxOf(stepper.Amount, room)}" : "Refill";
             idleInfo = room > 0 ? $"room for {room} in the tank" : "the tank is full";
@@ -575,7 +724,7 @@ public class InventoryScreen : GameScreen
         {
             AxeTool axe = AxeTool.Instance;
             int splits = axe != null ? axe.SplitCapacity(item) : 0;
-            action = AddButton("Split", 126f, 118f, Act((shift, n) => QueueSplit(item, shift ? int.MaxValue : n)));
+            action = AddButton("Split", ActionX, ActionWidth, Act((shift, n) => QueueSplit(item, shift ? int.MaxValue : n)));
             actionText = () => $"Split {Mathf.Min(stepper.Amount, Mathf.Max(1, splits))}";
             idleInfo = splits > 0 ? $"{splits} to split" : "not enough to split";
             queue = new QueueRow { item = item, split = true };
@@ -584,13 +733,13 @@ public class InventoryScreen : GameScreen
         {
             string verb = boilable || sapBoil || lyeBoil ? "Boil" : "Cook";
             string vesselId = lyeBoil ? TripodRules.KettleId : TripodRules.PotId;
-            int firewood = InventoryManager.Instance != null ? InventoryManager.Instance.Player.Count(AshRules.FirewoodId) : 0;
+            int firewood = inv != null ? inv.Player.Count(AshRules.FirewoodId) : 0;
             bool potMissing = (boilable || sapBoil || lyeBoil) && Cooking.VesselFireInReach(player, vesselId) == null; // the Pot (the Kettle for Lye) must hang on a tripod at the fire
             // The stepper counts sap in litres (Drop shares it), so a sap Boil makes one Syrup for every 10 L it shows, at least one, and never
             // more than the sap carried allows. Shift-click boils every batch there is.
             System.Func<int, int> batches = n => sapBoil ? Mathf.Max(1, n / MapleRules.SapPerSyrup) : lyeBoil ? Mathf.Max(1, n / PotashRules.LyePerPotash) : n;
             int canDo = sapBoil ? MapleRules.SyrupFrom(quantity) : lyeBoil ? PotashRules.PotashBatches(quantity, firewood) : quantity;
-            action = AddButton(verb, 126f, 118f, Act((shift, n) => QueueCooking(item, shift ? int.MaxValue : batches(n))));
+            action = AddButton(verb, ActionX, ActionWidth, Act((shift, n) => QueueCooking(item, shift ? int.MaxValue : batches(n))));
             QuantityStepper.SetEnabled(action, QuantityRules.MaxOf(canDo, potMissing ? 0 : QuantityRules.MaxAmount) > 0); // boiling needs the Pot hung on a tripod
             actionText = () => sapBoil || lyeBoil ? $"Boil {Mathf.Min(batches(stepper.Amount), Mathf.Max(1, canDo))}" : $"{verb} {stepper.Amount}";
             idleInfo = lyeBoil ? PotashRules.RowInfo(potMissing ? Cooking.BoilGate(player, vesselId) : TripodRules.Gate.Ok, quantity, firewood)
@@ -600,18 +749,18 @@ public class InventoryScreen : GameScreen
         }
         else if (saltable)
         {
-            int salt = InventoryManager.Instance != null ? InventoryManager.Instance.Player.Count(SaltRules.SaltId) : 0;
+            int salt = inv != null ? inv.Player.Count(SaltRules.SaltId) : 0;
             int canSalt = SaltRules.PiecesFor(quantity, salt, item.WeightKg);
-            action = AddButton("Salt", 126f, 118f, Act((shift, n) => { if (Salting.Salt(item, shift ? int.MaxValue : n) > 0) Refresh(); }));
+            action = AddButton("Salt", ActionX, ActionWidth, Act((shift, n) => { if (Salting.Salt(item, shift ? int.MaxValue : n) > 0) Refresh(); }));
             QuantityStepper.SetEnabled(action, canSalt > 0);
             actionText = () => $"Salt {Mathf.Min(stepper.Amount, Mathf.Max(1, canSalt))}";
             idleInfo = SaltRules.RowInfo(item.Id, salt, item.WeightKg);
         }
         else if (hideSaltable)
         {
-            int salt = InventoryManager.Instance != null ? InventoryManager.Instance.Player.Count(HideRules.SaltId) : 0;
+            int salt = inv != null ? inv.Player.Count(HideRules.SaltId) : 0;
             int canSalt = HideRules.PiecesFor(item.Id, quantity, salt);
-            action = AddButton("Salt", 126f, 118f, Act((shift, n) => { if (Salting.SaltHides(item, shift ? int.MaxValue : n) > 0) Refresh(); }));
+            action = AddButton("Salt", ActionX, ActionWidth, Act((shift, n) => { if (Salting.SaltHides(item, shift ? int.MaxValue : n) > 0) Refresh(); }));
             QuantityStepper.SetEnabled(action, canSalt > 0);
             actionText = () => $"Salt {Mathf.Min(stepper.Amount, Mathf.Max(1, canSalt))}";
             idleInfo = HideRules.RowInfo(item.Id, salt);
@@ -633,18 +782,12 @@ public class InventoryScreen : GameScreen
             actionLabel.text = actionText();
         }
 
-        // Wraps onto the row's second line instead of running under the buttons, with a margin before the first one.
-        Text info = UiKit.Text(rt, "Info", idleInfo, 16, UiKit.InkMuted, TextAnchor.MiddleLeft);
-        info.horizontalOverflow = HorizontalWrapMode.Wrap;
-        info.verticalOverflow = VerticalWrapMode.Truncate;
-        info.rectTransform.anchorMin = Vector2.zero;
-        info.rectTransform.anchorMax = new Vector2(1f, 0.5f);
-        info.rectTransform.offsetMin = new Vector2(250f - TextInset + inset, 0f);
-        info.rectTransform.offsetMax = new Vector2(action == null ? -142f : queue != null ? -368f : -268f, 0f);
+        // What the queue is doing, or the item's next step, wrapping under the buttons.
+        Text info = PanelText("Info", idleInfo ?? "", PanelTextSize, 0f, InfoTop, PanelHeight - InfoTop, UiKit.InkMuted);
 
         if (queue != null)
         {
-            Button cancel = AddButton("Cancel", 252f, 92f, () =>
+            Button cancel = AddButton("Cancel", CancelX, CancelWidth, () =>
             {
                 UiKit.ReleaseFocus();
                 CancelQueue(item, queue.split);
@@ -671,31 +814,16 @@ public class InventoryScreen : GameScreen
         Relabel();
     }
 
-    // Next slot for a Tool: 1..9, 0, then off.
-    static void CycleHotkey(ItemDefinition tool)
-    {
-        InventoryManager inventory = InventoryManager.Instance;
-        if (inventory == null)
-            return;
-        int current = inventory.HotkeySlotOf(tool.Id);
-        if (current + 1 < InventoryManager.HotkeySlots)
-            inventory.SetHotkey(current + 1, tool.Id); // none -> slot 0, then onward
-        else
-            inventory.SetHotkey(current, null);        // past the last slot: off
-        if (AudioManager.Instance != null)
-            AudioManager.Instance.Play(SoundCue.UiClick);
-    }
-
-    // Pointing at a Tool row and pressing 1-9 or 0 assigns that key to it.
+    // Pointing at a square of the grid and pressing 1-9 or 0 puts that item on the key (tools, food and water only).
     void PollHotkeyAssign()
     {
         if (GameScreens.IsTyping)
-            return; // typing a number (an amount box) must not assign a hotkey to the tool under the pointer
+            return; // typing a number (the amount box) must not set a key for the item under the pointer
 
         var keyboard = UnityEngine.InputSystem.Keyboard.current;
         var mouse = UnityEngine.InputSystem.Mouse.current;
         InventoryManager inventory = InventoryManager.Instance;
-        if (keyboard == null || mouse == null || inventory == null || toolRows.Count == 0)
+        if (keyboard == null || mouse == null || inventory == null || gridSquares.Count == 0)
             return;
 
         int pressed = -1;
@@ -710,14 +838,18 @@ public class InventoryScreen : GameScreen
         Canvas canvas = GetComponentInParent<Canvas>();
         Camera cam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
         Vector2 point = mouse.position.ReadValue();
-        foreach ((RectTransform row, ItemDefinition tool) in toolRows)
+        foreach ((Image square, ItemDefinition item) in gridSquares)
         {
-            if (row != null && RectTransformUtility.RectangleContainsScreenPoint(row, point, cam))
+            if (square == null || !RectTransformUtility.RectangleContainsScreenPoint(square.rectTransform, point, cam))
+                continue;
+            if (!InventoryManager.CanHotkey(item.Id))
             {
-                inventory.SetHotkey(pressed, tool.Id);
-                Notify($"{tool.DisplayName} is on key {InventoryManager.HotkeyLabel(pressed)}.", warning: false, seconds: 2.5f);
+                Notify("Only tools, food and water go on a quick key.");
                 return;
             }
+            inventory.SetHotkey(pressed, item.Id);
+            Notify($"{item.DisplayName} is on key {InventoryManager.HotkeyLabel(pressed)}.", warning: false, seconds: 2.5f);
+            return;
         }
     }
 
