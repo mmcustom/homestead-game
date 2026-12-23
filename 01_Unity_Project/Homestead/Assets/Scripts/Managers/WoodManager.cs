@@ -2826,9 +2826,69 @@ public class WoodManager : MonoBehaviour, ISaveable
         }
     }
 
-    // What the fences keep out at a point (a bed's centre).
+    // What the fences keep out at a point (a bed's centre), structure walls closing rings with them.
     public FenceRules.Protection FenceProtectionAt(Vector3 point) =>
-        FenceRules.ProtectionAt(FenceSegments(), new FenceRules.Point(point.x, point.z));
+        FenceRules.ProtectionAt(FenceSegments(), new FenceRules.Point(point.x, point.z), StructureWalls());
+
+    // Whether a structure is one a fence can butt up to and close a ring on (Mike, 2026-12-23): not fences, fence sites, garden beds or the cart.
+    public static bool CountsAsWall(WoodPileState state) =>
+        state != null && !IsFenceLike(state.kind) && !IsBedKind(state.kind) && state.kind != PileKind.HandCart;
+
+    List<FenceRules.Wall> wallsCache;
+    int wallsFrame = -1;
+
+    // The footprint of every structure standing that counts as a wall: the box round its solid colliders, turned with it. Worked out once a frame.
+    public List<FenceRules.Wall> StructureWalls()
+    {
+        if (wallsCache != null && wallsFrame == Time.frameCount)
+            return wallsCache;
+        wallsFrame = Time.frameCount;
+        wallsCache = new List<FenceRules.Wall>();
+        foreach (PlacedStructure s in FindObjectsByType<PlacedStructure>(FindObjectsSortMode.None))
+            AddWall(s.transform, s.State);
+        foreach (WoodPile p in FindObjectsByType<WoodPile>(FindObjectsSortMode.None))
+            AddWall(p.transform, p.State);
+        foreach (Shelter s in FindObjectsByType<Shelter>(FindObjectsSortMode.None))
+            AddWall(s.transform, s.State);
+        return wallsCache;
+    }
+
+    void AddWall(Transform root, WoodPileState state)
+    {
+        if (!CountsAsWall(state))
+            return;
+        bool any = false;
+        float minX = float.MaxValue, maxX = float.MinValue, minZ = float.MaxValue, maxZ = float.MinValue;
+        foreach (Collider c in root.GetComponentsInChildren<Collider>())
+        {
+            if (!c.enabled || c.isTrigger)
+                continue;
+            Bounds b = c.bounds;
+            for (int i = 0; i < 4; i++)
+            {
+                var corner = new Vector3((i & 1) == 0 ? b.min.x : b.max.x, b.center.y, (i & 2) == 0 ? b.min.z : b.max.z);
+                if (c is BoxCollider box)
+                {
+                    Vector3 h = box.size * 0.5f;
+                    corner = box.transform.TransformPoint(box.center + new Vector3((i & 1) == 0 ? -h.x : h.x, 0f, (i & 2) == 0 ? -h.z : h.z));
+                }
+                Vector3 local = root.InverseTransformPoint(corner);
+                minX = Mathf.Min(minX, local.x);
+                maxX = Mathf.Max(maxX, local.x);
+                minZ = Mathf.Min(minZ, local.z);
+                maxZ = Mathf.Max(maxZ, local.z);
+                any = true;
+            }
+        }
+        if (!any)
+            return;
+        FenceRules.Point W(float x, float z)
+        {
+            Vector3 w = root.TransformPoint(new Vector3(x, 0f, z));
+            return new FenceRules.Point(w.x, w.z);
+        }
+        wallsCache.Add(new FenceRules.Wall { a = W(minX, minZ), b = W(maxX, minZ), c = W(maxX, maxZ), d = W(minX, maxZ) });
+    }
 
     public static readonly PileKind[] Buildable =
         { PileKind.WoodStorage, PileKind.RockStorage, PileKind.WaterBarrelSite, PileKind.RainBarrelSite, PileKind.FoodCacheSite, PileKind.WoodShedSite, PileKind.StorageBin, PileKind.SaltBarrel, PileKind.CompostBin, PileKind.DryingRack, PileKind.HideFrame, PileKind.ToolRack, PileKind.TarpShelter, PileKind.Tent, PileKind.LeanTo, PileKind.CabinBlueprintSite, PileKind.StepLadder6, PileKind.StepLadder8, PileKind.StepLadder10,

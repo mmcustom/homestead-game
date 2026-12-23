@@ -165,7 +165,39 @@ public static class FenceRules
         public bool snapped, closes;
     }
 
-    public static Placement Place(IList<Segment> standing, Point aim, Type type, float freeYaw)
+    // --- Structure walls (Mike, 2026-12-23) ---
+
+    // A spot on a structure's wall near the aim, found by the placement code: the point on the wall (at a corner when one is near) and the way out
+    // from the wall, flat on the ground.
+    public struct WallSnap
+    {
+        public Point point, outward;
+    }
+
+    public const float CornerSnapMetres = 0.5f; // a wall spot this close to a corner of the structure moves onto the corner
+
+    // The corner nearest a spot on a wall, when one is within CornerSnapMetres; otherwise the spot itself.
+    public static Point SnapToCorner(Point onWall, IList<Point> corners)
+    {
+        Point best = onWall;
+        float bestDistance = CornerSnapMetres;
+        foreach (Point c in corners)
+        {
+            float d = Point.Distance(c, onWall);
+            if (d <= bestDistance)
+            {
+                bestDistance = d;
+                best = c;
+            }
+        }
+        return best;
+    }
+
+    public static Placement Place(IList<Segment> standing, Point aim, Type type, float freeYaw) => Place(standing, aim, type, freeYaw, null);
+
+    // As above, and with a structure's wall near the aim (and no fence end nearer) the panel starts on the wall and runs out from it: toward the aim
+    // when the aim is off to the side (at a corner), straight out otherwise.
+    public static Placement Place(IList<Segment> standing, Point aim, Type type, float freeYaw, WallSnap? wall)
     {
         float full = FullLength(type);
         List<Point> free = FreeEnds(standing);
@@ -180,14 +212,24 @@ public static class FenceRules
                 start = i;
             }
         }
-        if (start < 0)
+        bool fromWall = wall.HasValue && Point.Distance(wall.Value.point, aim) <= best;
+        if (start < 0 && !fromWall)
             return new Placement { x = aim.x, z = aim.z, yaw = freeYaw, length = full };
 
-        Point a = free[start];
+        Point a = fromWall ? wall.Value.point : free[start];
         float dx = aim.x - a.x, dz = aim.z - a.z;
         float len = (float)Math.Sqrt(dx * dx + dz * dz);
-        // Aiming right at the end: carry on the way its own panel runs.
-        Point dir = len > 0.05f ? new Point(dx / len, dz / len) : AwayFrom(standing, a);
+        Point dir;
+        if (fromWall)
+        {
+            Point o = wall.Value.outward;
+            bool aside = len > 0.3f && (dx * o.x + dz * o.z) / len < 0.95f && (dx * o.x + dz * o.z) > 0f;
+            dir = aside ? new Point(dx / len, dz / len) : o;
+            start = -1; // every fence end may be the one it closes on
+        }
+        else
+            // Aiming right at the end: carry on the way its own panel runs.
+            dir = len > 0.05f ? new Point(dx / len, dz / len) : AwayFrom(standing, a);
         var b = new Point(a.x + dir.x * full, a.z + dir.z * full);
         // Another free end lying along the way (within CloseMetres of the full panel's line) is where it stops: the panel is cut to reach it and closes the gap.
         var line = new Segment { a = a, b = b };
@@ -233,12 +275,18 @@ public static class FenceRules
     // start) within SnapMetres of the aim, the run goes to it and closes: one section stretched or shrunk to fit when the gap is at most a section plus
     // CloseMetres, otherwise full sections first and the last one fitted. Gaps under MinLength are not closed. With nothing to close on, one full section
     // toward the aim (or on the way the line runs, with the aim on its end).
-    public static List<Placement> Run(Point from, Point aim, IList<Segment> standing, Point? lineStart, Type type)
+    public static List<Placement> Run(Point from, Point aim, IList<Segment> standing, Point? lineStart, Type type) =>
+        Run(from, aim, standing, lineStart, type, null);
+
+    // As above, with a structure's wall near the aim as one more place to close on: the line ends on the wall.
+    public static List<Placement> Run(Point from, Point aim, IList<Segment> standing, Point? lineStart, Type type, WallSnap? wall)
     {
         float full = FullLength(type);
         var targets = new List<Point>(FreeEnds(standing));
         if (lineStart.HasValue)
             targets.Add(lineStart.Value);
+        if (wall.HasValue)
+            targets.Add(wall.Value.point);
         bool haveTarget = false;
         Point target = default;
         float best = SnapMetres;
@@ -345,6 +393,85 @@ public static class FenceRules
                 tight.Add(s);
         }
         return new Protection { rabbits = Inside(Rings(tight), bed), deer = Inside(Rings(deerOnly), bed) };
+    }
+
+    // --- Rings closed on structure walls (Mike, 2026-12-23) ---
+
+    // A structure's footprint on the ground: its four corners in order round it.
+    public struct Wall
+    {
+        public Point a, b, c, d;
+    }
+
+    public const float WallTouchMetres = 0.3f; // a fence end this close to a footprint (or inside it) is up against that structure
+
+    // As above, with structures' walls standing in for fence: the free fence ends up against the same structure are joined across it, in pairs, nearest
+    // first, so a fence run from a wall round to the same wall (or between two buildings) closes a ring. A wall keeps deer out too, so the joins count in
+    // both rings; each ring is joined from its own fence, so a wattle end is never joined into the deer ring.
+    public static Protection ProtectionAt(IList<Segment> fences, Point bed, IList<Wall> walls)
+    {
+        if (walls == null || walls.Count == 0)
+            return ProtectionAt(fences, bed);
+        var deerOnly = new List<Segment>();
+        var tight = new List<Segment>();
+        foreach (Segment s in fences)
+        {
+            if (DeerProof(s.type))
+                deerOnly.Add(s);
+            if (s.type != Type.SplitRail)
+                tight.Add(s);
+        }
+        return new Protection { rabbits = Inside(Rings(WithWalls(tight, walls)), bed), deer = Inside(Rings(WithWalls(deerOnly, walls)), bed) };
+    }
+
+    // The fence with a join added across each structure between pairs of its free ends that are up against it.
+    public static List<Segment> WithWalls(IList<Segment> fences, IList<Wall> walls)
+    {
+        var all = new List<Segment>(fences);
+        List<Point> free = FreeEnds(fences);
+        foreach (Wall wall in walls)
+        {
+            var touching = new List<Point>();
+            foreach (Point end in free)
+                if (Touches(wall, end))
+                    touching.Add(end);
+            // Nearest pairs first: two gardens on two sides of a barn each join their own ends.
+            while (touching.Count >= 2)
+            {
+                int bi = 0, bj = 1;
+                float best = float.MaxValue;
+                for (int i = 0; i < touching.Count; i++)
+                    for (int j = i + 1; j < touching.Count; j++)
+                    {
+                        float d = Point.Distance(touching[i], touching[j]);
+                        if (d < best)
+                        {
+                            best = d;
+                            bi = i;
+                            bj = j;
+                        }
+                    }
+                all.Add(new Segment { a = touching[bi], b = touching[bj], type = Type.Deer });
+                touching.RemoveAt(bj);
+                touching.RemoveAt(bi);
+            }
+        }
+        return all;
+    }
+
+    // Whether a point is inside a footprint or within WallTouchMetres of its edge.
+    public static bool Touches(Wall wall, Point p)
+    {
+        Point[] c = { wall.a, wall.b, wall.c, wall.d };
+        var edges = new List<Segment>();
+        for (int i = 0; i < 4; i++)
+        {
+            var edge = new Segment { a = c[i], b = c[(i + 1) % 4] };
+            if (DistanceToSegment(p, edge) <= WallTouchMetres)
+                return true;
+            edges.Add(edge);
+        }
+        return Inside(edges, p);
     }
 
     // --- Raids (light nibbling) ---

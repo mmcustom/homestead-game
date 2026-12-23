@@ -166,11 +166,11 @@ public class GardenGB4Tests
     public void TheWorldWiresItUp()
     {
         string beds = SourceText("Scripts/World/GardenBeds.cs");
-        Assert.That(beds, Does.Contain("FenceRules.ProtectionAt(fences, new FenceRules.Point(bed.position.x, bed.position.z))"));
+        Assert.That(beds, Does.Contain("FenceRules.ProtectionAt(fences, new FenceRules.Point(bed.position.x, bed.position.z), walls)"));
         Assert.That(beds, Does.Contain("FenceRules.ProtectionText(WoodManager.Instance.FenceProtectionAt(s.position))"));
         string place = SourceText("Scripts/Player/PlacementMode.cs");
         // The fence is laid out as a whole line now (Fence_Layout_and_Supply.md, 2026-12-07): the first section still snaps with FenceRules.Place, then sites are laid.
-        Assert.That(place, Does.Contain("FenceRules.Place(standing, aim, LineType, yaw)"));
+        Assert.That(place, Does.Contain("FenceRules.Place(standing, aim, LineType, yaw, wall)"));
         Assert.That(place, Does.Contain("WoodManager.Instance.PlanFenceSite(SiteTypeFor(i), LineType, spots[i], run[i].yaw, run[i].length)"));
         string ps = SourceText("Scripts/World/PlacedStructure.cs");
         Assert.That(ps, Does.Contain("gateLeaf = FenceVisuals.GateLeaf(transform, state, gateHeight);"));

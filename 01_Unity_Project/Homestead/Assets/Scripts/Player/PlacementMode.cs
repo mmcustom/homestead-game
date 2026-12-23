@@ -475,14 +475,15 @@ public class PlacementMode : MonoBehaviour
         {
             var aim = new FenceRules.Point(ray.point.x, ray.point.z);
             List<FenceRules.Segment> standing = WoodManager.Instance.FenceSegments(true);
+            FenceRules.WallSnap? wall = WallSnapAt(ray);
             if (laid.Count == 0)
-                run.Add(FenceRules.Place(standing, aim, LineType, yaw));
+                run.Add(FenceRules.Place(standing, aim, LineType, yaw, wall));
             else
             {
                 FenceRules.Point end = laidEnds[laidEnds.Count - 1];
                 stopHere = FenceRules.Point.Distance(end, aim) <= StopMetres;
                 if (!stopHere)
-                    run = FenceRules.Run(end, aim, standing, lineStart, LineType);
+                    run = FenceRules.Run(end, aim, standing, lineStart, LineType, wall);
             }
             valid = run.Count > 0;
             reason = "";
@@ -541,6 +542,83 @@ public class PlacementMode : MonoBehaviour
         LayRun(run, spots);
         if (laid.Count > 0 && (closes || kind == PileKind.FenceGate))
             End(LaidMessage);
+    }
+
+    // The wall of a structure near the aim (Mike, 2026-12-23): the nearest point on a structure's collider within FenceRules.SnapMetres, at waist height
+    // and flat on the ground, moved onto a corner of a box collider when one is near. Aiming at the wall itself counts, from just outside it. Fences, fence
+    // sites, garden beds and the cart are not walls. A collider it can't measure (a concave mesh) is passed over.
+    FenceRules.WallSnap? WallSnapAt(RaycastHit ray)
+    {
+        Vector3 q = ray.point;
+        if (WallOwner(ray.collider) != null)
+        {
+            var n = new Vector3(ray.normal.x, 0f, ray.normal.z);
+            if (n.sqrMagnitude > 0.01f)
+                q += n.normalized * 0.3f;
+        }
+        Terrain terrain = Terrain.activeTerrain;
+        if (terrain != null)
+            q.y = terrain.SampleHeight(q) + terrain.transform.position.y;
+        q.y += 0.6f;
+
+        Collider bestCollider = null;
+        Vector3 bestPoint = default, bestOut = default;
+        float bestDistance = FenceRules.SnapMetres;
+        foreach (Collider collider in Physics.OverlapSphere(q, FenceRules.SnapMetres, ~0, QueryTriggerInteraction.Ignore))
+        {
+            if (WallOwner(collider) == null)
+                continue;
+            Vector3 c = collider.ClosestPoint(q);
+            var flat = new Vector3(q.x - c.x, 0f, q.z - c.z);
+            float d = flat.magnitude;
+            if (d < 0.01f || d > bestDistance)
+                continue; // inside it, right under a roof edge, or a shape it can't measure
+            bestDistance = d;
+            bestCollider = collider;
+            bestPoint = c;
+            bestOut = flat / d;
+        }
+        if (bestCollider == null)
+            return null;
+
+        var point = new FenceRules.Point(bestPoint.x, bestPoint.z);
+        if (bestCollider is BoxCollider box)
+        {
+            Vector3 h = box.size * 0.5f;
+            var corners = new List<FenceRules.Point>();
+            for (int sx = -1; sx <= 1; sx += 2)
+                for (int sz = -1; sz <= 1; sz += 2)
+                {
+                    Vector3 w = box.transform.TransformPoint(box.center + new Vector3(sx * h.x, -h.y, sz * h.z));
+                    corners.Add(new FenceRules.Point(w.x, w.z));
+                }
+            point = FenceRules.SnapToCorner(point, corners);
+        }
+        return new FenceRules.WallSnap { point = point, outward = new FenceRules.Point(bestOut.x, bestOut.z) };
+    }
+
+    // The structure a collider belongs to, when it is one a fence can butt up to.
+    static WoodPileState WallOwner(Collider collider)
+    {
+        if (collider == null)
+            return null;
+        WoodPileState state = null;
+        PlacedStructure placed = collider.GetComponentInParent<PlacedStructure>();
+        if (placed != null)
+            state = placed.State;
+        else
+        {
+            WoodPile pile = collider.GetComponentInParent<WoodPile>();
+            if (pile != null)
+                state = pile.State;
+            else
+            {
+                Shelter shelter = collider.GetComponentInParent<Shelter>();
+                if (shelter != null)
+                    state = shelter.State;
+            }
+        }
+        return WoodManager.CountsAsWall(state) ? state : null;
     }
 
     // Lays the sections of one click as Fence Sites, in order, and moves the line's end along.

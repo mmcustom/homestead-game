@@ -125,7 +125,8 @@ public static class GoatShed
         var cells = new List<Vector2>();
         if (WoodManager.Instance == null)
             return cells;
-        List<FenceRules.Segment> rings = FenceRules.Rings(WoodManager.Instance.FenceSegments());
+        // A pen fenced against the shed's (or any building's) walls is closed by them (Mike, 2026-12-23).
+        List<FenceRules.Segment> rings = FenceRules.Rings(FenceRules.WithWalls(WoodManager.Instance.FenceSegments(), WoodManager.Instance.StructureWalls()));
         if (rings.Count < 3)
             return cells;
         float g = GoatRules.PenGridMetres;
@@ -174,7 +175,7 @@ public static class GoatShed
                 if (FenceRules.DeerProof(seg.type))
                     tall.Add(seg);
             Vector3 front = FrontPoint(shed);
-            proof = FenceRules.Inside(FenceRules.Rings(tall), new FenceRules.Point(front.x, front.z));
+            proof = FenceRules.Inside(FenceRules.Rings(FenceRules.WithWalls(tall, WoodManager.Instance.StructureWalls())), new FenceRules.Point(front.x, front.z));
         }
         shed.cropFlags = proof ? shed.cropFlags | GoatRules.GoatProofFlag : shed.cropFlags & ~GoatRules.GoatProofFlag;
         shed.digProgress = Mathf.Min(GrassKg(shed), shed.chillDays * GoatRules.GrassCapKgPerM2);
