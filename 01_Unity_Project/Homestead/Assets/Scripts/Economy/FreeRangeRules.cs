@@ -61,6 +61,23 @@ public static class FreeRangeRules
     public static int NestRoom(int eggs) => eggs >= HiddenNestCap ? 0 : HiddenNestCap - eggs;
     public static bool NestSpoiled(int firstEggDay, int today) => today - firstEggDay >= HiddenNestSpoilDays;
 
+    // The straw nest model's bowl floor, above the ground (livestock_hidden_nest, 2026-12-23).
+    public const float HiddenNestFloor = 0.075f;
+
+    // Where egg i of a clutch lies in the nest (centre at 0, 0): one in the middle, a ring of six round it,
+    // then the rest (up to the cap of 12) resting on top of those in a smaller ring. floor is the bowl's floor height.
+    public static void NestEggSpot(int i, float floor, out float x, out float y, out float z)
+    {
+        float r, a, up;
+        if (i <= 0) { r = 0f; a = 0f; up = 0.02f; }
+        else if (i <= 6) { r = 0.05f; a = (i - 1) * 60f; up = 0.025f; }
+        else { r = 0.04f; a = (i - 7) * 72f + 36f; up = 0.055f; }
+        double rad = a * System.Math.PI / 180.0;
+        x = (float)(r * System.Math.Cos(rad));
+        z = (float)(r * System.Math.Sin(rad));
+        y = floor + up;
+    }
+
     // A spot within range of home from two numbers in [0, 1): an angle and a distance, spread evenly over the disc.
     public static void SpotAround(float homeX, float homeZ, float range, float u, float v, out float x, out float z)
     {

@@ -12,6 +12,7 @@ public class HiddenNestView : MonoBehaviour, IInteractable
     int nestId;
     int drawnEggs = -1;
     bool drawnSitting;
+    float floor;
     Transform eggsRoot;
 
     HiddenNest Nest => LivestockManager.Instance != null ? LivestockManager.Instance.Nests.Find(n => n.id == nestId) : null;
@@ -44,8 +45,14 @@ public class HiddenNestView : MonoBehaviour, IInteractable
         p.y = Ground(p);
         go.transform.position = p;
         var art = Resources.Load<GameObject>(ArtPath);
-        if (art != null)
-            Instantiate(art, go.transform, false);
+        bool hasModel = art != null;
+        if (hasModel)
+        {
+            GameObject model = Instantiate(art, go.transform, false);
+            model.transform.localRotation = Quaternion.Euler(0f, (nest.id * 137.5f) % 360f, 0f);
+            foreach (Collider c in model.GetComponentsInChildren<Collider>())
+                Destroy(c);
+        }
         else
         {
             var scrape = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -59,6 +66,7 @@ public class HiddenNestView : MonoBehaviour, IInteractable
         box.size = new Vector3(0.45f, 0.25f, 0.45f);
         var view = go.AddComponent<HiddenNestView>();
         view.nestId = nest.id;
+        view.floor = hasModel ? FreeRangeRules.HiddenNestFloor : 0.01f; // the drawn scrape is only 2 cm thick
         return view;
     }
 
@@ -79,8 +87,8 @@ public class HiddenNestView : MonoBehaviour, IInteractable
             var egg = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             Destroy(egg.GetComponent<Collider>());
             egg.transform.SetParent(eggsRoot, false);
-            float a = i * 2.4f, r = 0.03f + 0.012f * i;
-            egg.transform.localPosition = new Vector3(Mathf.Cos(a) * r, 0.04f, Mathf.Sin(a) * r);
+            FreeRangeRules.NestEggSpot(i, floor, out float x, out float y, out float z);
+            egg.transform.localPosition = new Vector3(x, y, z);
             egg.transform.localScale = new Vector3(0.045f, 0.06f, 0.045f);
             egg.GetComponent<Renderer>().material.color = Shell;
         }
