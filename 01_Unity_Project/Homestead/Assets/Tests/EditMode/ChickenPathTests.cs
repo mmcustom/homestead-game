@@ -50,6 +50,14 @@ public class ChickenPathTests
         Assert.That(winding, Is.EqualTo(new[] { "A", "B", "C" }), "nothing in sight: every leg is kept");
     }
 
+    // Goats only walk within their pen, but an L-shaped pen (or a fence run into it) let them cut across a fence the same way.
+    [Test]
+    public void PennedGoatsDoNotWalkThroughAFenceEither()
+    {
+        string herd = SourceText("Scripts/World/GoatHerd.cs");
+        StringAssert.Contains("!CrossesShed(from, p) && FreeRangeRoam.ClearPath(from, p, false)", herd);
+    }
+
     [Test]
     public void TheFlockChecksItsLegsWalksHomeByItsTrailAndKeepsWalking()
     {

@@ -12,7 +12,7 @@ public class GoatWalkFixTests
     {
         string herd = SourceText("Scripts/World/GoatHerd.cs");
         Assert.That(herd, Does.Contain("NextDaySpot(g.body.position)"));
-        Assert.That(herd, Does.Contain("if (!CrossesShed(from, p))"));
+        Assert.That(herd, Does.Contain("if (!CrossesShed(from, p) &&"));
         Assert.That(herd, Does.Contain("if (!InShed(p))"));
     }
 

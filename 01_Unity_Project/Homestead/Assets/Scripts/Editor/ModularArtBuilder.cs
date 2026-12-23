@@ -11,6 +11,7 @@ using Scene = UnityEngine.SceneManagement.Scene;
 //   * HDRP Lit materials are made from the PNGs, copied from an existing project material (as PackPropBuilder does) so the keywords are right.
 //   * Colliders: a box for footing and floor tiles, a mesh collider per mesh for everything else.
 //   * The window walls get the six-pane sash as a child "Sash" (the side walls' half a log higher); the gable's window has its sash in its model.
+//   * The fireplace's Hearth & Firebox gets its inside stone surround, raised hearth and mantel as a child "Surround".
 public static class ModularArtBuilder
 {
     const string Dir = "Assets/Resources/Art/Modular/";
@@ -32,6 +33,7 @@ public static class ModularArtBuilder
         { "mod_log_wall_log", "mod_log_wall_log" }, { "mod_log_wall_end", "mod_log_wall_end" }, { "mod_log_wall_chink", "mod_log_wall_chink" },
         { "mod_footing_stone", "mod_footing_stone" }, { "mod_floor_plank", "mod_floor_plank" }, { "mod_roof_shake", "mod_roof_shake" },
         { "Material_0", "mod_cabin_door" }, { "mod_window_glass", null }, { "mod_fireplace_stone", "mod_fireplace_stone" },
+        { "mod_hearth_stone", "mod_hearth_stone" }, { "mod_mantel_wood", "mod_mantel_wood" },   // the fireplace's inside surround (2026-12-23)
     };
 
     [MenuItem("Homestead/Art/Build Modular Cabin Prefabs")]
@@ -141,6 +143,10 @@ public static class ModularArtBuilder
             UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root, scene);
             if (Model(id, root.transform, scene, materials, "Model") == null)
                 return id + " (missing FBX)";
+            // Inside the room, the fireplace's stone surround, raised hearth and log mantel (Mike, 2026-12-23; Art/Blender_Work/fireplace_surround),
+            // in the same wall frame as the hearth piece.
+            if (id == "mod_fireplace_hearth")
+                Model("mod_fireplace_surround", root.transform, scene, materials, "Surround");
             if (id == "mod_window_wall" || id == "mod_window_wall_side")   // the gable's small window has its own sash in its model
             {
                 GameObject sash = Model("mod_window_sash", root.transform, scene, materials, "Sash");

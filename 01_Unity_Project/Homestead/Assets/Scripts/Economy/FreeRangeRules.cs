@@ -19,6 +19,9 @@ public static class FreeRangeRules
         freeRange && !doorShut && hourOfDay >= OutFromHour && hourOfDay < HomeByHour;
 
     // --- Who goes out ---
+    public const float KidFollowsDays = 60f;  // goat kids under this age go where their mother goes (chicks follow the hens)
+    // Free-range goats (FR2) leave their pen through its gate, hop a wattle one, or walk straight out with no pen. A deer-fence pen with no gate keeps them in.
+    public static bool GoatsCanLeave(bool pen, bool goatProof, bool gate) => !pen || !goatProof || gate;
     public static bool StaysHome(bool ailing, bool sittingInBox, bool away) => ailing || sittingInBox || away;
     public static bool GoesOut(bool freeRange, bool doorShut, float hourOfDay, bool staysHome) =>
         freeRange && !doorShut && !staysHome && IsOutHour(hourOfDay);
@@ -54,6 +57,7 @@ public static class FreeRangeRules
     public const float SaplingBrowseChance = 0.5f;
     public const int SaplingSmallDays = 35;
     public const int SaplingSetbackDays = 14;
+    public const int BrowseHour = 12;             // goats out roll for a sapling once a day, at noon
 
     // --- Hidden nests (chickens) ---
     public const int HiddenNestHour = 8;          // a hen starts laying out at 8 a.m., and stale nests are swept then

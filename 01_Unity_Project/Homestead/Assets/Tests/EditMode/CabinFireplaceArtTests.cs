@@ -33,7 +33,12 @@ public class CabinFireplaceArtTests
     [Test]
     public void TheHearthIsTheWallWithTheFireboxOutside()
     {
-        var pts = Points(Load("mod_fireplace_hearth"));
+        // The wall and firebox model only: the inside stone surround and mantel (child "Surround", Mike 2026-12-23) stand in the room on purpose.
+        GameObject prefab = Load("mod_fireplace_hearth");
+        var pts = new System.Collections.Generic.List<Vector3>();
+        foreach (MeshFilter mf in prefab.transform.Find("Model").GetComponentsInChildren<MeshFilter>(true))
+            foreach (Vector3 v in mf.sharedMesh.vertices)
+                pts.Add(prefab.transform.InverseTransformPoint(mf.transform.TransformPoint(v)));
         Bounds b = BoundsOf(pts);
         Assert.That(b.max.y, Is.GreaterThan(2.7f), "the whole wall section's height");
         Assert.That(b.min.y, Is.LessThan(-0.8f), "its stone footing goes down to the ground");

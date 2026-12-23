@@ -121,10 +121,10 @@ public class lb_Bird : MonoBehaviour {
 	}
 	
 	IEnumerator FlyToTarget(Vector3 target){
-		if(Random.value < .5){
-			GetComponent<AudioSource>().PlayOneShot (flyAway1,.1f);
-		}else{
-			GetComponent<AudioSource>().PlayOneShot (flyAway2,.1f);
+		// Homestead (2026-12-23): some birds have only one fly-away clip set; play whichever exists instead of a null clip.
+		AudioClip flap = Random.value < .5 ? (flyAway1 != null ? flyAway1 : flyAway2) : (flyAway2 != null ? flyAway2 : flyAway1);
+		if(flap != null){
+			GetComponent<AudioSource>().PlayOneShot (flap,.1f);
 		}
 		flying = true;
 		landing = false;

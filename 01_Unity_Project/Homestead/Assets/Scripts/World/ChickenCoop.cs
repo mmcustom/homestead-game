@@ -3,8 +3,8 @@ using UnityEngine;
 
 // Slice L1a (Mike, 2026-11-28; Farming_and_Livestock.md; ChickenRules has the numbers and the words): the Chicken Coop standing in the world.
 //   A Chicken Coop Site (from materials) or a Chicken Coop (Kit) Site is a staged site; pounded with the Hammer it becomes a Chicken Coop, a PlacedStructure that
-//   hands its look, prompts, E and R to this class. E opens the coop screen (CoopScreen); R pours a carried bag of Chicken Feed into the feeder, or carried water
-//   (worst first) into the waterer.
+//   hands its look, prompts, E and R to this class. E opens the coop screen (CoopScreen); R fills the feeder and the waterer at once (LivestockSupply: the pack,
+//   then a barn, a barrel or the well within 50 m).
 //   Saved on its pile: soilMoisture = the feed in the feeder (kg); jobHours = the water in the waterer (L); jobCount = the eggs in the nest; chillDays = the part of
 //   an egg on its way; cropDamage = the hours the coop has gone without feed or water. The birds themselves are LivestockManager's.
 //   The house stands at the back (local -Z) and the fenced run in front (+Z); the birds (CoopFlock) wander the run by day and are shut in at night.
@@ -119,14 +119,6 @@ public static class ChickenCoop
 
     public static bool HasBirds(WoodPileState coop) => coop != null && Birds(coop) > 0;
 
-    static int WaterCarried()
-    {
-        int n = 0;
-        foreach (string id in PotashRules.WaterWorstFirst)
-            n += Carried(id);
-        return n;
-    }
-
     // --- Prompts and keys (PlacedStructure hands them here) ---
 
     public static string Header(WoodPileState s) =>
@@ -138,7 +130,11 @@ public static class ChickenCoop
     {
         if (WoodManager.HammerEquipped)
             return HasBirds(s) ? ChickenRules.BirdsFirst : "Dismantle the coop  (half its materials back)";
-        return ChickenRules.SecondaryPrompt(Carried(ChickenRules.FeedId), FeedKg(s), WaterCarried(), Mathf.FloorToInt(WaterL(s)),
+        int bags = LivestockSupply.HaveItem(ChickenRules.FeedId, s.position), water = LivestockSupply.WaterHave(s.position);
+        bool fitting = Carried(ChickenRules.AutoDoorId) > 0 && !HasAutoDoor(s) || Carried(ChickenRules.NettingId) > 0 && !HasNetting(s);
+        if (!fitting && bags > 0 && FeedKg(s) + ChickenRules.FeedBagKg <= ChickenRules.FeederCapKg + 0.01f && water > 0 && WaterL(s) < ChickenRules.WatererCapL - 0.5f)
+            return AnimalSupplyRules.Prompt;
+        return ChickenRules.SecondaryPrompt(bags, FeedKg(s), water, Mathf.FloorToInt(WaterL(s)),
             Carried(ChickenRules.AutoDoorId) > 0, HasAutoDoor(s), Carried(ChickenRules.NettingId) > 0, HasNetting(s), DoorShut(s));
     }
 
@@ -176,19 +172,33 @@ public static class ChickenCoop
             WoodManager.Instance.NotifyChanged(s);
             return ChickenRules.NettingFitted;
         }
-        return FillFeeder(s) ?? FillWaterer(s) ?? ToggleDoor(s); // nothing to fit or pour: R shuts or opens the pop door (L1c)
+        return FeedAndWater(s) ?? ToggleDoor(s); // nothing to fit or pour: R shuts or opens the pop door (L1c)
     }
 
-    // A carried bag of feed into the feeder, if a whole bag fits (null when it can't).
+    // Everything that has room, at once (Mike, 2026-12-23): the feeder bag by bag, then the waterer, from the pack, a barn, a barrel or the well.
+    public static string FeedAndWater(WoodPileState s)
+    {
+        if (s == null)
+            return null;
+        LivestockSupply.Begin();
+        var what = new List<string>();
+        bool fed = false;
+        for (int i = 0; i < 8 && FillFeeder(s) != null; i++)
+            fed = true;
+        if (fed)
+            what.Add("the feeder");
+        if (FillWaterer(s) != null)
+            what.Add("the waterer");
+        return what.Count > 0 ? AnimalSupplyRules.Filled(what, LivestockSupply.Sources) : null;
+    }
+
+    // A bag of feed into the feeder, from the pack or a barn within reach, if a whole bag fits (null when it can't).
     public static string FillFeeder(WoodPileState s)
     {
         if (s == null || Inventory == null || WoodManager.Instance == null)
             return null;
-        if (Carried(ChickenRules.FeedId) > 0 && FeedKg(s) + ChickenRules.FeedBagKg <= ChickenRules.FeederCapKg + 0.01f)
+        if (FeedKg(s) + ChickenRules.FeedBagKg <= ChickenRules.FeederCapKg + 0.01f && LivestockSupply.TakeItem(ChickenRules.FeedId, s.position))
         {
-            if (AudioManager.Instance != null)
-                AudioManager.Instance.SilenceNextRemoval();
-            Inventory.RemoveFromPlayer(ChickenRules.FeedId, 1);
             s.soilMoisture = FeedKg(s) + ChickenRules.FeedBagKg;
             if (AudioManager.Instance != null)
                 AudioManager.Instance.Play(SoundCue.Pour);
@@ -198,26 +208,15 @@ public static class ChickenCoop
         return null;
     }
 
-    // Carried water, worst first, into the waterer (null when it can't).
+    // Water into the waterer: carried (worst first), then a barrel or the well within reach (null when it can't).
     public static string FillWaterer(WoodPileState s)
     {
         if (s == null || Inventory == null || WoodManager.Instance == null)
             return null;
         int room = ChickenRules.WatererCapL - Mathf.CeilToInt(WaterL(s) - 0.001f);
-        if (WaterCarried() > 0 && room > 0)
+        int poured = room > 0 ? LivestockSupply.TakeWater(room, s.position) : 0;
+        if (poured > 0)
         {
-            int poured = 0;
-            foreach (string id in PotashRules.WaterWorstFirst)
-            {
-                if (room <= 0)
-                    break;
-                int n = Mathf.Min(room, Carried(id));
-                if (n <= 0)
-                    continue;
-                int removed = Inventory.RemoveFromPlayer(id, n);
-                room -= removed;
-                poured += removed;
-            }
             s.jobHours = Mathf.Min(ChickenRules.WatererCapL, WaterL(s) + poured);
             if (AudioManager.Instance != null)
                 AudioManager.Instance.Play(SoundCue.Pour);

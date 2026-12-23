@@ -509,7 +509,7 @@ Chickens live in a Chicken Coop: a henhouse with nest boxes and roosts, and a fe
 
 Order birds on the phone (Contractors) or from the coop screen (E at the coop): a starter flock of 6 hens and a rooster for $200, or a hen or rooster on its own. They are delivered to the coop the next morning. By day they wander the run; at night they roost inside.
 
-Every bird eats and drinks every hour, even while you are away or asleep. Carry a bag of Chicken Feed (Trading Post) or water and press R at the coop to fill the feeder and waterer. A bag lasts a starter flock about four weeks; the waterer about ten days.
+Every bird eats and drinks every hour, even while you are away or asleep. Press R at the coop to fill the feeder and waterer: the Chicken Feed (Trading Post) comes from your pack or a Pole Barn within 50 m, and the water from what you carry or a Water Barrel or well within 50 m. A bag lasts a starter flock about four weeks; the waterer about ten days.
 
 Hens lay most in spring and summer and least in winter. Collect the eggs from the coop screen, then cook them at a fire or sell them. With no feed or water the hens stop laying within a day; after three days they sicken, and a sick bird left unfed will die. Fed again, they mend. Sell a bird you no longer want from the coop screen.
 
@@ -553,7 +553,7 @@ Goats live in a Goat Shed: a three-sided shed with a hay rack and a water trough
 
 Give them a pen: build a closed ring of fence around the shed (any fence, with a gate to get in). The shed screen shows the pen's size and the grass in it. From spring to fall the grass grows and the goats graze it; a pen of about 200 square metres, a wattle ring six sections a side, keeps one goat in grass. In winter no grass grows, and a small pen is soon grazed bare.
 
-Then they eat Hay. Buy bales at the Trading Post and press R at the shed to put one in the rack (it holds four). Each goat eats about 2 kg a day and drinks about 4 L; carry water and press R to fill the trough. With no pen at all they stay by the shed and live on Hay.
+Then they eat Hay. Buy bales at the Trading Post and press R at the shed to fill the rack (it holds four). Each goat eats about 2 kg a day and drinks about 4 L; the same R fills the trough. The Hay can come from your pack or a Pole Barn within 50 m, and the water from what you carry or a Water Barrel or well within 50 m. With no pen at all they stay by the shed and live on Hay.
 
 Order goats on the phone (Contractors) or from the shed screen (E): a starter herd of two does and a buck for $700, or a doe or buck on its own. They arrive the next morning. Like the chickens, goats left without food or water go hungry, then sicken after three days, and a sick goat left unfed dies. Sell one you no longer want from the shed screen.
 
@@ -647,7 +647,7 @@ Trigger: placing a Rabbitry or its site, opening the rabbitry screen, ordering r
 
 Rabbits live in a Rabbitry: a small shed with a wall of eight wire cages, a hay rack, a pellet feeder, a box for greens and water crocks. Build it from the Build tab (Farming and Livestock): mark out the site, deliver 8 Lumber, 2 Logs, 2 Wire Mesh and a Box of Nails, and finish it with the Hammer. Order a starter trio (2 does and a buck, $90) on your phone or from the rabbitry screen (E); they come the next morning.
 
-Press R at the rabbitry to put in Hay, a bag of Rabbit Pellets (Trading Post), greens (Tall Grass, Lettuce, Kale or Carrots) or water. Fence a ring at its door for a run: by day, with the door open, the rabbits go out and graze it. A rabbit eats little, but a rabbitry full of them adds up, and hungry or thirsty rabbits soon sicken.
+Press R at the rabbitry to fill everything at once: Hay and Rabbit Pellets (Trading Post) from your pack or a Pole Barn within 50 m, greens (Tall Grass, Lettuce, Kale or Carrots) from your pack, and water from what you carry or a Water Barrel or well within 50 m. Fence a ring at its door for a run: by day, with the door open, the rabbits go out and graze it. A rabbit eats little, but a rabbitry full of them adds up, and hungry or thirsty rabbits soon sicken.
 
 Rabbits breed whenever you choose. On the rabbitry screen choose a grown doe and press Breed her: she is put in with the buck, and most of the time she takes (only half the time in deep winter). A month later she kindles 4 to 8 kits (fewer in winter), which nurse in her cage for 6 weeks and are grown at 5 months. Sell the extras as breeding stock, or butcher them.
 
@@ -665,10 +665,12 @@ The pelt is Small Furs, like a trapped rabbit's: salt it to keep it, then scrape
 
 ## 57. Free-Ranging Your Animals
 
-Trigger: turning on Free range at a chicken coop.
+Trigger: turning on Free range at a chicken coop or goat shed.
 
 Free range lets your chickens out of their run to roam the yard by day. Turn it on or off on the coop screen (E): it stays as you set it, so some days they roam and some days they stay in. They go out when the door opens in the morning, wander about 30 m from the coop, and head home on their own at 7 p.m.
 
 Out in the yard they find bugs and greens, so they eat about a third less feed from spring to fall, and a little less in winter. The cost is trouble: hawks come oftener and Run Netting can't cover them, hens scratch up any garden bed without a fence around it, and now and then a hen lays in a hidden nest instead of the nest box. Look for it in the grass and press E to pick up the eggs before they spoil, in about two weeks. In spring and summer a hen may go broody on a hidden nest and sit out at night.
 
-Don't shut the door on birds that are still out: they wait outside it, and a fox can find them in the dark. Open the door and they go in.
+Goats can free-range too: turn it on at the goat shed. They leave through a Gate in their pen (or hop a wattle pen), browse about 40 m from the shed, and walk home at 7 p.m. From spring to fall browsing feeds them most of the day, so they eat far less Hay. The cost: they nibble garden beds without deer fence and browse young trees, setting them back. A deer-fence pen needs a Gate for them to get out.
+
+Don't shut the door on animals that are still out: they wait outside it, and a fox or coyote can find them in the dark. Open the door and they go in.

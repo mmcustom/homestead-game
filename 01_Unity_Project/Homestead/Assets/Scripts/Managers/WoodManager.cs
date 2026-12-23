@@ -1217,6 +1217,37 @@ public class WoodManager : MonoBehaviour, ISaveable
         return spots;
     }
 
+    // Free-range goats browse young trees (FR2): one growing sapling within range of near, below half grown and not inside a deer-fence ring, is
+    // set back (RegrowRules.BrowsedStamp). One eaten back to before its sprout is taken off the map until it sprouts again. Returns whether one was browsed.
+    public bool BrowseSapling(Vector3 near, float range)
+    {
+        if (!WorldLoaded || TimeManager.Instance == null)
+            return false;
+        int today = TimeManager.Instance.TotalDays;
+        var choices = new List<FelledTree>();
+        foreach (FelledTree entry in felled)
+        {
+            if (entry.index < 0 || entry.index >= originalTrees.Length || !growth.TryGetValue(entry.index, out float g) || !RegrowRules.Browsable(g))
+                continue;
+            Vector3 at = WorldPosition(entry.index);
+            if (FlatDistance(at, near) > range || FenceProtectionAt(at).deer)
+                continue; // out of reach, or deer fence keeps goats out
+            choices.Add(entry);
+        }
+        if (choices.Count == 0)
+            return false;
+        FelledTree pick = choices[UnityEngine.Random.Range(0, choices.Count)];
+        pick.fellStamp = RegrowRules.BrowsedStamp(pick.fellStamp, today);
+        if (RegrowRules.Stage(RegrowRules.DaysSince(pick.fellStamp, today)) == 0)
+        {
+            growth.Remove(pick.index); // eaten to the ground: the spot shows cut until it sprouts again
+            felledSet.Add(pick.index);
+        }
+        regrowDirty = true;
+        RebuildTrees(1);
+        return true;
+    }
+
     // --- Windthrow ---
 
     void Update()

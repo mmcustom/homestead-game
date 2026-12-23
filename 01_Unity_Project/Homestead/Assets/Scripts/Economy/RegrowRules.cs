@@ -86,6 +86,12 @@ public static class RegrowRules
     public static float ScaleOf(float growth) => growth >= 1f ? 1f : (float)Math.Pow(Math.Max(0f, growth), 2.0 / 3.0);
 
     public static bool StumpGone(float growth) => growth >= StumpGoneGrowth;
+
+    // Free-range goats browse young trees (FR2): a sapling below half grown can be reached. A small one (under 35 days) is eaten back to a fresh
+    // sprout; a bigger one loses 14 days of growth.
+    public static bool Browsable(float growth) => growth > 0f && growth < StumpGoneGrowth;
+    public static int BrowsedStamp(int stamp, int today) =>
+        DaysSince(stamp, today) < FreeRangeRules.SaplingSmallDays ? HeldStamp(today) : stamp + FreeRangeRules.SaplingSetbackDays;
     public static bool WindthrowEligible(float growth) => growth >= WindthrowGrowth;
 
     // Logs a felled tree gives: proportional to its size, with no forced minimum (a seedling gives none), so cutting saplings is no quicker per Log.

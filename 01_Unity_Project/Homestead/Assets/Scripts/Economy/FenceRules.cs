@@ -408,6 +408,35 @@ public static class FenceRules
         return false;
     }
 
+    // A pen's gate (free-range goats, FR2): a Gate segment with the pen on one side and the yard on the other. inside and outside are points
+    // a step either side of its middle. When a pen has more than one, the first found is used.
+    public const float GateStepMetres = 0.8f;
+    public static bool PenGate(List<Segment> fences, Func<Point, bool> inPen, out Point inside, out Point outside)
+    {
+        inside = outside = default;
+        if (fences == null || inPen == null)
+            return false;
+        foreach (Segment s in fences)
+        {
+            if (s.type != Type.Gate)
+                continue;
+            float dx = s.b.x - s.a.x, dz = s.b.z - s.a.z, len = (float)Math.Sqrt(dx * dx + dz * dz);
+            if (len < 0.01f)
+                continue;
+            var mid = new Point((s.a.x + s.b.x) / 2f, (s.a.z + s.b.z) / 2f);
+            float nx = -dz / len * GateStepMetres, nz = dx / len * GateStepMetres;
+            var one = new Point(mid.x + nx, mid.z + nz);
+            var two = new Point(mid.x - nx, mid.z - nz);
+            bool oneIn = inPen(one), twoIn = inPen(two);
+            if (oneIn == twoIn)
+                continue;
+            inside = oneIn ? one : two;
+            outside = oneIn ? two : one;
+            return true;
+        }
+        return false;
+    }
+
     // Two segments cross when each one's ends lie on opposite sides of the other (strictly: touching or running alongside doesn't count).
     static bool Cross(Point p1, Point p2, Point q1, Point q2)
     {
