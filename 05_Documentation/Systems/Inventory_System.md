@@ -213,7 +213,7 @@ Tested in Play Mode: assigning and moving slots, equip, toggle-off, a Tool that 
 - **Setting keys:** the ten key squares run along the bottom of the Inventory screen. Drag a tool, food or water from the grid onto a square to set it; drag a set square onto another to move it, or off the bar to clear it; or point at a grid square and press 1-9 / 0.
 - **HUD bar:** the same ten squares (72 px, dark) along the bottom centre of the HUD, only while playing: the item's icon, its key number, a count when more than one is carried; the held tool outlined in gold, a key whose item isn't carried dimmed, an empty key faint. It sits 24 px above the bottom edge, clear of the survival meters (bottom left), the tool status line and the interaction prompt (checked from the HUD prefab's layout).
 - **Code:** `HotkeyRules` and `InventoryGridRules` (Economy, tested), `QuickKeyStrip` / `QuickKeySquare` / `DragGhost`, `QuickKeyHud`, `GridItemDrag` / `GridSquare`, `InventoryScreen` rebuilt; `InventoryManager.CanHotkey`. Tests: `QuickKeyTests`.
-- **Not yet tested in Play Mode (left for Mike's playtest):** clicking every button in the panel for each kind of item, dragging onto the bar with a real mouse, the double-click, and the keys in play. The layout was checked by an off-screen render in the editor.
+- **Playtested by Mike 2026-12-22:** "i already playtested the inventory looks good." Committed `ef4ff189`.
 
 ---
 
