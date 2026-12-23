@@ -19,6 +19,12 @@ Rule (Mike, 2026-12-06): nothing goes into the game without a known licence that
 | Forest Environment Dynamic Nature (NatureManufacture) | Unity Asset Store | Asset Store EULA (Standard) | No | Beech trees, beech bark on the made logs and branches |
 | "Turkey and rooster duet 10/30/2020" by PianoFarm | freesound.org/s/583020 | CC BY 4.0 | **Yes: "Turkey and rooster duet 10/30/2020" by PianoFarm (freesound.org/s/583020), licensed CC BY 4.0. Cut into short clips and level-matched.** | The rooster's crows (rooster_crow_1, 2) and the wild turkeys' calls (turkey_call_1 to 7), Resources/Audio/Animals |
 | "Chicken with slight water stream near, some birds and distant music recorded in mexican village" by felix.blume | freesound.org/people/felix.blume/sounds/684937 | CC0 1.0 | No (thank felix.blume in credits if wanted) | The coop's clucking loop (coop_hens_loop, 60 s cut from 1:00 to 2:04 with a crossfaded seam), Resources/Audio/Animals |
+| "Fowl - Chicken; Baby Chick, Peep" by TheKingOfGeeks360 | freesound.org/s/826677 | CC0 1.0 | No (thank TheKingOfGeeks360 in credits if wanted) | The chicks' peeps (chick_peep_1 to 4, cut and level-matched, 2026-12-23), Resources/Audio/Animals |
+| "Chicken Cackling" by Jofae | freesound.org/s/353252 | CC0 1.0 | No (thank Jofae in credits if wanted) | A hen's egg song as she lays (hen_egg_song_1, 2026-12-23), Resources/Audio/Animals |
+| "Fowl - Turkey; Two Turkeys, Tom Gobble and Hen Cluck" by TheKingOfGeeks360 | freesound.org/s/844562 | CC0 1.0 | No (thank TheKingOfGeeks360 in credits if wanted) | The wild turkey's gobble and a hen's yelps (turkey_call_8, 9, 2026-12-23), Resources/Audio/Animals |
+| "Goat bleating" by papimre | freesound.org/s/842964 | CC0 1.0 | No (thank papimre in credits if wanted) | The goats' bleats (goat_bleat_1 to 10, cut and level-matched, 2026-12-23), Resources/Audio/Animals |
+| "Electric Drill" by innov8_Music | freesound.org/s/871631 | CC0 1.0 | No (thank innov8_Music in credits if wanted) | The cordless Impact Driver (tool_impact_driver, 2026-12-23), Resources/Audio/Tools |
+| "Circular Saw" by derjuli | freesound.org/s/448133 | CC0 1.0 | No (thank derjuli in credits if wanted) | The cordless Circular Saw (tool_circular_saw, 2026-12-23), Resources/Audio/Tools |
 
 ## Collected, not in the game yet (licence clear)
 

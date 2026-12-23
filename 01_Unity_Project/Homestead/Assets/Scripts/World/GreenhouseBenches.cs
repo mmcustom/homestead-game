@@ -226,9 +226,30 @@ public static class GreenhouseBenches
         }
         if (!HasTray(state))
             return;
-        // The tray and its seedlings, in rows.
-        float trayW = Mathf.Min(width - 0.2f, 1.2f), trayD = d - 0.15f;
-        Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, h + 0.03f, 0f), new Vector3(trayW, 0.06f, trayD)), Soil);
+        // The tray and its seedlings, in rows. Mike's trays (2026-12-23): three of his soil trays in a row with the shoots coming up in them, his ready
+        // tray once they are ready; without the art, the soil block as before.
+        float trayW = Mathf.Min(width - 0.2f, 1.2f), trayD = d - 0.15f, soilTop = h + 0.06f;
+        GameObject trayArt = Resources.Load<GameObject>("Art/" + GlassHouseRules.TrayArtId(Ready(state), Dead(state)));
+        if (trayArt != null)
+        {
+            float step = GlassHouseRules.TraySize + 0.01f;
+            trayW = GlassHouseRules.TraysPerBench * step - 0.01f;
+            trayD = GlassHouseRules.TraySize - 0.04f;
+            soilTop = h + GlassHouseRules.TraySoilTop;
+            for (int i = 0; i < GlassHouseRules.TraysPerBench; i++)
+            {
+                GameObject tray = Object.Instantiate(trayArt, parent, false);
+                tray.name = trayArt.name;
+                tray.transform.localPosition = new Vector3((i - (GlassHouseRules.TraysPerBench - 1) / 2f) * step, h, 0f);
+                foreach (Collider c in tray.GetComponentsInChildren<Collider>())
+                    Object.DestroyImmediate(c);
+                pieces?.Add(tray);
+            }
+            if (Ready(state) && !Dead(state))
+                return; // his ready tray has its seedlings up already
+        }
+        else
+            Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, h + 0.03f, 0f), new Vector3(trayW, 0.06f, trayD)), Soil);
         float grown = Mathf.Clamp01(state.jobHours / Mathf.Max(1f, TrayOf(state).days));
         Color leaf = Dead(state) ? Brown : Leaf;
         float tall = Mathf.Lerp(0.02f, 0.12f, grown), wide = Mathf.Lerp(0.015f, 0.06f, grown);
@@ -236,7 +257,7 @@ public static class GreenhouseBenches
             for (int iz = 0; iz < 3; iz++)
             {
                 float x = -trayW / 2f + trayW * (ix + 0.5f) / 6f, z = -trayD / 2f + trayD * (iz + 0.5f) / 3f;
-                Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(x, h + 0.06f + tall / 2f, z), new Vector3(wide, tall, wide)), leaf);
+                Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(x, soilTop + tall / 2f, z), new Vector3(wide, tall, wide)), leaf);
             }
     }
 

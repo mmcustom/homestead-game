@@ -558,6 +558,28 @@ public class AudioManager : MonoBehaviour
     public void PlaySaw(Vector3 at) => PlaySlice(saw != null && saw.clip != null ? saw : chop, saw != null && saw.clip != null ? sawTimes : chopTimes, at);
     public void PlayChainsaw(Vector3 at) => PlaySlice(chainsaw != null && chainsaw.clip != null ? chainsaw : chop, chainsaw != null && chainsaw.clip != null ? chainsawTimes : chopTimes, at);
 
+    // The cordless Impact Driver and Circular Saw (Mike, 2026-12-23): a burst of his recordings each blow, from a different point each time, loaded from
+    // Resources/Audio/Tools (credited in Asset_Credits.md); the axe's chop until they are there.
+    Sound driverSound, circularSawSound;
+    public void PlayDriver(Vector3 at) => PlayTool(ref driverSound, "Audio/Tools/tool_impact_driver", 0.9f, 0f, 2.7f, at);
+    public void PlayCircularSaw(Vector3 at) => PlayTool(ref circularSawSound, "Audio/Tools/tool_circular_saw", 1.6f, 0.3f, 16.6f, at);
+
+    void PlayTool(ref Sound sound, string path, float seconds, float from, float to, Vector3 at)
+    {
+        if (sound == null)
+        {
+            AudioClip clip = Resources.Load<AudioClip>(path);
+            if (clip == null)
+            {
+                PlayChop(at);
+                return;
+            }
+            sound = new Sound { clip = clip, volume = 0.8f, maxDuration = seconds, fadeOut = 0.15f };
+        }
+        float last = Mathf.Min(to, sound.clip.length) - seconds;
+        PlayOn(NextSfxSource(), sound, at, UnityEngine.Random.Range(from, Mathf.Max(from, last)));
+    }
+
     // Plays one slice of a recording of repeated blows — starting at one of the given times, never the same one twice
     // running — for the Sound's Max Duration.
     void PlaySlice(Sound sound, List<float> times, Vector3 at)

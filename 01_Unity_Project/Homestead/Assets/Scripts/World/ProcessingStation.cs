@@ -558,8 +558,9 @@ public static class ProcessingStation
 
     public static void Build(Transform parent, WoodPileState state, List<GameObject> pieces, out Vector3 boxCenter, out Vector3 boxSize)
     {
-        boxCenter = new Vector3(0f, 0.55f, 0f);
-        boxSize = new Vector3(2.0f, 1.1f, 0.8f);
+        // Mike's station (2026-12-23) reaches from the post at the left (-1.13 m) past the long table at the right (1.3 m), 1.75 m deep.
+        boxCenter = new Vector3(0.1f, 0.6f, 0f);
+        boxSize = new Vector3(2.5f, 1.2f, 1.75f);
         GameObject prefab = Resources.Load<GameObject>("Art/structure_processingstation");
         if (prefab != null)
         {
@@ -585,7 +586,7 @@ public static class ProcessingStation
             // A round water surface in the round pot (Mike, 2026-12-01: "the water looks square in the pot"), the bucket's dark water, its width
             // following the pot's sides as they flare from the bottom (0.19 m across at 0.2 m up) to the rim (0.21 m at 0.62 m).
             float full = Mathf.Clamp01(state.litres / (float)ProcessingRules.PotCapL);
-            float level = Mathf.Lerp(0.26f, 0.58f, full), radius = Mathf.Lerp(0.18f, 0.2f, full);
+            float level = Mathf.Lerp(PotFloor, PotRim, full), radius = PotRadius;
             GameObject surface = Piece(parent, pieces, new Vector3(-0.2f, level, 0f), new Vector3(radius * 2f, 0.004f, radius * 2f), Water, PrimitiveType.Cylinder);
             Material wet = Resources.Load<Material>("Art/tool_bucket_water");
             if (wet != null)
@@ -635,9 +636,9 @@ public static class ProcessingStation
         if (state.jobItem == ProcessingRules.LiveMarker || state.jobItem == ProcessingRules.DispatchedMarker)
             Piece(parent, pieces, new Vector3(-0.8f, 1.22f, -0.12f), new Vector3(0.2f, 0.26f, 0.3f), Bird);
         else if (state.jobItem == ProcessingRules.ScaldedMarker)
-            Piece(parent, pieces, new Vector3(0.45f, 0.95f, 0f), new Vector3(0.24f, 0.18f, 0.34f), Bird);
+            Piece(parent, pieces, new Vector3(TableX, 0.95f, 0f), new Vector3(0.24f, 0.18f, 0.34f), Bird);
         if (state.contents.Exists(st => st.itemId == ProcessingRules.PluckedId) && !PropArt(parent, pieces, PluckedArt, TableAt))
-            Piece(parent, pieces, new Vector3(0.45f, 0.93f, 0f), new Vector3(0.2f, 0.14f, 0.3f), Plucked);
+            Piece(parent, pieces, new Vector3(TableX, 0.93f, 0f), new Vector3(0.2f, 0.14f, 0.3f), Plucked);
     }
 
     // --- The station's add-on art (Mike, 2026-12-04: real art for everything) ---
@@ -647,8 +648,11 @@ public static class ProcessingStation
     //   prop_goat_carcass: origin at the hind feet where they hang from the spreader; the carcass hangs down along -Y.
     //   prop_plucked_chicken: lying on the table; origin under its middle.
     public const string PluckerArt = "prop_drum_plucker", GambrelArt = "prop_gambrel_post", GoatCarcassArt = "prop_goat_carcass", PluckedArt = "prop_plucked_chicken";
-    public static readonly Vector3 PluckerAt = new Vector3(1.32f, 0f, 0.05f), GambrelAt = new Vector3(-0.95f, 0f, 0.32f),
-                                   SpreaderAt = new Vector3(-0.49f, 1.258f, 0.32f), TableAt = new Vector3(0.45f, 0.875f, 0f);
+    // Mike's station model (2026-12-23): his scald pot is centred on -0.2 with its floor at 0.47 m and its rim at 0.62 m, 0.17 m round; the birds lie on his
+    // long table at 0.7 m, its top 0.875 m up; the drum plucker stands clear past the table's right side.
+    public const float PotFloor = 0.47f, PotRim = 0.62f, PotRadius = 0.17f, TableX = 0.7f;
+    public static readonly Vector3 PluckerAt = new Vector3(1.6f, 0f, 0.05f), GambrelAt = new Vector3(-0.95f, 0f, 0.32f),
+                                   SpreaderAt = new Vector3(-0.49f, 1.258f, 0.32f), TableAt = new Vector3(TableX, 0.875f, 0f);
 
     static bool PropArt(Transform parent, List<GameObject> pieces, string id, Vector3 at, float scale = 1f)
     {

@@ -49,7 +49,7 @@ public class AnimalVoicesTests
         if (crows.Length == 0 && turkey.Length == 0)
             Assert.Ignore("the sounds aren't in this checkout");
         Assert.That(crows.Length, Is.EqualTo(2));
-        Assert.That(turkey.Length, Is.EqualTo(7));
+        Assert.That(turkey.Length, Is.EqualTo(9)); // PianoFarm's seven, then the gobble and the hen's yelps (2026-12-23)
         Assert.That(crows[0].name, Is.EqualTo("rooster_crow_1"));
         Assert.That((AudioClip[])Call("Clips", "deer_call"), Is.Empty, "a deer has no voice yet");
     }

@@ -869,6 +869,10 @@ public class AxeTool : MonoBehaviour
             audio.PlaySaw(at);
         else if (Equipped == CordlessRules.ChainsawId)
             audio.PlayChainsaw(at);
+        else if (Equipped == CordlessRules.DriverId)
+            audio.PlayDriver(at);       // Mike's drill recording (2026-12-23)
+        else if (Equipped == CordlessRules.CircularSawId)
+            audio.PlayCircularSaw(at);  // and his circular saw's
         else
             audio.PlayChop(at);
     }
