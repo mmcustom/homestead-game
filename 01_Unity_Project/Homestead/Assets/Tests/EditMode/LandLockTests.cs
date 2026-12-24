@@ -15,6 +15,19 @@ public class LandLockTests
         Assert.That(LandRules.IsAvailable(2), Is.False, "40 acres");
     }
 
+    // Mike, 2026-12-23: the whole map is your land, so the starter deal is "The home place", not "5 acres" (the money is unchanged).
+    [Test]
+    public void TheStarterIsCalledTheHomePlace()
+    {
+        Assert.That(LandRules.HomePlaceName, Is.EqualTo("The home place"));
+        Assert.That(LandRules.Starters[0].name, Is.EqualTo("The home place"));
+        Assert.That(LandRules.Starters[0].priceCents, Is.EqualTo(6000000L), "the price is unchanged");
+        Assert.That(LandRules.DisplayName(5), Is.EqualTo("The home place"), "an existing loan reads the same");
+        Assert.That(LandRules.DisplayName(10), Is.EqualTo("10 acres"));
+        string finances = System.IO.File.ReadAllText(System.IO.Path.Combine(Application.dataPath, "Scripts/UI/FinancesScreen.cs"));
+        StringAssert.Contains("$\"{LandRules.DisplayName(loan.acres)}, {Money.Format(loan.priceCents)}\"", finances);
+    }
+
     [Test]
     public void ExactlyOneStarterIsAvailableAndTheOthersHaveAReason()
     {

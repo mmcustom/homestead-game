@@ -1554,6 +1554,66 @@ public class WoodManager : MonoBehaviour, ISaveable
         return taken;
     }
 
+    // The player-built stores: the kinds that open the take-and-put screen on E (WoodPile.UsesTransferScreen reads this), and what the
+    // Inventory screen's Stored view and the Trading Post board count (2026-12-23). A felled tree's pile and the building sites are not stores.
+    public static bool IsStore(PileKind k) =>
+        k == PileKind.WoodStorage || k == PileKind.RockStorage || k == PileKind.WaterBarrel || k == PileKind.RainBarrel ||
+        k == PileKind.FoodCache || k == PileKind.StorageBin || k == PileKind.SaltBarrel || k == PileKind.CompostBin || k == PileKind.DryingRack ||
+        k == PileKind.ToolRack || k == PileKind.WoodShed || k == PileKind.Shelving || k == PileKind.HandCart || k == PileKind.RootCellar ||
+        k == PileKind.DeliveryPad || IsBarn(k) || k == PileKind.FenceSupply || IsStoreSetUp(k);
+
+    // Every item in every store, with each store's distance from the player (the Stored view lists the nearest first).
+    public List<StoreEntry> StoreEntries()
+    {
+        var entries = new List<StoreEntry>();
+        Vector3 at = PlayerSpot ?? Vector3.zero;
+        foreach (WoodPileState pile in piles)
+        {
+            if (!IsStore(pile.kind) || pile.contents == null)
+                continue;
+            float distance = Vector3.Distance(at, pile.position);
+            foreach (WoodStack stack in pile.contents)
+                if (stack != null && stack.count > 0)
+                    entries.Add(new StoreEntry { store = PileName(pile.kind), distance = distance, itemId = stack.itemId, count = stack.count });
+        }
+        return entries;
+    }
+
+    public int CountInStores(string itemId)
+    {
+        int total = 0;
+        foreach (WoodPileState pile in piles)
+            if (IsStore(pile.kind))
+                total += pile.Count(itemId);
+        return total;
+    }
+
+    // Takes up to count of an item from the stores on the property, nearest the player first (the Trading Post board's Fill, 2026-12-23).
+    public List<WoodStack> TakeFromStores(string itemId, int count)
+    {
+        var taken = new List<WoodStack>();
+        Vector3 at = PlayerSpot ?? Vector3.zero;
+        var stores = new List<WoodPileState>();
+        foreach (WoodPileState p in piles)
+            if (IsStore(p.kind))
+                stores.Add(p);
+        stores.Sort((a, b) => Vector3.Distance(at, a.position).CompareTo(Vector3.Distance(at, b.position)));
+        foreach (WoodPileState pile in stores)
+        {
+            if (count <= 0)
+                break;
+            int here = Mathf.Min(count, pile.Count(itemId));
+            if (here <= 0)
+                continue;
+            List<WoodStack> batch = pile.Take(itemId, here);
+            foreach (WoodStack b in batch)
+                count -= b.count;
+            taken.AddRange(batch);
+            NotifyChanged(pile);
+        }
+        return taken;
+    }
+
     // Spends an item for a build or a craft: from the pack first, then from the barns near the player. Returns how many were spent.
     public static int Spend(string itemId, int count)
     {

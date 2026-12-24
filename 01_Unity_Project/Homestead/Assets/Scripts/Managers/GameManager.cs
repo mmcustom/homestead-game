@@ -174,6 +174,8 @@ public class GameManager : MonoBehaviour, ISaveable
             HandsLookManager.Instance.ResetForNewGame(); // new hands H2a: the arms chosen on the New Game screen (a load then restores its own)
         if (HomesteaderManager.Instance != null)
             HomesteaderManager.Instance.ResetForNewGame(); // the name typed on the New Game screen (a load then restores its own)
+        if (RequestBoardManager.Instance != null)
+            RequestBoardManager.Instance.ResetForNewGame(); // the Trading Post board (2026-12-23): three starter requests, unless a load restores its own
         if (TapManager.Instance != null)
             TapManager.Instance.ResetTaps();
         if (PortableLight.Instance != null)

@@ -23,7 +23,7 @@ public class TableTests
     [Test]
     public void ATableIsASmallStore()
     {
-        StringAssert.Contains("|| IsTable || IsRack;", Pile, "the transfer screen (the Wall Tool Rack joined it, 2026-12-23)");
+        StringAssert.Contains("|| IsStoreSetUp(k);", Wood, "the transfer screen (tables and the Wall Tool Rack; the list moved to WoodManager.IsStore, 2026-12-23)");
         StringAssert.Contains("case PileKind.Table:\n            case PileKind.EndTable: return !WoodManager.IsWater(itemId);", Wood, "anything but water");
         StringAssert.Contains("else if (IsSetUpKind(pile.kind) && !IsStoreSetUp(pile.kind))", Body(Wood, "void SpawnPile(WoodPileState pile)"), "a table (and the Wall Tool Rack, 2026-12-23) is a store, not a FurnitureView");
         Assert.That(FurnitureRules.IsTable(WorkshopRules.TableId) && FurnitureRules.IsTable(WorkshopRules.EndTableId), Is.True);

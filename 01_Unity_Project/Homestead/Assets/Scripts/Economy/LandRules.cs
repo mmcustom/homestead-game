@@ -7,10 +7,10 @@ public struct Parcel
     public int acres;
     public long priceCents;
 
-    public Parcel(int acres, long priceDollars)
+    public Parcel(int acres, long priceDollars, string name = null)
     {
         this.acres = acres;
-        name = acres + (acres == 1 ? " acre" : " acres");
+        this.name = name ?? LandRules.AcresText(acres);
         priceCents = Money.Dollars(priceDollars);
     }
 
@@ -29,9 +29,18 @@ public struct LandChoice
 // with, and the down payment and cash reserve split. Savings are a percentage of the land price by tier, capped for every tier.
 public static class LandRules
 {
+    // Mike, 2026-12-23: the whole map is your land, so the starter deal is named "The home place" rather than "5 acres". Only the words
+    // changed: its acres (5, kept in the loan record of every save) and its price are as they were.
+    public const string HomePlaceName = "The home place";
+
+    public static string AcresText(int acres) => acres + (acres == 1 ? " acre" : " acres");
+
+    // What a loan's land is called on screen: the home place for the starter's acres (old saves included), "N acres" for any other.
+    public static string DisplayName(int acres) => acres == Starters[0].acres ? HomePlaceName : AcresText(acres);
+
     public static readonly Parcel[] Starters =
     {
-        new Parcel(5, 60000),
+        new Parcel(5, 60000, HomePlaceName),
         new Parcel(10, 140000),
         new Parcel(40, 450000),
     };

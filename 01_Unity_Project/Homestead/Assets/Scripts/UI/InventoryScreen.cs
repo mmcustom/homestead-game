@@ -133,6 +133,13 @@ public class InventoryScreen : GameScreen
         // Building and crafting live on their own screen now.
         craftButton = UiKit.Button(right, "Craft and Build", "Craft and Build  [B]", 22, OpenCrafting);
         Top((RectTransform)craftButton.transform, PanelHeight + 6f, 50f);
+        // The Stored view (2026-12-23): what is in the stores on the property, beside Craft and Build.
+        var craftRt = (RectTransform)craftButton.transform;
+        craftRt.anchorMax = new Vector2(0.6f, 1f);
+        Button storedButton = UiKit.Button(right, "Stored", "Stored", 22, () => storedView.Show());
+        var storedRt = (RectTransform)storedButton.transform;
+        Top(storedRt, PanelHeight + 6f, 50f);
+        storedRt.anchorMin = new Vector2(0.62f, 1f);
         noticeLabel = UiKit.Text(right, "Notice", "", 18, UiKit.InkMuted);
         Top(noticeLabel.rectTransform, PanelHeight + 60f, 52f);
 
@@ -149,8 +156,11 @@ public class InventoryScreen : GameScreen
             wornButtons[i] = b;
         }
 
+        storedView = StoredView.Build(area, null); // covers the pack while shown; Back to Pack hides it
         banner.Build(area); // last, so it draws over everything else
     }
+
+    StoredView storedView;
 
     public override void OnShow()
     {
@@ -167,6 +177,8 @@ public class InventoryScreen : GameScreen
 
     public override void OnHide()
     {
+        if (storedView != null)
+            storedView.Hide(); // the next open starts on the pack
         banner.Hide();
         Unsubscribe();
         amounts.Clear();
