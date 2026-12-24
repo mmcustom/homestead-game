@@ -304,7 +304,7 @@ public class FinancesScreen : MonoBehaviour
         int missed = loan.MissedCount;
         string[] texts =
         {
-            $"{loan.acres} acres, {Money.Format(loan.priceCents)}",
+            $"{LandRules.DisplayName(loan.acres)}, {Money.Format(loan.priceCents)}",
             Money.Format(loan.downCents),
             Money.Format(loan.originalCents),
             Money.Format(loan.balanceCents),

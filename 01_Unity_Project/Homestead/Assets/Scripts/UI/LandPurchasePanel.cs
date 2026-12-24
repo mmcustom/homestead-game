@@ -426,7 +426,7 @@ public class LandPurchasePanel : MonoBehaviour
                 : $"The down payment can be at most your savings, {Money.Format(savings)}.";
         }
 
-        savingsText.text = $"Your land: {Selected.name} for {Money.Format(Selected.priceCents)}.   Your savings: {Money.Format(savings)}";
+        savingsText.text = $"{Selected.name}: {Money.Format(Selected.priceCents)}.   Your savings: {Money.Format(savings)}";
         splitValues[0].text = Money.Format(ok ? down : 0);
         splitValues[1].text = ok ? Money.Format(LandRules.Reserve(savings, down)) : "";
         splitValues[2].text = ok ? Money.Format(LoanFor(down)) : "";
