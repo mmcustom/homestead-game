@@ -41,7 +41,7 @@ public class TradingPostScreen : GameScreen
         moneyLabel = UiKit.Text(area, "Money", "", 30, UiKit.Ink, TextAnchor.MiddleLeft);
         Top(moneyLabel.rectTransform, 0f, 40f, 0f, 1f);
         statusLabel = UiKit.Text(area, "Status", "", 18, UiKit.InkMuted, TextAnchor.MiddleRight);
-        Top(statusLabel.rectTransform, 0f, 40f, 0.4f, 1f);
+        Top(statusLabel.rectTransform, 0f, 40f, 0.4f, 0.8f);
 
         marketLabel = UiKit.Text(area, "Market", "", 16, UiKit.InkMuted, TextAnchor.MiddleLeft);
         Top(marketLabel.rectTransform, 40f, 24f, 0f, 1f);
@@ -63,6 +63,33 @@ public class TradingPostScreen : GameScreen
         modeRt.pivot = new Vector2(0.5f, 1f);
         modeRt.offsetMin = new Vector2(0f, -36f);
         modeRt.offsetMax = new Vector2(0f, 0f);
+
+        // The Board (2026-12-23): neighbours' requests and land for sale, over the store's columns while shown.
+        board = BoardView.Build(area);
+        boardButton = UiKit.Button(area, "Board", "Board", 22, ToggleBoard);
+        Top((RectTransform)boardButton.transform, 0f, 40f, 0.82f, 1f);
+    }
+
+    BoardView board;
+    Button boardButton;
+
+    void ToggleBoard()
+    {
+        UiKit.ReleaseFocus();
+        if (board.Shown)
+            board.Hide();
+        else
+            board.Show();
+        boardButton.GetComponentInChildren<Text>().text = board.Shown ? "Back to Store" : "Board";
+        boardButton.transform.SetAsLastSibling();
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.Play(SoundCue.UiClick);
+    }
+
+    void OnBoardChanged()
+    {
+        if (board != null)
+            board.Refresh();
     }
 
     RectTransform Column(RectTransform area, string heading, float xMin, float xMax, out Text headingText, out Text subText)
@@ -98,11 +125,16 @@ public class TradingPostScreen : GameScreen
         statusLabel.text = "";
         buyAmounts.Clear();
         sellAmounts.Clear();
+        if (RequestBoardManager.Instance != null)
+            RequestBoardManager.Instance.Changed += OnBoardChanged;
         Refresh();
+        board.Refresh();
     }
 
     public override void OnHide()
     {
+        if (RequestBoardManager.Instance != null)
+            RequestBoardManager.Instance.Changed -= OnBoardChanged;
         Unsubscribe();
         buyAmounts.Clear();
         sellAmounts.Clear();
@@ -129,6 +161,8 @@ public class TradingPostScreen : GameScreen
 
     void Refresh()
     {
+        if (board != null)
+            board.Refresh(); // the pack or the cash changed: the Fill buttons follow
         TradingPost post = TradingPost.Instance;
         InventoryManager inventory = InventoryManager.Instance;
         moneyLabel.text = post != null

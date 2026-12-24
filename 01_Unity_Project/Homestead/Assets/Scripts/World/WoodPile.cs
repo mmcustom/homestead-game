@@ -38,11 +38,8 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
 
     // The deliberate, player-built storage kinds — everything except a felled tree's incidental pile and a Small
     // Cabin's staged CabinSite — get the per-item transfer screen on E instead of an instant take-all.
-    bool UsesTransferScreen => state.kind == PileKind.WoodStorage || state.kind == PileKind.RockStorage ||
-                                state.IsWaterBarrel || state.kind == PileKind.FoodCache ||
-                                state.kind == PileKind.StorageBin || state.kind == PileKind.SaltBarrel || state.kind == PileKind.CompostBin || state.kind == PileKind.DryingRack || state.kind == PileKind.ToolRack ||
-                                state.kind == PileKind.WoodShed || state.kind == PileKind.Shelving || state.kind == PileKind.HandCart || state.kind == PileKind.RootCellar ||
-                                state.kind == PileKind.DeliveryPad || WoodManager.IsBarn(state.kind) || state.kind == PileKind.FenceSupply || IsTable || IsRack;
+    // The list itself lives in WoodManager.IsStore (2026-12-23), shared with the Inventory screen's Stored view and the Trading Post board.
+    bool UsesTransferScreen => WoodManager.IsStore(state.kind);
 
     // A set-up Table or End Table (2026-12-18): a small store of a few things, drawn as the table with what it holds on top.
     bool IsTable => state != null && (state.kind == PileKind.Table || state.kind == PileKind.EndTable);

@@ -126,6 +126,18 @@ public class TradingPost : MonoBehaviour, ISaveable
         return result;
     }
 
+    // A neighbour's request on the board filled (RequestBoardManager, 2026-12-23): the pay goes in the ledger as that item's sales income (the item
+    // record tells it apart; income is the ledger's first eight categories, so there is no separate line), then into the cash.
+    public void EarnFromRequest(string itemId, int units, long cents)
+    {
+        if (cents <= 0)
+            return;
+        if (LedgerManager.Instance != null && Market != null && Market.Table.TryGetRow(itemId, out MarketRow row))
+            LedgerManager.Instance.RecordSale(LedgerCategories.ForSale(row.group), itemId, units, cents);
+        money = Money.Add(money, cents);
+        MoneyChanged?.Invoke();
+    }
+
     // Takes money out for something other than a purchase (a loan payment). Never lets cash go below zero.
     public bool TrySpend(long cents)
     {

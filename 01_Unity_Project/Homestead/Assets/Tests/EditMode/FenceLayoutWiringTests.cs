@@ -64,7 +64,7 @@ public class FenceLayoutWiringTests
     {
         Assert.That(Body(Wood, "public bool Accepts(string itemId)"), Does.Contain("case PileKind.FenceSupply: return System.Array.IndexOf(FenceRules.SupplyItems, itemId) >= 0;"));
         string pile = SourceText("Scripts/World/WoodPile.cs");
-        Assert.That(Body(pile, "bool UsesTransferScreen =>"), Does.Contain("PileKind.FenceSupply"));
+        Assert.That(Body(Wood, "public static bool IsStore(PileKind k) =>"), Does.Contain("PileKind.FenceSupply"), "a store (the list moved to WoodManager.IsStore, 2026-12-23)");
         Assert.That(pile, Does.Contain("if (!state.IsEmpty && !IsCart)"), "a Fence Supply is taken down only when empty, like every storage pile");
         Assert.That(SourceText("Scripts/UI/StorageTransferScreen.cs"), Does.Contain("case PileKind.FenceSupply:"));
         Assert.That(Body(Wood, "public static readonly PileKind[] Buildable ="), Does.Contain("PileKind.FenceSupply"));
