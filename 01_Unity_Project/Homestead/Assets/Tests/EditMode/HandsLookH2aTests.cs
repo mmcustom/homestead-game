@@ -33,7 +33,8 @@ public class HandsLookH2aTests
         StringAssert.Contains("HandsLookManager.Instance.ResetForNewGame()", game);
         string manager = Source("Scripts/Managers/HandsLookManager.cs");
         StringAssert.Contains("ISaveable.SaveKey => \"handslook\"", manager);
-        StringAssert.Contains("HandsLookManager.PendingNewGame = armsPicker", Source("Scripts/UI/MainMenuController.cs"));
+        // New Game asks Male or Female now, on Medium skin (2026-12-23); the skin tone is changed in the pause menu.
+        StringAssert.Contains("HandsLookManager.PendingNewGame = HomesteaderRules.NewGameLook(chosenArms);", Source("Scripts/UI/MainMenuController.cs"));
         string pause = Source("Scripts/UI/PauseMenuController.cs");
         StringAssert.Contains("BuildArmsButton();", pause);
         StringAssert.Contains("HandsLookManager.Instance.Set(look)", pause);

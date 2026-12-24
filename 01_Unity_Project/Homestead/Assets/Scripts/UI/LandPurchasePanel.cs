@@ -73,9 +73,8 @@ public class LandPurchasePanel : MonoBehaviour
             panel.parcel = Mathf.Clamp(resume.Value.parcelIndex, 0, LandRules.Starters.Length - 1);
             if (!LandRules.IsAvailable(panel.parcel) && !DevUnlockEnabled)
             {
-                // A locked parcel can only come back here from a dev unlock; a release build starts over at the first parcel.
-                panel.parcel = 0;
-                panel.GoTo(Step.Land);
+                // A locked parcel can only come back here from a dev unlock; a release build starts over on the starter deal.
+                panel.StartOnStarterDeal();
             }
             else
             {
@@ -87,10 +86,21 @@ public class LandPurchasePanel : MonoBehaviour
         }
         else
         {
-            panel.parcel = 0;
-            panel.GoTo(Step.Land);
+            panel.StartOnStarterDeal();
         }
         return panel;
+    }
+
+    // A simpler New Game (docs/superpowers/specs/2026-12-23-new-game-setup-design.md; Mike, 2026-12-23): no parcel list, every game starts on the
+    // first parcel (5 acres) with the half-and-half split, opening on the savings split, or the loan summary for a tier with no savings (Pioneer).
+    // The Land step and its cards stay built but are never shown; more land is bought later in the game.
+    void StartOnStarterDeal()
+    {
+        parcel = 0;
+        devUnlocked = false;
+        savings = SavingsFor(parcel);
+        down = HasSavings ? LandRules.DefaultDown(savings) : 0;
+        GoTo(HasSavings ? Step.Split : Step.Summary);
     }
 
     void Update()
@@ -323,12 +333,11 @@ public class LandPurchasePanel : MonoBehaviour
         }
     }
 
+    // From the first step shown (the split, or the summary with no savings) Back closes the panel and returns to the first New Game screen.
     void Back()
     {
-        if (step == Step.Summary)
-            GoTo(HasSavings ? Step.Split : Step.Land);
-        else if (step == Step.Split)
-            GoTo(Step.Land);
+        if (step == Step.Summary && HasSavings)
+            GoTo(Step.Split);
         else
         {
             Action back = onBack;
@@ -417,7 +426,7 @@ public class LandPurchasePanel : MonoBehaviour
                 : $"The down payment can be at most your savings, {Money.Format(savings)}.";
         }
 
-        savingsText.text = $"Your savings: {Money.Format(savings)}";
+        savingsText.text = $"Your land: {Selected.name} for {Money.Format(Selected.priceCents)}.   Your savings: {Money.Format(savings)}";
         splitValues[0].text = Money.Format(ok ? down : 0);
         splitValues[1].text = ok ? Money.Format(LandRules.Reserve(savings, down)) : "";
         splitValues[2].text = ok ? Money.Format(LoanFor(down)) : "";

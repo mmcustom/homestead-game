@@ -172,6 +172,8 @@ public class GameManager : MonoBehaviour, ISaveable
             WildMushroomManager.Instance.ResetMushrooms(); // Forest F3
         if (HandsLookManager.Instance != null)
             HandsLookManager.Instance.ResetForNewGame(); // new hands H2a: the arms chosen on the New Game screen (a load then restores its own)
+        if (HomesteaderManager.Instance != null)
+            HomesteaderManager.Instance.ResetForNewGame(); // the name typed on the New Game screen (a load then restores its own)
         if (TapManager.Instance != null)
             TapManager.Instance.ResetTaps();
         if (PortableLight.Instance != null)
@@ -239,6 +241,9 @@ public class GameManager : MonoBehaviour, ISaveable
         LandChoice? land = s.hasLand
             ? new LandChoice { parcelIndex = s.parcelIndex, downCents = s.downCents, reserveCents = s.reserveCents }
             : (LandChoice?)null;
+        // The same homesteader starts again: the name and the arms carry over (2026-12-23), as the New Game screen would have set them.
+        HomesteaderManager.PendingNewGame = HomesteaderManager.CurrentName;
+        HandsLookManager.PendingNewGame = HandsLookManager.Look;
         StartNewGame((Difficulty)s.difficulty, null, land); // the weapon follows from the difficulty
     }
 

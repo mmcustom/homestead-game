@@ -60,6 +60,7 @@ public class SaveManager : MonoBehaviour
         public string savedAtUtc;
         public string lastSlot; // the current slot when this was saved (SlotRules); empty on a save from before it existed
         public int calendarVersion; // as in meta.json, so the slot list can label an old-calendar save without opening it
+        public string homesteader; // the homesteader's name (HomesteaderManager); empty on a save from before it existed
     }
 
     [Serializable]
@@ -77,6 +78,7 @@ public class SaveManager : MonoBehaviour
         public string InGame = "";
         public string Difficulty = "";
         public string LastSlot = "";
+        public string Homesteader = "";
         public DateTime SavedAtUtc = DateTime.MinValue;
         public int CalendarVersion;
 
@@ -470,6 +472,7 @@ public class SaveManager : MonoBehaviour
                 info.InGame = $"{data.inGameDate} · {data.hour:00}:{data.minute:00}";
                 info.Difficulty = data.difficulty ?? "";
                 info.LastSlot = data.lastSlot ?? "";
+                info.Homesteader = data.homesteader ?? "";
             }
             catch (Exception)
             {
@@ -644,6 +647,7 @@ public class SaveManager : MonoBehaviour
             savedAtUtc = savedAt,
             lastSlot = SlotRules.LastSlotToWrite(slotId, currentSlot) ?? "",
             calendarVersion = CalendarRules.SaveVersion,
+            homesteader = HomesteaderManager.CurrentName,
         };
 
         TimeManager time = TimeManager.Instance;

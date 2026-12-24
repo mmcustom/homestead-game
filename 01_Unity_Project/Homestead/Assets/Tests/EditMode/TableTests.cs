@@ -23,9 +23,9 @@ public class TableTests
     [Test]
     public void ATableIsASmallStore()
     {
-        StringAssert.Contains("|| IsTable;", Pile, "the transfer screen");
+        StringAssert.Contains("|| IsTable || IsRack;", Pile, "the transfer screen (the Wall Tool Rack joined it, 2026-12-23)");
         StringAssert.Contains("case PileKind.Table:\n            case PileKind.EndTable: return !WoodManager.IsWater(itemId);", Wood, "anything but water");
-        StringAssert.Contains("else if (IsSetUpKind(pile.kind) && SetUpUseOf(pile.kind) != SetUpUse.Table)", Body(Wood, "void SpawnPile(WoodPileState pile)"), "a table is a store, not a FurnitureView");
+        StringAssert.Contains("else if (IsSetUpKind(pile.kind) && !IsStoreSetUp(pile.kind))", Body(Wood, "void SpawnPile(WoodPileState pile)"), "a table (and the Wall Tool Rack, 2026-12-23) is a store, not a FurnitureView");
         Assert.That(FurnitureRules.IsTable(WorkshopRules.TableId) && FurnitureRules.IsTable(WorkshopRules.EndTableId), Is.True);
         Assert.That(FurnitureRules.IsTable(WorkshopRules.ChairId), Is.False);
     }
@@ -51,11 +51,11 @@ public class TableTests
     public void PickingUpGivesBackItsContents()
     {
         string interact = Body(Pile, "public void Interact(PlayerController player)");
-        int hammer = interact.IndexOf("if (IsTable && WoodManager.HammerEquipped)");
+        int hammer = interact.IndexOf("if (IsSetUpStore && WoodManager.HammerEquipped)");   // tables and the Wall Tool Rack (2026-12-23)
         Assert.That(hammer, Is.GreaterThanOrEqualTo(0), "the Hammer picks a table up");
         Assert.That(hammer, Is.LessThan(interact.IndexOf("OpenScreen();")), "before the screen opens");
         StringAssert.Contains("WoodManager.Instance.PickUpSetUp(state, transform)", interact);
         StringAssert.Contains("foreach (WoodStack c in piece.contents)", Body(Wood, "public string PickUpSetUp(WoodPileState piece, Transform view)"));
-        StringAssert.Contains("if (IsTable)", Body(Pile, "public bool CanRemove(out string reason)"), "not the stores' take-down: no half refund");
+        StringAssert.Contains("if (IsSetUpStore)", Body(Pile, "public bool CanRemove(out string reason)"), "not the stores' take-down: no half refund");
     }
 }

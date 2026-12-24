@@ -26,7 +26,9 @@ public class MainMenuController : MonoBehaviour
     readonly Button[] tierButtons = new Button[3];
     Button startButton, backButton;
     Text blurbLabel, noteLabel;
-    HandsLookPicker armsPicker; // new hands H2a: the player's arms, on the same screen
+    InputField nameField; // the homesteader's name (2026-12-23)
+    readonly Button[] sexButtons = new Button[2]; // Male, Female: the arms; skin tone is changed in the pause menu's Arms panel
+    ArmsKind chosenArms = ArmsKind.Male;
     Difficulty chosenTier = Difficulty.Settler;
     LandChoice? chosenLand; // the parcel and savings split from the land purchase step (LandPurchasePanel)
 
@@ -152,11 +154,19 @@ public class MainMenuController : MonoBehaviour
         blurbLabel.text = DifficultyManager.Blurb(tier);
     }
 
+    void ChooseArms(ArmsKind arms)
+    {
+        chosenArms = arms;
+        for (int i = 0; i < sexButtons.Length; i++)
+            UiKit.SetSelected(sexButtons[i], i == (int)arms);
+    }
+
     // After the difficulty step: buy the land (parcel, savings split, loan summary), then pick the slot this game will use, then start.
     // Backing out of the slot pick returns to the loan summary; backing out of the land purchase returns to the difficulty panel.
     void StartNewGame()
     {
-        HandsLookManager.PendingNewGame = armsPicker != null ? armsPicker.Look : HandsLookRules.Default;
+        HandsLookManager.PendingNewGame = HomesteaderRules.NewGameLook(chosenArms);
+        HomesteaderManager.PendingNewGame = HomesteaderRules.Clean(nameField != null ? nameField.text : null);
         difficultyPanel.SetActive(false);
         confirmPanel.SetActive(false);
         chosenLand = null;
@@ -227,8 +237,21 @@ public class MainMenuController : MonoBehaviour
         blurbLabel = UiKit.Text(p, "Blurb", "", 22, UiKit.Ink, TextAnchor.UpperLeft);
         Place(blurbLabel.rectTransform, 364f, 104f, 700f, 230f);
 
-        // New hands H2a: the arms (changeable later in the pause menu, so not locked in like the tier).
-        armsPicker = HandsLookPicker.Build(p, 32f, 420f, HandsLookRules.Default, null);
+        // Who you are (2026-12-23): the homesteader's name and Male or Female. The arms follow Male or Female, on Medium skin; the pause menu's
+        // Arms panel changes the skin later. Replaces the "Your arms" row (new hands H2a).
+        Text nameLabel = UiKit.Text(p, "Name Label", "Name", 24, UiKit.Ink, TextAnchor.MiddleLeft);
+        Place(nameLabel.rectTransform, 32f, 420f, 100f, 56f);
+        nameField = UiKit.Input(p, "Name", HomesteaderRules.DefaultName, 24, false);
+        nameField.characterLimit = HomesteaderRules.MaxLength;
+        Place((RectTransform)nameField.transform, 140f, 420f, 380f, 56f);
+        string[] sexes = { "Male", "Female" };
+        for (int i = 0; i < sexes.Length; i++)
+        {
+            var arms = (ArmsKind)i;
+            sexButtons[i] = UiKit.Button(p, sexes[i], sexes[i], 24, () => { ChooseArms(arms); PlaySound(SoundCue.UiClick); });
+            Place((RectTransform)sexButtons[i].transform, 560f + i * 140f, 420f, 130f, 56f);
+        }
+        ChooseArms(chosenArms);
 
         noteLabel = UiKit.Text(p, "Note", "", 22, UiKit.InkAccent, TextAnchor.MiddleLeft);
         Place(noteLabel.rectTransform, 32f, 350f, 1036f, 56f);

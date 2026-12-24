@@ -314,7 +314,7 @@ public class KilnTests
         Assert.That((int)Kind("PotterShed"), Is.EqualTo(36));
         Assert.That((int)Kind("KilnSite"), Is.EqualTo(37));
         Assert.That((int)Kind("Kiln"), Is.EqualTo(38));
-        Assert.That(Enum.GetValues(Find("PileKind")).Length, Is.EqualTo(133)); // the Wood Stove and the seven furniture kinds (2026-12-18); // the Rabbitry and its site (L3); // the Milk Stand (L2b); the Goat Shed and its site (L2a)   // +8 (2026-12-12): Split Rail Fence, Fence Site, Fence Supply; the cabin's site and modular cabin; three Step Ladders
+        Assert.That(Enum.GetValues(Find("PileKind")).Length, Is.EqualTo(134)); // the Wall Tool Rack (2026-12-23); the Wood Stove and the seven furniture kinds (2026-12-18); // the Rabbitry and its site (L3); // the Milk Stand (L2b); the Goat Shed and its site (L2a)   // +8 (2026-12-12): Split Rail Fence, Fence Site, Fence Supply; the cabin's site and modular cabin; three Step Ladders
     }
 
     [Test]
