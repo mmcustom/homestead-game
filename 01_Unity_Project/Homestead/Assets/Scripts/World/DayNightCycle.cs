@@ -24,8 +24,6 @@ public class DayNightCycle : MonoBehaviour
     [Header("Light levels (lux)")]
     [SerializeField, Min(0f)] float sunIntensity = 100000f;
     [SerializeField, Min(0f)] float moonIntensity = 0.5f;
-    [Tooltip("The sun fades out over this many degrees either side of the horizon.")]
-    [SerializeField, Range(0.1f, 10f)] float horizonFadeDegrees = 2f;
 
     [Header("Weather")]
     [Tooltip("Sunlight multiplier per weather type, in WeatherType order: " +
@@ -121,6 +119,27 @@ public class DayNightCycle : MonoBehaviour
 
     void Update() => Apply();
 
+    // Twilight (2026-12-24, Mike: the screen flashed dark at sunset). The sun used to fade in a straight line over 2 degrees either side of
+    // the horizon, so in its last second it fell from ~10,000 lux to nothing; auto exposure could not follow and the frame went near-black,
+    // then swung back. Now the light drops by the same number of stops for every degree the sun sinks, from full at +4 degrees to about
+    // 1 lux (of 100,000) at -8, like real civil twilight; exposure follows that easily. Under -8 what is left fades out by -9, where it is
+    // already below the moon's 0.5 lux.
+    public const float TwilightTop = 4f, TwilightBottom = -8f, NightBelow = -9f, TwilightStops = 17f;
+
+    // Sunlight (0-1) for a sun elevation in degrees.
+    public static float Daylight(float elevation)
+    {
+        if (elevation >= TwilightTop)
+            return 1f;
+        if (elevation <= NightBelow)
+            return 0f;
+        float stops = TwilightStops * Mathf.Clamp01((TwilightTop - elevation) / (TwilightTop - TwilightBottom));
+        float level = Mathf.Pow(2f, -stops);
+        if (elevation < TwilightBottom)
+            level *= (elevation - NightBelow) / (TwilightBottom - NightBelow);
+        return level;
+    }
+
     // HDRP's moon phase for a day count: 0 new, 0.5 full. Full on day 0 so a new game starts with a bright night.
     public static float MoonPhase(float days, float cycleDays) => Mathf.Repeat(days / Mathf.Max(1f, cycleDays) + 0.5f, 1f);
 
@@ -198,7 +217,7 @@ public class DayNightCycle : MonoBehaviour
         SunPosition(hour, sunrise, sunset, noonElevation, midnightDepression, out float elevation, out float azimuth);
         SunElevation = elevation;
 
-        float daylight = Mathf.Clamp01((elevation + horizonFadeDegrees) / (2f * horizonFadeDegrees));
+        float daylight = Daylight(elevation);
 
         if (sun != null)
         {
