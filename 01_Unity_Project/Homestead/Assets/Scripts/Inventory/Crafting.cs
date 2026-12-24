@@ -65,6 +65,8 @@ public static class Crafting
         // Furniture (docs/superpowers/specs/2026-12-18-furniture-design.md): a straw tick, and a Rough Log Bed with one on it.
         Make(FurnitureRules.StrawMattressId, ("tall_grass", FurnitureRules.MattressTallGrass), ("cordage", FurnitureRules.MattressCordage)),
         Make(FurnitureRules.BedMattressId, (FurnitureRules.BedRoughId, 1), (FurnitureRules.StrawMattressId, 1)),
+        // The Wall Tool Rack (2026-12-23, WallRackRules): sawn lumber, iron hooks and nails.
+        Make(WallRackRules.ItemId, (WallRackRules.LumberId, WallRackRules.Lumber), (WallRackRules.IronBarId, WallRackRules.IronBars), (WallRackRules.NailsId, WallRackRules.Nails)),
         Either("cordage", new[] { ("tall_grass", 3) }, new[] { ("cattail", 2) }, new[] { ("sinew", 1) }),
         // Slice L1d (2026-11-29): nothing wasted. Twenty Feathers sewn into a Feather Pillow; Cooked Bones from the broth ground to Fertilizer.
         Make(ProcessingRules.PillowId, (ProcessingRules.FeathersId, ProcessingRules.FeathersPerPillow), ("cordage", 1)),

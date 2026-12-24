@@ -1,7 +1,7 @@
 // The shared set-up system (docs/superpowers/specs/2026-12-18-furniture-design.md): every piece you carry, set up from the Build tab and
 // pick up whole with the Hammer. One row per piece: what it is for, the footprint its feet stand on (x across, z front to back, metres)
 // and its height. Seats also give the height you sit at. The step ladders were the first of these (2026-12-12).
-public enum SetUpUse { Ladder, Bed, Seat, Table }
+public enum SetUpUse { Ladder, Bed, Seat, Table, Rack }   // Rack: the Wall Tool Rack (2026-12-23), a store like the Table
 
 public struct SetUpRow
 {
@@ -24,6 +24,7 @@ public static class SetUpRules
         Row(WorkshopRules.ChairId, SetUpUse.Seat, 0.5f, 0.55f, 1.0f, 0.45f),   // 1.0 tall: the chair's art is 0.98
         Row(WorkshopRules.TableId, SetUpUse.Table, 1.4f, 0.85f, 0.75f),
         Row(WorkshopRules.EndTableId, SetUpUse.Table, 0.55f, 0.55f, 0.6f),
+        Row(WallRackRules.ItemId, SetUpUse.Rack, WallRackRules.FootX, WallRackRules.FootZ, WallRackRules.Height),   // docs/superpowers/specs/2026-12-23-wall-tool-rack-design.md
     };
 
     static SetUpRow Ladder(int feet) =>

@@ -91,12 +91,16 @@ public static class CordlessTools
         return building != null && PowerManager.Instance != null && PowerManager.Instance.HasPower(building);
     }
 
+    // A Wall Tool Rack with a Battery Charger on it (2026-12-23) charges the empty packs on the rack the same way.
+    public static bool IsCharging(WoodPileState pile) =>
+        pile.kind == PileKind.BatteryCharger || pile.kind == PileKind.WallToolRack && pile.Count(CordlessRules.ChargerId) > 0;
+
     // One empty pack charged an hour on every powered charger.
     public static void Hour(WoodManager wood)
     {
         foreach (WoodPileState pile in wood.Piles)
         {
-            if (pile.kind != PileKind.BatteryCharger || pile.Count(CordlessRules.EmptyPackId) <= 0 || !Powered(pile))
+            if (!IsCharging(pile) || pile.Count(CordlessRules.EmptyPackId) <= 0 || !Powered(pile))
                 continue;
             pile.Take(CordlessRules.EmptyPackId, 1);
             pile.Add(CordlessRules.PackId, 1);

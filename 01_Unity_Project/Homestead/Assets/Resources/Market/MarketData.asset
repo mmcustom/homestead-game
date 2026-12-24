@@ -1609,6 +1609,13 @@ MonoBehaviour:
     kind: 0
     seasonalBuy: 0
     sellCents: -1
+  - itemId: wall_tool_rack
+    group: 7
+    pool: wall_tool_rack
+    baseCents: 18000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 7200
   groups:
   - group: 0
     dropBp: 400

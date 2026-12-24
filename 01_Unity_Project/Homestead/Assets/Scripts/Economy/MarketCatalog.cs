@@ -358,6 +358,8 @@ public static class MarketCatalog
         Row(FurnitureRules.BedStoreId, MarketGroup.Stocked, FurnitureRules.StoreCents(FurnitureRules.BedStoreId), MarketKind.Stocked, sellCents: FurnitureRules.SellCents(FurnitureRules.BedStoreId)),
         Row(FurnitureRules.StrawMattressId, MarketGroup.Stocked, FurnitureRules.StoreCents(FurnitureRules.StrawMattressId), MarketKind.Stocked, sellCents: FurnitureRules.SellCents(FurnitureRules.StrawMattressId)),
         Row(SupplyRules.IronBarId, MarketGroup.Stocked, SupplyRules.IronBarStoreCents, MarketKind.Stocked, sellCents: SupplyRules.NotBoughtBack),
+        // The Wall Tool Rack (2026-12-23): stocked, bought back at two-fifths like the furniture (WallRackRules).
+        Row(WallRackRules.ItemId, MarketGroup.Stocked, WallRackRules.StoreCents, MarketKind.Stocked, sellCents: WallRackRules.SellCents),
     };
 
     public static readonly MarketGroupRule[] Groups =

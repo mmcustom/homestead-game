@@ -8,6 +8,7 @@ public class SetUpRulesTests
         LadderRules.Ladder6Id, LadderRules.Ladder8Id, LadderRules.Ladder10Id,
         FurnitureRules.BedRoughId, FurnitureRules.BedMattressId, FurnitureRules.BedStoreId,
         WorkshopRules.StoolId, WorkshopRules.ChairId, WorkshopRules.TableId, WorkshopRules.EndTableId,
+        WallRackRules.ItemId,   // the Wall Tool Rack (2026-12-23)
     };
 
     [Test]

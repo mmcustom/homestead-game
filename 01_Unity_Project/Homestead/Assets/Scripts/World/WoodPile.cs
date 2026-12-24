@@ -42,11 +42,15 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
                                 state.IsWaterBarrel || state.kind == PileKind.FoodCache ||
                                 state.kind == PileKind.StorageBin || state.kind == PileKind.SaltBarrel || state.kind == PileKind.CompostBin || state.kind == PileKind.DryingRack || state.kind == PileKind.ToolRack ||
                                 state.kind == PileKind.WoodShed || state.kind == PileKind.Shelving || state.kind == PileKind.HandCart || state.kind == PileKind.RootCellar ||
-                                state.kind == PileKind.DeliveryPad || WoodManager.IsBarn(state.kind) || state.kind == PileKind.FenceSupply || IsTable;
+                                state.kind == PileKind.DeliveryPad || WoodManager.IsBarn(state.kind) || state.kind == PileKind.FenceSupply || IsTable || IsRack;
 
     // A set-up Table or End Table (2026-12-18): a small store of a few things, drawn as the table with what it holds on top.
     bool IsTable => state != null && (state.kind == PileKind.Table || state.kind == PileKind.EndTable);
     string TableItem => WoodManager.SetUpItemOf(state.kind);
+
+    // The Wall Tool Rack (2026-12-23, WallRackRules): a set-up store like the Table, drawn by WallRackView; R hangs what you carry on it.
+    bool IsRack => state != null && state.kind == PileKind.WallToolRack;
+    bool IsSetUpStore => IsTable || IsRack;
 
     // A felled tree's pile (and anything dropped as one) opens the take-only screen on E: the player picks what to take and the rest stays
     // (Mike, 2026-10-24). A Small Cabin's CabinSite keeps its instant E.
@@ -60,12 +64,14 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
         {
             if (state == null)
                 return "";
-            if (IsTable && WoodManager.HammerEquipped)
+            if (IsSetUpStore && WoodManager.HammerEquipped)
                 return state.IsEmpty ? $"Pick up the {Name}" : $"Pick up the {Name} and what is on it";
             if (IsCellar && !PlayerInside())
                 return RootCellarRules.OutsidePrompt;
             if (IsBarn && !PlayerInside())
                 return BarnRules.OutsidePrompt;
+            if (IsRack)
+                return "Open the " + WallRackRules.Prompt(state.Total);
             if (IsBarn)
                 return $"Open the barn's shelves  ({Describe(state)}; {BarnRules.KgText(BarnSize, CartLoadKg(state))})";
             if (IsCellar)
@@ -109,7 +115,7 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
             return;
 
         // A table is picked up whole with the Hammer, with everything on it (WoodManager.PickUpSetUp).
-        if (IsTable && WoodManager.HammerEquipped)
+        if (IsSetUpStore && WoodManager.HammerEquipped)
         {
             if (WoodManager.Instance != null)
                 ToolStatus.Flash(WoodManager.Instance.PickUpSetUp(state, transform), 4f);
@@ -382,6 +388,9 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
             // pack-up — the one key left over on the site, since E takes materials back.
             if (carried <= 0 && IsCabinSite && WellsAndOuthouses.MaterialsLocked(state))
                 return "";
+            if (IsRack)
+                return carried <= 0 ? "" : WallRackRules.Room(state.Total) <= 0 ? WallRackRules.Full
+                     : OnlyCarryingCharger() ? WallRackRules.ChargerFitPrompt : WallRackRules.HangPrompt(Mathf.Min(carried, WallRackRules.Room(state.Total)));
             if (carried <= 0)
                 return IsCabinSite ? (WoodManager.HammerEquipped ? "Remove Site  (everything stocked comes back to you)"
                                                                  : "Remove Site  (equip the Hammer to take it down)") : "";
@@ -400,7 +409,12 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
             return;
 
         // The built storage kinds open the transfer screen on R as well as E (Primitive_Storage_System.md's Two-Way
-        // Transfer Screen, 2026-10-04); "Store All Eligible" in there is the old one-press bulk store.
+        // Transfer Screen, 2026-10-04); "Store All Eligible" in there is the old one-press bulk store. The Wall Tool Rack's R hangs things straight on.
+        if (IsRack)
+        {
+            HangOnRack();
+            return;
+        }
         if (UsesTransferScreen)
         {
             OpenScreen();
@@ -436,6 +450,33 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
             ToolStatus.Banner("Small Cabin site fully stocked - equip the Hammer and hold click on it to build it", 10f);
     }
 
+    // R at the Wall Tool Rack: everything it holds that you carry goes on, up to its room, except the tool in your hand; a Battery Charger goes on its shelf.
+    void HangOnRack()
+    {
+        if (CarriedStorable(out _) <= 0)
+            return;
+        if (WallRackRules.Room(state.Total) <= 0)
+        {
+            ToolStatus.Flash(WallRackRules.Full, 3f);
+            return;
+        }
+        bool charger = Inventory.Player.Count(CordlessRules.ChargerId) > 0 && state.Count(CordlessRules.ChargerId) <= 0;
+        int stored = StoreEligible();
+        if (stored <= 0)
+            return;
+        if (WoodManager.Instance != null)
+            WoodManager.Instance.NotifyChanged(state);
+        ToolStatus.Flash(charger && state.Count(CordlessRules.ChargerId) > 0 ? WallRackRules.ChargerFitted : WallRackRules.Hung(stored), 3f);
+    }
+
+    bool OnlyCarryingCharger()
+    {
+        foreach (ItemStack stack in Inventory.Player.Stacks)
+            if (state.Accepts(stack.itemId) && stack.itemId != CordlessRules.ChargerId && (Inventory.EquippedTool == null || Inventory.EquippedTool.Id != stack.itemId))
+                return false;
+        return true;
+    }
+
     void OpenScreen()
     {
         GameScreens screens = FindAnyObjectByType<GameScreens>();
@@ -463,7 +504,7 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
         reason = "";
         if (state == null || Inventory == null)
             return false;
-        if (IsTable)
+        if (IsSetUpStore)
         {
             // Not the stores' take-down (half the materials back): a table is picked up whole, with E and the Hammer.
             reason = "pick it up with the Hammer (E)";
@@ -542,7 +583,8 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
     // Litres the barrel can still take; unlimited for anything else.
     // The Drying Rack holds DryingRules.Capacity fresh pieces at once (dried food waiting to be taken does not count).
     int StorageRoom => IsBarrel && WoodManager.Instance != null ? Mathf.Max(0, WoodManager.Instance.CapacityOf(state.kind) - state.Total)
-                     : state.kind == PileKind.DryingRack ? Mathf.Max(0, DryingRules.Capacity - SpoilageManager.DryingCount(state)) : int.MaxValue;
+                     : state.kind == PileKind.DryingRack ? Mathf.Max(0, DryingRules.Capacity - SpoilageManager.DryingCount(state))
+                     : IsRack ? WallRackRules.Room(state.Total) : int.MaxValue;
 
     // A Hand Cart (Vehicles_and_Hauling.md, Phase 1) is held to CartRules.CapacityKg by weight, so what fits depends on the item:
     // the whole units of it that still fit under the 100 kg (12 Logs, 20 Stone, 28 Clay, 66 Firewood in an empty cart). Anything else: StorageRoom.
@@ -556,6 +598,8 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
     {
         if (IsTable)
             return Mathf.Max(0, FurnitureRules.TableSlots(TableItem) - state.Total);
+        if (IsRack)
+            return WallRackRules.Room(state.Total);
         if (IsBarn)
         {
             ItemDefinition goods = ItemDatabase.Get(itemId);
@@ -930,6 +974,11 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
         if (IsTable)
         {
             BuildTable();
+            return;
+        }
+        if (IsRack)
+        {
+            WallRackView.Draw(transform, state, pieces, box);
             return;
         }
         BuildPrimitives();
