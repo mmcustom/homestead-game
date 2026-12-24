@@ -37,6 +37,6 @@ public class StoveRulesTests
     public void TheKindGoesOnTheEnd()
     {
         string wood = File.ReadAllText(Path.Combine(Application.dataPath, "Scripts/Managers/WoodManager.cs"));
-        StringAssert.Contains("RoughStool, Chair, Table, EndTable, BedRough, BedMattress, BedStore, CabinWoodStove, CabinFireplace }", wood);
+        StringAssert.Contains("RoughStool, Chair, Table, EndTable, BedRough, BedMattress, BedStore, CabinWoodStove, CabinFireplace, WallToolRack }", wood);
     }
 }

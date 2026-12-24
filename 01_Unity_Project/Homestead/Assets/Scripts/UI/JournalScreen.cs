@@ -27,7 +27,7 @@ public class JournalScreen : GameScreen
     Button deleteButton;
     bool confirmingDelete;
 
-    public override string Title => "Field Journal";
+    public override string Title => HomesteaderRules.JournalTitle(HomesteaderManager.CurrentName);   // "Mike's Field Journal" (2026-12-23)
 
     public override void Build(RectTransform area)
     {

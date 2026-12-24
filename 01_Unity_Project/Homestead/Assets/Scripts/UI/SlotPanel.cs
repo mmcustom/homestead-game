@@ -215,7 +215,7 @@ public class SlotPanel : MonoBehaviour
         Color nameColor = info.Exists ? UiKit.Ink : UiKit.InkMuted;
         string badge = isCurrent ? (info.IsAutosave ? "[CURRENT GAME]" : "[CURRENT]") : "";
         AddCell(row, info.IsAutosave ? "A" : SaveManager.SlotNumber(info.Id).ToString(), ColSlot, 36f, UiKit.InkMuted);
-        Text nameCell = AddCell(row, info.Name, ColName, NameWidth, nameColor);
+        Text nameCell = AddCell(row, HomesteaderRules.SlotLabel(info.Name, info.Homesteader), ColName, NameWidth, nameColor);
         nameCell.horizontalOverflow = HorizontalWrapMode.Wrap; // a long name wraps and clips inside its column
         nameCell.verticalOverflow = VerticalWrapMode.Truncate;
         if (badge.Length > 0)
