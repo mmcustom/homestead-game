@@ -479,6 +479,8 @@ The Chainsaw fells a tree in about a quarter of the Axe's blows and bucks a wood
 
 A Battery Pack holds 90 Wh: about twenty Chainsaw blows, ninety with the Impact Driver, thirty Circular Saw cuts or six hours of light. When it runs flat it comes back to your pack empty, and the next charged pack you carry goes in by itself. Build a Battery Charger (Build tab, Other) beside a Cabin, Workshop, barn or another building you can wire. Press R to put empty packs on it. With that building wired to the Power Shed it charges one an hour, and E takes the charged ones.
 
+A Battery Charger can also be fitted to a Wall Tool Rack (R): it charges the packs on the rack the same way.
+
 ## 41. Hiring an Electrician
 
 Trigger: first Power Shed Site marked, or the electrician's job finished.

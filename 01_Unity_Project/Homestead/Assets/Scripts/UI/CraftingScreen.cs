@@ -769,6 +769,7 @@ public class CraftingScreen : GameScreen
             case PileKind.Chair:
             case PileKind.Table:
             case PileKind.EndTable:
+            case PileKind.WallToolRack:   // the Wall Tool Rack (2026-12-23): against a wall in the barn, cabin or shed
             case PileKind.CabinWoodStove:                              // the modular cabin's Wood Stove (2026-12-18)
             case PileKind.CabinFireplace: return BuildCategories[0];   // and its stone Fireplace & Chimney (2026-12-19)
             // Water and Sanitation: water to drink and wash with, and the Outhouse.
@@ -1029,6 +1030,8 @@ public class CraftingScreen : GameScreen
             e.actionLabel = "Set Up";
             e.failHeading = $"Can't set up the {WoodManager.PileName(kind)}";
             e.info = "Aim where it should stand: the ground or a built floor, all four feet near level. No Hammer needed.";
+            if (kind == PileKind.WallToolRack)
+                e.info = "Aim at the floor just in front of a wall: it stands there with its back flat against the wall. No Hammer needed.";
         }
         e.marker = MaterialCheckRules.RowMarker(AsSets(e));
         if (WoodManager.NeedsHammerToBuild(kind))

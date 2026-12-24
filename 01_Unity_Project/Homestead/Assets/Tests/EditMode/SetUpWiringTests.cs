@@ -25,7 +25,7 @@ public class SetUpWiringTests
     public void TheSevenKindsGoOnTheEnd()
     {
         StringAssert.Contains("StepLadder6, StepLadder8, StepLadder10, RoughStool, Chair, Table, EndTable, BedRough, BedMattress, BedStore, ", Wood);
-        StringAssert.Contains("public static bool IsSetUpKind(PileKind k) => IsLadderKind(k) || (k >= PileKind.RoughStool && k <= PileKind.BedStore);", Wood);
+        StringAssert.Contains("public static bool IsSetUpKind(PileKind k) => IsLadderKind(k) || (k >= PileKind.RoughStool && k <= PileKind.BedStore) || k == PileKind.WallToolRack;", Wood);
         string item = Body(Wood, "public static string SetUpItemOf(PileKind k)");
         foreach (string id in new[] { "WorkshopRules.StoolId", "WorkshopRules.ChairId", "WorkshopRules.TableId", "WorkshopRules.EndTableId",
                                       "FurnitureRules.BedRoughId", "FurnitureRules.BedMattressId", "FurnitureRules.BedStoreId", "LadderRules.IdFor(LadderFeet(k))" })
