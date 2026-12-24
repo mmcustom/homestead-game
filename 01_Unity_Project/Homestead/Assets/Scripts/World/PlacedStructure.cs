@@ -915,7 +915,7 @@ public static class StructureVisuals
 
     // --- The Tanning Vat (TanningVatRules, Tanning_Hides_and_Furs.md 5) ---
 
-    static readonly Color TanWaterColor = new Color(0.22f, 0.12f, 0.05f);
+    static readonly Color TanWaterColor = new Color(0.11f, 0.06f, 0.025f);   // strong bark tea, darker than the logs
     static readonly Color TanbarkColor = new Color(0.35f, 0.2f, 0.1f);
     static readonly Color LeatherColor = new Color(0.3f, 0.17f, 0.08f);
     static readonly Color BuckskinFoldColor = new Color(0.72f, 0.55f, 0.34f);
@@ -934,8 +934,13 @@ public static class StructureVisuals
 
         int hides = VatHides(state), water = state.Count(TanningVatRules.WaterId), tanbark = state.Count(TanningVatRules.TanbarkId), leather = VatLeather(state);
         bool soaking = state.jobItem == TanningVatRules.SoakMarker;
+        // The bark water is a dark glossy liquid inside the trough, rising with the litres in (full is 80) - VatLiquorTests.
+        float liquorFill = Mathf.Clamp01(water / (float)(TanningVatRules.HidesCap * TanningVatRules.WaterPerHide));
+        if (soaking)
+            liquorFill = Mathf.Max(liquorFill, 0.6f);
+        float liquorY = 0.18f + 0.16f * liquorFill;
         if (water > 0 || soaking)
-            Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.36f, 0f), Vector3.zero, new Vector3(2f * hl - 0.15f, 0.02f, 2f * hw - 0.15f), null), TanWaterColor);
+            Liquid(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, liquorY, 0f), Vector3.zero, new Vector3(2f * hl - 0.15f, 0.02f, 2f * hw - 0.15f), null), TanWaterColor);
         for (int i = 0; i < Mathf.Min(hides, TanningVatRules.HidesCap); i++)
             Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(-0.45f + i * 0.3f, 0.4f, 0.05f * (i % 2)), new Vector3(0f, 0f, 20f), new Vector3(0.25f, 0.02f, 0.5f), null), RawhideColor);
         for (int i = 0; i < Mathf.Min(leather, TanningVatRules.HidesCap); i++)
@@ -1091,15 +1096,16 @@ public static class StructureVisuals
         // The catch crock is drawn with the fixed pieces, before the changing water, ash and drip (ArtSwap structure_leachhopper, staticPieces 10).
         Tinted(Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(0f, 0.2f, 0f), Vector3.zero, new Vector3(0.5f, 0.2f, 0.5f), null), ClayColor);
 
+        // The water and the fill are round (a Cylinder is 2 high, so its y scale is half the height) so they sit inside the barrel art's mouth (LeachBarrelArtTests).
         if (state.hopperWater > 0)
-            Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.975f, 0f), Vector3.zero,
-                         new Vector3(0.95f, 0.02f + 0.04f * Mathf.Clamp01(state.hopperWater / (float)PotashRules.HopperWaterCapacity), 0.95f), null), new Color(0.2f, 0.28f, 0.34f));
+            Tinted(Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(0f, 0.975f, 0f), Vector3.zero,
+                         new Vector3(0.95f, (0.02f + 0.04f * Mathf.Clamp01(state.hopperWater / (float)PotashRules.HopperWaterCapacity)) / 2f, 0.95f), null), new Color(0.2f, 0.28f, 0.34f));
         int held = state.Total;
         if (held > 0)
         {
             float level = 0.04f + 0.3f * Mathf.Clamp01(held / (float)PotashRules.HopperCapacity);
             Color fill = state.Count(PotashRules.LyeId) > 0 && state.leachHours <= 0f ? LyeColor : AshColor;
-            Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.97f + level / 2f, 0f), Vector3.zero, new Vector3(0.95f, level, 0.95f), null), fill);
+            Tinted(Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(0f, 0.97f + level / 2f, 0f), Vector3.zero, new Vector3(0.95f, level / 2f, 0.95f), null), fill);
         }
 
         if (state.leachHours > 0f)
@@ -1344,6 +1350,17 @@ public static class StructureVisuals
         return piece;
     }
 
+    // Like Tinted, but glossy, so a liquid surface catches the sky instead of reading as a painted board.
+    static GameObject Liquid(GameObject piece, Color color)
+    {
+        var block = new MaterialPropertyBlock();
+        block.SetColor("_BaseColor", color);
+        block.SetFloat("_Smoothness", 0.92f);
+        block.SetFloat("_Metallic", 0f);
+        piece.GetComponent<MeshRenderer>().SetPropertyBlock(block);
+        return piece;
+    }
+
     static GameObject Piece(Transform parent, List<GameObject> pieces, PrimitiveType shape, Vector3 position, Vector3 euler, Vector3 scale, Material material)
     {
         GameObject piece = GameObject.CreatePrimitive(shape);
@@ -1584,7 +1601,7 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
                 case PileKind.Bloomery: return BloomeryPromptText();
                 case PileKind.Smithy: return SmithyPromptText();
                 case PileKind.Smokehouse: return SmokehousePromptText();
-                case PileKind.SawPit: return SawPitRules.ActionE(state.Count(SawPitRules.LumberId), state.Count(SawPitRules.TanbarkId));
+                case PileKind.SawPit: return SawPitRules.ActionE(state.Count(SawPitRules.LumberId), state.Count(SawPitRules.TanbarkId), state.Count(SawPitRules.LogsId), state.Count(SawPitRules.PeeledLogId));
                 case PileKind.Sawmill: return SawmillPromptText();
                 case PileKind.HideFrame: return HideFrameActionE();
                 case PileKind.TanningVat: return TanningVatRules.ActionE(VatPhaseNow);
@@ -2765,7 +2782,7 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
         int lumber = state.Count(SawPitRules.LumberId);
         if (lumber <= 0)
         {
-            ToolStatus.Flash(SawPitHeader(), 4f);
+            SawPitTakeLogs();
             return;
         }
         ItemDefinition item = ItemDatabase.Get(SawPitRules.LumberId);
@@ -2777,6 +2794,33 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
             WoodManager.Instance.NotifyChanged(state);
         }
         ToolStatus.Flash(SawPitRules.Took(took, lumber - took), 4f);
+    }
+
+    // Nothing stacked beside the pit: E takes the Logs on it back to the pack, the Peeled Logs first, as many as fit (Mike, 2026-12-24).
+    void SawPitTakeLogs()
+    {
+        int onPit = SawPitLogsOn;
+        if (onPit <= 0)
+        {
+            ToolStatus.Flash(SawPitHeader(), 4f);
+            return;
+        }
+        int took = 0;
+        foreach (string id in new[] { SawPitRules.PeeledLogId, SawPitRules.LogsId })
+        {
+            int have = state.Count(id);
+            ItemDefinition log = have > 0 ? ItemDatabase.Get(id) : null;
+            int fits = log != null ? Mathf.Min(have, Inventory.Player.SpaceFor(log)) : 0;
+            int got = fits > 0 ? Inventory.AddToPlayer(id, fits) : 0;
+            if (got > 0)
+            {
+                state.Take(id, got);
+                took += got;
+            }
+        }
+        if (took > 0)
+            WoodManager.Instance.NotifyChanged(state);
+        ToolStatus.Flash(SawPitRules.TookLogs(took, onPit - took), 4f);
     }
 
     // R: with the Hammer it takes the pit down; without, it lays the Logs carried on it.

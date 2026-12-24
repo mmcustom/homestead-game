@@ -206,7 +206,7 @@ public static class ArtSwap
             anchors = new[] { A(AnchorStock, false, 0f, 0f, 0f) },
             states = new string[0],
             flags = new string[0],
-            expectedSize = new Vector3(3.9f, 0.7f, 2.3f),
+            expectedSize = new Vector3(4.11f, 0.54f, 2.57f),           // Mike's ComfyUI log frame (2026-12-24), sunk 0.14 m, in one smooth earth bank over the November pit and sawdust
             boxCenter = new Vector3(0f, 0.45f, 0f),
             boxSize = new Vector3(3.2f, 0.9f, 1.8f),
             staticPieces = 9,                                        // the trench, two sills, two cross logs, the sawdust, three log stops
@@ -235,7 +235,7 @@ public static class ArtSwap
             anchors = new[] { A(AnchorStock, false, 0f, 0f, 0f) },
             states = new string[0],
             flags = new string[0],
-            expectedSize = new Vector3(1.82f, 0.67f, 1.49f),
+            expectedSize = new Vector3(1.83f, 0.87f, 1.19f),           // Mike's ComfyUI vat (2026-12-24): log trough, lid propped open at the back
             boxCenter = new Vector3(0f, 0.25f, 0f),
             boxSize = new Vector3(1.9f, 0.5f, 1.2f),
             staticPieces = 7,                                        // four side logs, two end logs, the lid
@@ -277,7 +277,7 @@ public static class ArtSwap
             anchors = new[] { A(AnchorFill, false, 0f, 0f, 0f) },    // the water, the Ash or Lye in the box (scaled by how full it is) and the drip while it leaches
             states = new string[0],
             flags = new string[0],
-            expectedSize = new Vector3(1.1f, 1.35f, 1.1f),
+            expectedSize = new Vector3(0.81f, 1.35f, 0.84f),           // Mike's ComfyUI leaching barrel on a stand (2026-12-24); Anchor_Fill is scaled down into its mouth
             boxCenter = new Vector3(0f, 0.7f, 0f),
             boxSize = new Vector3(1.2f, 1.4f, 1.2f),
             staticPieces = 10,                                       // four posts, floor, four sides, the catch crock (drawn before the contents)
