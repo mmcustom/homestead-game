@@ -109,6 +109,29 @@ public static class SawPitRules
     public static string ActionE(int lumber, int tanbark) =>
         lumber > 0 && tanbark > 0 ? "Take the Lumber and Tanbark" : lumber > 0 ? "Take the Lumber" : tanbark > 0 ? "Take the Tanbark" : null;
 
+    // With nothing stacked beside it, E takes the Logs on it back (Mike, 2026-12-24): the Peeled Logs first, as many as fit in the pack.
+    public static string ActionE(int lumber, int tanbark, int barkLogs, int peeled)
+    {
+        string stacked = ActionE(lumber, tanbark);
+        if (stacked != null)
+            return stacked;
+        int logs = Math.Max(0, barkLogs) + Math.Max(0, peeled);
+        if (logs <= 0)
+            return null;
+        if (logs == 1)
+            return peeled > 0 ? "Take the Peeled Log" : "Take the Log";
+        if (barkLogs <= 0)
+            return $"Take the {logs} Peeled Logs";
+        return peeled > 0 ? $"Take the {logs} Logs ({peeled} peeled)" : $"Take the {logs} Logs";
+    }
+
+    public static string TookLogs(int took, int stayed)
+    {
+        if (took <= 0)
+            return "Too heavy - no room to carry the Logs";
+        return stayed > 0 ? $"Took {LogsText(took)} off the pit ({stayed} left on it, no room)." : $"Took {LogsText(took)} off the pit.";
+    }
+
     public static string Stripped(int tanbarkNow) => $"Peeled a Log: {TanningVatRules.TanbarkPerLog} Tanbark ({tanbarkNow} stacked beside the pit; E takes it). The Log stays on the pit to saw.";
 
     // The old one-line prompt, kept for the messages flashed when a key has nothing to do.
