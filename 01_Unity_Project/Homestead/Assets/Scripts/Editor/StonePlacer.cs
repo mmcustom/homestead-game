@@ -184,7 +184,10 @@ public static class StonePlacer
 
         // The rock art (2026-12-25): the outcrop's boulders take the pack mix and stones by the water the leaf-covered material.
         if (RockArt.PacksPresent())
+        {
             RockArt.ApplyToScene(root.transform, outcropRoot.transform, RockArt.NearWater);
+            RockArt.PlaceLedge(outcropRoot.transform, terrain);
+        }
 
         EditorSceneManager.MarkSceneDirty(root.scene);
         AssetDatabase.SaveAssets();
@@ -295,6 +298,8 @@ public static class StonePlacer
             RockArt.BuildAssets();
             GameObject stones = GameObject.Find(StonesRoot), outcrop = GameObject.Find(OutcropName);
             RockArt.ApplyToScene(stones != null ? stones.transform : null, outcrop != null ? outcrop.transform : null, RockArt.NearWater);
+            if (outcrop != null && Terrain.activeTerrain != null)
+                RockArt.PlaceLedge(outcrop.transform, Terrain.activeTerrain);
             if (stones != null)
                 EditorSceneManager.MarkSceneDirty(stones.scene);
             Debug.Log("[StonePlacer] Pack rock art applied to the loose stones and the outcrop.");

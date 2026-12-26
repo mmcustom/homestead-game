@@ -94,6 +94,61 @@ public static class RockArt
         }
     }
 
+    public const string LedgePrefab = TD + "Rock_D.prefab";
+    public const string RockFaceName = "Rock Face";
+    const float LedgeUphill = 3f, LedgeExposed = 2.5f, LedgeMinSink = 0.3f;
+
+    // Where the South Ridge rock face goes: LedgeUphill metres uphill of the outcrop's centre, its long side (local x) across the slope
+    // and its face (local +z) downhill, with `exposed` metres of it above the ground. ledgeBounds are the ledge's bounds placed at the
+    // origin unturned.
+    public static (Vector3 position, Quaternion rotation) LedgePose(Vector3 site, Vector3 downhill, float groundY, Bounds ledgeBounds, float exposed)
+    {
+        downhill.y = 0f;
+        downhill = downhill.sqrMagnitude > 0.0001f ? downhill.normalized : Vector3.forward;
+        Vector3 position = site - downhill * LedgeUphill;
+        position.y = groundY + exposed - ledgeBounds.max.y;
+        return (position, Quaternion.LookRotation(downhill, Vector3.up));
+    }
+
+    // The Terrain Demo ledge (with its LODs and collider) as the outcrop's child "Rock Face", replacing any earlier one. The outcrop's
+    // root faces downhill (StonePlacer), so its forward is the slope's fall. Being under the outcrop, it is mined with it.
+    public static GameObject PlaceLedge(Transform outcropRoot, Terrain terrain)
+    {
+        Transform old = outcropRoot.Find(RockFaceName);
+        while (old != null)
+        {
+            Undo.DestroyObjectImmediate(old.gameObject);
+            old = outcropRoot.Find(RockFaceName);
+        }
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(LedgePrefab);
+        if (prefab == null)
+            return null;
+        var face = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+        Undo.RegisterCreatedObjectUndo(face, "Place Rock Face");
+        face.name = RockFaceName;
+        face.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+        Bounds bounds = RendererBounds(face);
+
+        Vector3 downhill = outcropRoot.forward;
+        Vector3 spot = outcropRoot.position - new Vector3(downhill.x, 0f, downhill.z).normalized * LedgeUphill;
+        float ground = terrain.SampleHeight(spot) + terrain.transform.position.y;
+        float exposed = Mathf.Min(LedgeExposed, bounds.size.y - LedgeMinSink);
+        var (position, rotation) = LedgePose(outcropRoot.position, downhill, ground, bounds, exposed);
+        face.transform.SetParent(outcropRoot, true);
+        face.transform.SetPositionAndRotation(position, rotation);
+        GameObjectUtility.SetStaticEditorFlags(face, StaticEditorFlags.BatchingStatic);
+        return face;
+    }
+
+    static Bounds RendererBounds(GameObject go)
+    {
+        Renderer[] renderers = go.GetComponentsInChildren<Renderer>();
+        Bounds b = renderers[0].bounds;
+        foreach (Renderer r in renderers)
+            b.Encapsulate(r.bounds);
+        return b;
+    }
+
     // By the creek or pond: open water within 4 m of the stone in any of eight directions (or under it).
     public static bool NearWater(Vector3 p)
     {
