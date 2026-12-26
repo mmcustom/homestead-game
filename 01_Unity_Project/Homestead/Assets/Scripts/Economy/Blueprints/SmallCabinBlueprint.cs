@@ -12,7 +12,17 @@ public static class SmallCabinBlueprint
     public static BuildingBlueprint Load()
     {
         BuildingBlueprint asset = Resources.Load<BuildingBlueprint>(ResourcePath);
-        return asset != null ? asset : Default();
+        return asset != null ? WithAddOns(asset) : Default();
+    }
+
+    // Adds any add-on piece a saved blueprint asset predates (the shutters, flower boxes and porch, 2026-12-26), by id, in memory only:
+    // Mike's tuned values in the asset stay as they are.
+    public static BuildingBlueprint WithAddOns(BuildingBlueprint bp)
+    {
+        foreach (BlueprintPiece piece in AddOnPieces())
+            if (bp.pieces.Find(p => p.id == piece.id) == null)
+                bp.pieces.Add(piece);
+        return bp;
     }
 
     public static BuildingBlueprint Default()
@@ -116,11 +126,64 @@ public static class SmallCabinBlueprint
             Cost("stone", FireplaceRules.HearthStone, "clay", FireplaceRules.HearthClay), FireplaceRules.BlowWeight);
         Add(list, FireplaceRules.ChimneyId, FireplaceRules.ChimneyName, 1, ring, -90f, "mod_fireplace_chimney", new Vector3(1.0f, 4.4f, 0.8f),
             Cost("stone", FireplaceRules.ChimneyStone, "clay", FireplaceRules.ChimneyClay), FireplaceRules.BlowWeight);
-        foreach (BlueprintPiece piece in list)
-            piece.optional = true;
         list[0].addOn = list[1].addOn = FireplaceRules.AddOn;
         list[0].replaces = FireplaceRules.ReplacedWall;
+
+        // Shutters and flower boxes (2026-12-26): one on each main window, placed as that window's wall section is (the art is drawn in the
+        // wall section's frame); the side walls' windows sit half a log higher, so they have their own art.
+        var windows = new (string wall, Vector3 ring, float rot, bool side)[]
+        {
+            ("wall_front_0", new Vector3(0.9f, 0, 0), 0f, false), ("wall_front_3", new Vector3(5.4f, 0, 0), 0f, false),
+            ("wall_back_1", new Vector3(2.4f, Y, 0), 180f, false),
+            ("wall_left_1", new Vector3(0, 2.4f, 0), 90f, true), ("wall_right_1", new Vector3(X, 2.4f, 0), -90f, true),
+        };
+        foreach (var w in windows)
+        {
+            string where = w.wall.Substring("wall_".Length);
+            AddWindowPiece(list, ShutterRules.PieceIdPrefix + where, ShutterRules.PieceName, ShutterRules.AddOn, w.wall, w.ring, w.rot,
+                w.side ? "mod_window_shutters_side" : "mod_window_shutters", new Vector3(1.4f, 1.1f, 0.06f), Cost("lumber", ShutterRules.LumberPerPair));
+            AddWindowPiece(list, FlowerBoxRules.PieceIdPrefix + where, FlowerBoxRules.PieceName, FlowerBoxRules.AddOn, w.wall, w.ring, w.rot,
+                w.side ? "mod_window_flowerbox_side" : "mod_window_flowerbox", new Vector3(1.0f, 0.25f, 0.3f), Cost("logs", FlowerBoxRules.Logs, "dirt", FlowerBoxRules.Dirt));
+        }
+
+        // The porch (2026-12-26): 2 m deep along the front wall (ring y 0 is the wall's centre line, so the deck runs from -0.15 to -2.15),
+        // the deck in three sections, four posts on its outer edge (the ends and either side of the steps' gap in front of the door),
+        // three roof sections, then the railings and the steps, which stand in for the cabin's front steps once built.
+        const float deckY = -1.15f, outerY = -2.05f;
+        for (int i = 0; i < PorchRules.DeckSections; i++)
+            AddPorch(list, $"porch_deck_{i}", "Porch Deck", 0, new Vector3(1.05f + 2.1f * i, deckY, 0), 0f, "mod_porch_deck", new Vector3(2.1f, 0.2f, 2.0f),
+                Cost("logs", PorchRules.DeckLogs, "lumber", PorchRules.DeckLumber), PorchRules.DeckBlowWeight);
+        float[] postX = { 0.1f, 1.65f, 3.15f, 6.2f };
+        for (int i = 0; i < postX.Length; i++)
+            AddPorch(list, $"porch_post_{i}", "Porch Post", 1, new Vector3(postX[i], outerY, 0.2f), 0f, "mod_porch_post", new Vector3(0.2f, PorchRules.RoofLowAboveDeck, 0.2f),
+                Cost("logs", PorchRules.PostLogs));
+        for (int i = 0; i < PorchRules.DeckSections; i++)
+            AddPorch(list, $"porch_roof_{i}", "Porch Roof", 2, new Vector3(1.05f + 2.1f * i, deckY, 0.2f + PorchRules.RoofLowAboveDeck), 0f, "mod_porch_roof", new Vector3(2.1f, 0.6f, 2.3f),
+                Cost("logs", PorchRules.RoofLogs, "branches", PorchRules.RoofBranches), PorchRules.RoofBlowWeight);
+        AddPorch(list, "porch_rail_left", "Porch Railing", 3, new Vector3(0.1f, deckY, 0.2f), 90f, "mod_porch_rail_end", new Vector3(1.9f, 0.9f, 0.1f), Cost("lumber", PorchRules.RailLumber));
+        AddPorch(list, "porch_rail_right", "Porch Railing", 3, new Vector3(6.2f, deckY, 0.2f), -90f, "mod_porch_rail_end", new Vector3(1.9f, 0.9f, 0.1f), Cost("lumber", PorchRules.RailLumber));
+        AddPorch(list, "porch_rail_front_0", "Porch Railing", 3, new Vector3(0.875f, outerY, 0.2f), 0f, "mod_porch_rail_short", new Vector3(1.55f, 0.9f, 0.1f), Cost("lumber", PorchRules.RailLumber));
+        AddPorch(list, "porch_rail_front_1", "Porch Railing", 3, new Vector3(4.675f, outerY, 0.2f), 0f, "mod_porch_rail_long", new Vector3(3.05f, 0.9f, 0.1f), Cost("lumber", PorchRules.RailLumber));
+        AddPorch(list, PorchRules.StepsId, "Porch Steps", 3, new Vector3(2.4f, -2.15f, 0), 0f, "mod_porch_steps", new Vector3(1.3f, 0.2f, 1.0f),
+            Cost("logs", PorchRules.StepsLogs, "lumber", PorchRules.StepsLumber));
+        list.Find(p => p.id == PorchRules.StepsId).replaces = PorchRules.ReplacedSteps;
+
+        foreach (BlueprintPiece piece in list)
+            piece.optional = true;
         return list;
+    }
+
+    static void AddWindowPiece(List<BlueprintPiece> list, string id, string name, string addOn, string wall, Vector3 ring, float rot, string art, Vector3 size, List<BlueprintCost> cost)
+    {
+        Add(list, id, name, 0, ring, rot, art, size, cost);
+        list[list.Count - 1].addOn = addOn;
+        list[list.Count - 1].hangsOn = wall;
+    }
+
+    static void AddPorch(List<BlueprintPiece> list, string id, string name, int step, Vector3 ring, float rot, string art, Vector3 size, List<BlueprintCost> cost, float weight = 1f)
+    {
+        Add(list, id, name, step, ring, rot, art, size, cost, weight);
+        list[list.Count - 1].addOn = PorchRules.AddOn;
     }
 
     static void AddOn(List<BlueprintPiece> list, List<BlueprintPiece> pieces) => list.AddRange(pieces);

@@ -30,6 +30,7 @@ public class BlueprintPiece
     public bool optional;
     public string addOn;             // an optional piece's add-on ("fireplace"): laid out on the finished building, built in step order
     public string replaces;          // a required piece this one stands in place of once built (the fireplace wall for the window wall)
+    public string hangsOn;           // the wall a window add-on hangs on (shutters, flower boxes): gone with it if that wall is replaced
     public Vector3 ringPosition;
     public float ringRotZ;           // degrees about Z, Blender's sense
     public string artId;             // Resources/Art/Modular/<artId>.prefab
@@ -46,6 +47,7 @@ public class BlueprintPieceState
     public bool built;
     public float progress;
     public List<BlueprintCost> stocked = new List<BlueprintCost>();
+    public bool closed;              // a built pair of shutters, shut (2026-12-26); false in older saves, so they load open
 
     public int Count(string itemId)
     {

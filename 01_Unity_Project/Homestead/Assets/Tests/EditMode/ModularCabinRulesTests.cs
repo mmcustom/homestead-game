@@ -74,8 +74,10 @@ public class ModularCabinRulesTests
         foreach (var kv in expected)
             Assert.That(bp.pieces.Count(p => p.artId == kv.Key), Is.EqualTo(kv.Value), kv.Key);
         Assert.That(bp.pieces.Count(p => !p.optional), Is.EqualTo(63), "63 required pieces");
-        Assert.That(bp.pieces.Where(p => p.optional).Select(p => p.id), Is.EquivalentTo(new[] { FireplaceRules.HearthId, FireplaceRules.ChimneyId }), "only the fireplace add-on (2026-12-19) is optional");
-        Assert.That(bp.pieces.Select(p => p.id).Distinct().Count(), Is.EqualTo(65), "ids are unique");
+        // The optional pieces are the add-ons: the fireplace (2026-12-19), then shutters, flower boxes and the porch (2026-12-26).
+        Assert.That(bp.pieces.Where(p => p.optional).Select(p => p.addOn).Distinct(), Is.EquivalentTo(new[] { FireplaceRules.AddOn, "shutters", "flowerboxes", "porch" }));
+        Assert.That(bp.pieces.Count(p => p.optional), Is.EqualTo(2 + 5 + 5 + 15), "fireplace 2, shutters 5, flower boxes 5, porch 15");
+        Assert.That(bp.pieces.Select(p => p.id).Distinct().Count(), Is.EqualTo(63 + 27), "ids are unique");
     }
 
     [Test]

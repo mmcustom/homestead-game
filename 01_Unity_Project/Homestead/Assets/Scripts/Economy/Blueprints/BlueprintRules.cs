@@ -26,7 +26,11 @@ public static class BlueprintRules
 
     // A required piece's step opens in order; an add-on piece opens once the building is done and the add-on's earlier pieces are built.
     public static bool StepOpen(BuildingBlueprint bp, IList<BlueprintPieceState> states, BlueprintPiece piece) =>
-        piece.optional ? Complete(bp, states) && AddOnOpen(bp, states, piece) : piece.step <= CurrentStep(bp, states);
+        piece.optional ? Complete(bp, states) && !HangsOnReplaced(bp, states, piece) && AddOnOpen(bp, states, piece) : piece.step <= CurrentStep(bp, states);
+
+    // A window add-on (shutters, flower box) whose wall has given way to another piece (the fireplace's hearth wall) isn't there at all.
+    public static bool HangsOnReplaced(BuildingBlueprint bp, IList<BlueprintPieceState> states, BlueprintPiece piece) =>
+        !string.IsNullOrEmpty(piece.hangsOn) && IsReplaced(bp, states, piece.hangsOn);
 
     // --- Add-ons (docs/superpowers/specs/2026-12-19-stone-fireplace-design.md): optional pieces laid out on a finished building ---
 
@@ -35,7 +39,7 @@ public static class BlueprintRules
     {
         foreach (BlueprintPiece p in bp.pieces)
         {
-            if (p == piece || !p.optional || p.addOn != piece.addOn || p.step >= piece.step)
+            if (p == piece || !p.optional || p.addOn != piece.addOn || p.step >= piece.step || HangsOnReplaced(bp, states, p))
                 continue;
             BlueprintPieceState s = StateFor(states, p.id);
             if (s == null || !s.built)
@@ -47,6 +51,8 @@ public static class BlueprintRules
     // Whether a finished building draws a piece: what is built (unless a built add-on piece replaces it), and an add-on's pieces once it is laid out.
     public static bool ShownOnFinished(BuildingBlueprint bp, IList<BlueprintPieceState> states, BlueprintPiece piece, Func<string, bool> laidOut)
     {
+        if (HangsOnReplaced(bp, states, piece))
+            return false;
         BlueprintPieceState s = StateFor(states, piece.id);
         if (s != null && s.built)
             return !IsReplaced(bp, states, piece.id);
@@ -72,7 +78,7 @@ public static class BlueprintRules
         bool any = false;
         foreach (BlueprintPiece p in bp.pieces)
         {
-            if (!p.optional || p.addOn != addOn)
+            if (!p.optional || p.addOn != addOn || HangsOnReplaced(bp, states, p))
                 continue;
             any = true;
             BlueprintPieceState s = StateFor(states, p.id);
@@ -119,6 +125,7 @@ public static class BlueprintRules
             s.built = false;
             s.progress = 0f;
             s.stocked?.Clear();
+            s.closed = false;   // shutters laid out again start open
         }
     }
 
@@ -269,7 +276,7 @@ public static class BlueprintRules
         total = 0;
         foreach (BlueprintPiece p in bp.pieces)
         {
-            if (!p.optional || p.addOn != addOn)
+            if (!p.optional || p.addOn != addOn || HangsOnReplaced(bp, states, p))
                 continue;
             total++;
             BlueprintPieceState s = StateFor(states, p.id);
