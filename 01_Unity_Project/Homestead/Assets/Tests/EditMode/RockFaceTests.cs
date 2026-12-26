@@ -31,6 +31,18 @@ public class RockFaceTests
         Assert.That(position.y + bounds.max.y, Is.EqualTo(12.5f).Within(0.01f));
     }
 
+    // Final review: on a slope the ground under the ledge's downhill edge or ends is lower than at its centre; the ledge must still be
+    // buried at least 0.3 m below the lowest ground under it, so its underside never shows.
+    [Test]
+    public void LedgeStaysBuriedBelowTheLowestGroundUnderIt()
+    {
+        var bounds = new Bounds(new Vector3(0f, 1.15f, 0f), new Vector3(11f, 2.3f, 3.6f));
+        float y = (float)RockArtReflect.Call("LedgeHeight", 10f, 9f, bounds, 2f);
+        Assert.That(y + bounds.min.y, Is.LessThanOrEqualTo(9f - 0.3f + 0.001f), "bottom 0.3 m under the lowest ground");
+        float flat = (float)RockArtReflect.Call("LedgeHeight", 10f, 10f, bounds, 2f);
+        Assert.That(flat + bounds.max.y, Is.EqualTo(12f).Within(0.01f), "on flat ground it shows the exposed height");
+    }
+
     [Test]
     public void LedgeLiesAcrossTheSlopeFacingDownhill()
     {

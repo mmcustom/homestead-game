@@ -110,6 +110,11 @@ public static class RockArt
         return (position, Quaternion.LookRotation(downhill, Vector3.up));
     }
 
+    // The ledge's height: `exposed` metres showing over the ground at its centre, but never so high that its bottom comes within
+    // LedgeMinSink of the lowest ground under its footprint (a slope's downhill edge or a ridge's ends), so the underside never shows.
+    public static float LedgeHeight(float centreGround, float lowestGround, Bounds ledgeBounds, float exposed) =>
+        Mathf.Min(centreGround + exposed - ledgeBounds.max.y, lowestGround - LedgeMinSink - ledgeBounds.min.y);
+
     // The Terrain Demo ledge (with its LODs and collider) as the outcrop's child "Rock Face", replacing any earlier one. The outcrop's
     // root faces downhill (StonePlacer), so its forward is the slope's fall. Being under the outcrop, it is mined with it.
     public static GameObject PlaceLedge(Transform outcropRoot, Terrain terrain)
@@ -134,6 +139,16 @@ public static class RockArt
         float ground = terrain.SampleHeight(spot) + terrain.transform.position.y;
         float exposed = Mathf.Min(LedgeExposed, bounds.size.y - LedgeMinSink);
         var (position, rotation) = LedgePose(outcropRoot.position, downhill, ground, bounds, exposed);
+        // The lowest ground under the turned footprint: its four corners, edge middles and centre.
+        float lowest = ground;
+        for (int i = -1; i <= 1; i++)
+            for (int k = -1; k <= 1; k++)
+            {
+                Vector3 local = new Vector3(bounds.center.x + i * bounds.extents.x, 0f, bounds.center.z + k * bounds.extents.z);
+                Vector3 world = new Vector3(position.x, 0f, position.z) + rotation * local;
+                lowest = Mathf.Min(lowest, terrain.SampleHeight(world) + terrain.transform.position.y);
+            }
+        position.y = LedgeHeight(ground, lowest, bounds, exposed);
         face.transform.SetParent(outcropRoot, true);
         face.transform.SetPositionAndRotation(position, rotation);
         GameObjectUtility.SetStaticEditorFlags(face, StaticEditorFlags.BatchingStatic);
