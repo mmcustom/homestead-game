@@ -102,6 +102,14 @@ public class PlacementMode : MonoBehaviour
 
     public static void Begin(PileKind pileKind) => Ensure().StartPlacing(pileKind, false);
 
+    // Moving a placed piece of furniture (Mike's playtest, 2026-12-26): placing it again from where it stood, turned the way it stood.
+    public static void BeginMove(PileKind pileKind, float startYaw)
+    {
+        PlacementMode mode = Ensure();
+        mode.StartPlacing(pileKind, false);
+        mode.yaw = startYaw;
+    }
+
     public static void BeginCampfire() => Ensure().StartPlacing(PileKind.Felled, true);
 
     public static void BeginTripod() => Ensure().StartPlacing(PileKind.Felled, false, true);
@@ -114,6 +122,9 @@ public class PlacementMode : MonoBehaviour
     // Structures with a front, a door or a long side: the mouse wheel turns these. Round things and piles ignore it.
     static bool FacingMatters(PileKind pileKind)
     {
+        // Furniture (the stool, chair, tables and beds): the front faces the way it is turned (Mike's playtest, 2026-12-26).
+        if (pileKind >= PileKind.RoughStool && pileKind <= PileKind.BedStore)
+            return true;
         switch (pileKind)
         {
             case PileKind.LeanTo:

@@ -3,7 +3,7 @@ using UnityEngine;
 // A bed, seat or table standing in the world (docs/superpowers/specs/2026-12-18-furniture-design.md): its art; E to sleep in a bed (SleepManager,
 // in the cabin it stands in, if any); and with the Hammer, E to pick it up whole (WoodManager.PickUpSetUp; a table gives back what is on it). The foot of a bed, and the front of a seat or table, faces its -Z;
 // set up, that side faces the player who set it up.
-public class FurnitureView : MonoBehaviour, IInteractable
+public class FurnitureView : MonoBehaviour, IInteractable, ISecondaryInteractable
 {
     WoodPileState state;
 
@@ -107,5 +107,19 @@ public class FurnitureView : MonoBehaviour, IInteractable
             SleepManager.Instance.Sleep(SleepManager.ShelterOfBed(state), state);
         else if (Use == SetUpUse.Seat)
             player.SitOn(this);
+    }
+
+    // With the Hammer, R moves it (Mike's playtest, 2026-12-26): picked up whole, then placed again at once, turned the way it stood; the wheel
+    // turns it, a click sets it down, and Esc leaves it in the pack.
+    public string SecondaryPrompt => state != null && !Occupied && WoodManager.HammerEquipped ? $"Move the {Name}" : "";
+
+    public void SecondaryInteract(PlayerController player)
+    {
+        if (state == null || Occupied || !WoodManager.HammerEquipped || WoodManager.Instance == null)
+            return;
+        PileKind kind = state.kind;
+        float yaw = transform.eulerAngles.y;
+        ToolStatus.Flash(WoodManager.Instance.PickUpSetUp(state, transform), 3f);
+        PlacementMode.BeginMove(kind, yaw);
     }
 }
