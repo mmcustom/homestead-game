@@ -3,8 +3,10 @@ using UnityEngine;
 // Falling rain and snow around the camera (Weather_System.md: Visual Feedback). Presentation only — it reads
 // WeatherManager's current weather and never changes it. Light Rain is sparse; Heavy Rain and Thunderstorm share a
 // denser rain; Snow falls slowly and drifts; Clear, Cloudy, Cold Front and Wind have none. Particles spawn in a box
-// above the camera and are simulated in world space, so they don't slide along as the player walks. Overhead
-// cover thins it out: lighter under tree canopy, none under a roof (OverheadCover).
+// above the camera and are simulated in world space, so they don't slide along as the player walks. Tree canopy
+// thins it out (OverheadCover). Each drop or flake stops on whatever it hits - a roof, a wall, the ground - so under the porch roof,
+// in the cabin or in a greenhouse the player stays dry and watches it fall outside (Mike's playtest, 2026-12-26; before, a roof
+// overhead hid the whole storm).
 public class Precipitation : MonoBehaviour
 {
     [SerializeField] Material rainMaterial;
@@ -44,7 +46,7 @@ public class Precipitation : MonoBehaviour
     Material rainInstance, snowInstance;
     Color rainColor, snowColor;
     float rainRate, snowRate;
-    float canopy, roof, canopyTarget, roofTarget, nextCoverCheck;
+    float canopy, canopyTarget, nextCoverCheck;
     Transform cameraTransform;
     DayNightCycle dayNight;
 
@@ -121,20 +123,18 @@ public class Precipitation : MonoBehaviour
         if (Time.time >= nextCoverCheck)
         {
             nextCoverCheck = Time.time + CoverCheckInterval;
-            roofTarget = OverheadCover.Roofed(cameraTransform.position) ? 1f : 0f;
             canopyTarget = canopyShelter * OverheadCover.CanopyFraction(cameraTransform.position);
         }
         float coverStep = Time.deltaTime / coverFadeSeconds;
         canopy = Mathf.MoveTowards(canopy, canopyTarget, coverStep);
-        roof = Mathf.MoveTowards(roof, roofTarget, coverStep);
-        // Canopy thins what falls; a roof also hides drops already in the air, so it's dry indoors straight away.
-        float reach = (1f - canopy) * (1f - roof);
+        // Canopy thins what falls (leaves have no colliders); roofs and walls stop the drops themselves.
+        float reach = 1f - canopy;
 
         // Unlit particles would glow at night, so they follow the daylight.
         float light = dayNight != null ? Mathf.Lerp(0.12f, 1f, Mathf.InverseLerp(-6f, 10f, dayNight.SunElevation)) : 1f;
 
-        Drive(rain, rainRate * reach, rainFallSpeed, drift, rainInstance, rainColor, light, 1f - roof);
-        Drive(snow, snowRate * reach, snowFallSpeed, drift * 0.6f, snowInstance, snowColor, light, 1f - roof);
+        Drive(rain, rainRate * reach, rainFallSpeed, drift, rainInstance, rainColor, light, 1f);
+        Drive(snow, snowRate * reach, snowFallSpeed, drift * 0.6f, snowInstance, snowColor, light, 1f);
     }
 
     static void Drive(ParticleSystem system, float rate, float fallSpeed, Vector3 drift, Material material, Color color,
@@ -188,6 +188,18 @@ public class Precipitation : MonoBehaviour
         velocity.x = 0f;
         velocity.y = -fallSpeed;
         velocity.z = 0f;
+
+        // Each particle ends where it hits anything solid. High quality (a ray per particle): measured in play (2026-12-26), the cached Medium and
+        // Low let roughly half the rain through a 0.2 m roof, and High cost about 1 ms a frame for a full Heavy Rain (~10,000 drops).
+        ParticleSystem.CollisionModule collision = system.collision;
+        collision.enabled = true;
+        collision.type = ParticleSystemCollisionType.World;
+        collision.mode = ParticleSystemCollisionMode.Collision3D;
+        collision.quality = ParticleSystemCollisionQuality.High;
+        collision.lifetimeLoss = 1f;
+        collision.dampen = 1f;
+        collision.bounce = 0f;
+        collision.enableDynamicColliders = false;
 
         var particleRenderer = child.GetComponent<ParticleSystemRenderer>();
         particleRenderer.renderMode = renderMode;
