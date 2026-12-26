@@ -306,3 +306,6 @@ The generic Blender rocks are replaced with a mix from the Forest Environment an
 
 **2026-12-26 - Always-on crosshair; merged to master (Mike)**
 The HUD's centre dot shows at all times while playing (weapon sights still replace it), so you can see what E and the tools act on. After Mike's playtest, the terrain-digging and rock-art work was merged into master and pushed.
+
+**2026-12-26 - Money balancing done for now (Mike)**
+Mike believes the money balancing (Phase D2 and the Pioneer loan term) is done. It will be reviewed again later, after most of the parts for buying extra land and its resources are built.

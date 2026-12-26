@@ -318,7 +318,7 @@ Claude's suggestion: carry on with the art as the main thread (Wave 2, Kiln firs
 
 ## Known gaps and loose ends
 
-- **Money Phase D2 and the Pioneer loan term:** last recorded 2026-11-10 (Pioneer re-measure run, then a 30-year Pioneer term). Not updated since; Mike to confirm where they stand.
+- **Money balancing (Phase D2, the Pioneer loan term):** Mike believes it is done (2026-12-26). It gets a fresh review later, once most of the parts for buying extra land and its resources are built.
 - **AiModelInboxTests (18 tests)** fail in TearDown on this PC because OneDrive locks their scratch folder. Fix: move the scratch folder outside OneDrive or exclude it from syncing.
 - **Other project documents are older than this update:** Project_Overview_for_Developers.md and AI_Project_Brief.md (2026-11-08 to 11-10) and Structures_Roadmap.md v0.1 (2026-10-20, now history). The second-developer overview needs a refresh before it is handed to anyone.
 - The performance review of the world's placed objects is still not done.
