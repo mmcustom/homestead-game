@@ -30,10 +30,21 @@ public class RockArtTests
         Assert.That(mesh.vertexCount, Is.EqualTo(SourceMesh(fbx, sourceMesh).vertexCount), "the pack's mesh, applied");
         Assert.That(mesh.uv.Length, Is.EqualTo(mesh.vertexCount), "textured");
         Assert.That(mesh.bounds.size.x, Is.EqualTo(1f).Within(0.01f), "1 across");
-        Assert.That(mesh.bounds.min.y, Is.EqualTo(-0.17f).Within(0.01f), "bottom where the placer expects it");
+        if (name.StartsWith("Rock"))
+            Assert.That(mesh.bounds.min.y, Is.EqualTo(-0.17f).Within(0.01f), "bottom where the placer expects it");
         Assert.That(Mathf.Abs(mesh.bounds.center.x), Is.LessThan(0.01f));
         Assert.That(Mathf.Abs(mesh.bounds.center.z), Is.LessThan(0.01f));
         Assert.That(mesh.bounds.size.y, Is.LessThanOrEqualTo(mesh.bounds.size.z + 0.001f), "laid flat: thinnest side down");
+    }
+
+    // StonePlacer sinks a boulder 30% of its size and gives it 0.7-1.1 of that height, so its top must stand where the old rocks'
+    // did (0.5) or a flat boulder ends up under the ground.
+    [TestCase("Boulder TD B")] [TestCase("Boulder TD C")] [TestCase("Boulder NM 1")] [TestCase("Boulder NM 6")]
+    public void EachBoulderTopsOutWhereTheOldRocksDid(string name)
+    {
+        var mesh = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Art/Rocks/" + name + ".asset");
+        Assert.That(mesh.bounds.max.y, Is.EqualTo(0.5f).Within(0.01f));
+        Assert.That(mesh.bounds.max.y * 0.7f - 0.3f, Is.GreaterThan(0.04f), "the smallest-height boulder still shows above the ground");
     }
 
     [Test]

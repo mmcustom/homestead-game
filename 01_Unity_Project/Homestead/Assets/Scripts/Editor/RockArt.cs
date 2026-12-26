@@ -49,6 +49,65 @@ public static class RockArt
         return true;
     }
 
+    // The pack art onto the stones and outcrop already in the scene, without moving, renaming or re-numbering anything:
+    // each loose stone keeps its Rock A/B/C slot (those assets now hold the pack stones) and takes StoneBank.mat when it lies by
+    // the water, Stone.mat otherwise; boulder i takes the mix's rock i % 4 with its material, and its collider follows the new shape.
+    public static void ApplyToScene(Transform stonesRoot, Transform outcropRoot, System.Func<Vector3, bool> nearWater)
+    {
+        Material stone = AssetDatabase.LoadAssetAtPath<Material>(StonePath), bank = AssetDatabase.LoadAssetAtPath<Material>(BankPath);
+        if (stonesRoot != null)
+            foreach (Transform t in stonesRoot)
+            {
+                var renderer = t.GetComponent<MeshRenderer>();
+                if (renderer == null)
+                    continue;
+                Material wanted = nearWater(t.position) ? bank : stone;
+                if (renderer.sharedMaterial != wanted)
+                {
+                    Undo.RecordObject(renderer, "Apply Rock Art");
+                    renderer.sharedMaterial = wanted;
+                }
+            }
+        if (outcropRoot != null)
+        {
+            int i = 0;
+            foreach (Transform b in outcropRoot)
+            {
+                var filter = b.GetComponent<MeshFilter>();
+                if (filter == null || !b.name.StartsWith("Boulder"))
+                    continue;
+                Mesh mesh = BoulderMesh(i % BoulderCount);
+                Material material = BoulderMaterial(i % BoulderCount);
+                i++;
+                Undo.RecordObject(filter, "Apply Rock Art");
+                filter.sharedMesh = mesh;
+                var renderer = b.GetComponent<MeshRenderer>();
+                Undo.RecordObject(renderer, "Apply Rock Art");
+                renderer.sharedMaterial = material;
+                var collider = b.GetComponent<MeshCollider>();
+                if (collider != null)
+                {
+                    Undo.RecordObject(collider, "Apply Rock Art");
+                    collider.sharedMesh = mesh;
+                }
+            }
+        }
+    }
+
+    // By the creek or pond: open water within 4 m of the stone in any of eight directions (or under it).
+    public static bool NearWater(Vector3 p)
+    {
+        if (Animal.IsOverWater(p, out _))
+            return true;
+        for (int k = 0; k < 8; k++)
+        {
+            float a = k * Mathf.PI / 4f;
+            if (Animal.IsOverWater(p + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * 4f, out _))
+                return true;
+        }
+        return false;
+    }
+
     [MenuItem("Homestead/Art/Build Rock Art")]
     public static void BuildAssets()
     {
@@ -61,8 +120,7 @@ public static class RockArt
             AssetDatabase.CreateFolder("Assets/Art", "Rocks");
         foreach (var s in Sources)
         {
-            (Mesh source, Matrix4x4 node) = Find(s.fbx, s.mesh);
-            Normalise(source, node, $"{ArtFolder}/{s.name}.asset", s.name);
+            Build(s);
             if (s.material != null)
                 Instanced(AssetDatabase.LoadAssetAtPath<Material>(s.material));
         }
@@ -70,6 +128,33 @@ public static class RockArt
         CopyMaterial(NM + "Models/Materials/M_beech_forest_stones_01_Blend_Leaves.mat", BankPath);
         AssetDatabase.SaveAssets();
         Debug.Log("[RockArt] Rock A, B, C, the four boulders, Stone.mat and StoneBank.mat built from the pack rocks.");
+    }
+
+    // One named rock (Rock A, Boulder NM 6, ...) built from its pack mesh and returned; StonePlacer uses this so Place Stone keeps the
+    // pack art. Null when the name isn't one of ours.
+    public static Mesh EnsureBuilt(string name)
+    {
+        foreach (var s in Sources)
+            if (s.name == name)
+                return Build(s);
+        return null;
+    }
+
+    public const float BoulderTop = 0.5f;
+
+    static Mesh Build((string name, string fbx, string mesh, string material) s)
+    {
+        (Mesh source, Matrix4x4 node) = Find(s.fbx, s.mesh);
+        bool boulder = s.name.StartsWith("Boulder");
+        return Normalise(source, node, $"{ArtFolder}/{s.name}.asset", s.name, top: boulder ? BoulderTop : (float?)null);
+    }
+
+    // Stone.mat and StoneBank.mat from the pack's materials; returns Stone.mat.
+    public static Material EnsureMaterials()
+    {
+        CopyMaterial(NM + "Models/Materials/M_beech_forest_stones_01.mat", StonePath);
+        CopyMaterial(NM + "Models/Materials/M_beech_forest_stones_01_Blend_Leaves.mat", BankPath);
+        return AssetDatabase.LoadAssetAtPath<Material>(StonePath);
     }
 
     // The named mesh inside an FBX and its node's transform from the model's root (the FBX import's axis turn lives there).
@@ -84,7 +169,10 @@ public static class RockArt
 
     // Copies the mesh with node applied, turned so its thinnest side is down and longest along x, scaled to `width` across x,
     // centred on x/z with its bottom at `bottom`; saves (or overwrites, keeping the asset's GUID) at assetPath.
-    public static Mesh Normalise(Mesh source, Matrix4x4 node, string assetPath, string name, float width = 1f, float bottom = -0.17f)
+    // With `top` given the mesh is set by its top instead (boulders: StonePlacer sinks them 30% of their size, so a flat boulder set by
+    // its bottom would end up under the ground; set by its top it shows as much as the old rocks did).
+    public static Mesh Normalise(Mesh source, Matrix4x4 node, string assetPath, string name, float width = 1f, float bottom = -0.17f,
+                                 float? top = null)
     {
         Vector3[] v = source.vertices, n = source.normals;
         Vector4[] t = source.tangents;
@@ -109,7 +197,8 @@ public static class RockArt
 
         Bounds b = Bounds(v);
         float s = width / b.size.x;
-        var offset = new Vector3(-b.center.x * s, bottom - b.min.y * s, -b.center.z * s);
+        float y = top.HasValue ? top.Value - b.max.y * s : bottom - b.min.y * s;
+        var offset = new Vector3(-b.center.x * s, y, -b.center.z * s);
         for (int i = 0; i < v.Length; i++)
             v[i] = v[i] * s + offset;
 
