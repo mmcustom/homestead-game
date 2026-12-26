@@ -11,7 +11,8 @@ using UnityEngine;
 //   the cabin site, the new-game spawn point and trees, carrying RockDeposit (mined with the Stone Pick Axe), with a scatter of loose stones at its foot.
 // Rock shapes are generated low-poly meshes saved under Assets/Art/Rocks, or (Mike, 2026-11-19) the Blender rocks when
 // Resources/Art/world_rock_a, _b, _c and world_rock_stone exist: their mesh data is copied into Rock A, B, C and their material
-// into Stone.mat, so stones already placed take the art without moving (Homestead > Art > Apply Rock Art).
+// into Stone.mat, so stones already placed take the art without moving (Homestead > Art > Apply Rock Art). Since 2026-12-25 the pack
+// rocks (RockArt: NatureManufacture beech forest stones and Terrain Demo rocks) come first whenever those packs are in the project.
 // Re-running replaces the previous set, with
 // the same layout (fixed seed) and so the same ids. The original layout (150 scattered, 90 along the water, the
 // outcrop's 10) comes first with its ids, and the 2026-10-07 density increase (Stone_Gathering_System.md) adds a second
@@ -181,6 +182,13 @@ public static class StonePlacer
             CreateStone(root.transform, p, meshes, stone, random, ExtraBankIdStart + extraBank.Count, 0.24f, 0.4f);
         }
 
+        // The rock art (2026-12-25): the outcrop's boulders take the pack mix and stones by the water the leaf-covered material.
+        if (RockArt.PacksPresent())
+        {
+            RockArt.ApplyToScene(root.transform, outcropRoot.transform, RockArt.NearWater);
+            RockArt.PlaceLedge(outcropRoot.transform, terrain);
+        }
+
         EditorSceneManager.MarkSceneDirty(root.scene);
         AssetDatabase.SaveAssets();
         Debug.Log($"[StonePlacer] {baseCount} scattered stones, {bank.Count} along the water, outcrop at {outcrop} with {foot} loose at its foot; " +
@@ -284,6 +292,19 @@ public static class StonePlacer
     [MenuItem("Homestead/Art/Apply Rock Art")]
     public static void ApplyRockArt()
     {
+        if (RockArt.PacksPresent())
+        {
+            // The rock art (2026-12-25): the pack rocks, applied in place to the stones and outcrop already in the scene.
+            RockArt.BuildAssets();
+            GameObject stones = GameObject.Find(StonesRoot), outcrop = GameObject.Find(OutcropName);
+            RockArt.ApplyToScene(stones != null ? stones.transform : null, outcrop != null ? outcrop.transform : null, RockArt.NearWater);
+            if (outcrop != null && Terrain.activeTerrain != null)
+                RockArt.PlaceLedge(outcrop.transform, Terrain.activeTerrain);
+            if (stones != null)
+                EditorSceneManager.MarkSceneDirty(stones.scene);
+            Debug.Log("[StonePlacer] Pack rock art applied to the loose stones and the outcrop.");
+            return;
+        }
         if (!AssetDatabase.IsValidFolder(ArtFolder))
             AssetDatabase.CreateFolder("Assets/Art", "Rocks");
         RockMesh("Rock A", 1);
@@ -326,6 +347,8 @@ public static class StonePlacer
     // A lumpy low-poly rock: a subdivided octahedron pushed in and out by a seeded noise, flat-shaded.
     static Mesh RockMesh(string name, int seed)
     {
+        if (RockArt.PacksPresent())
+            return RockArt.EnsureBuilt(name); // the pack stones (2026-12-25), ahead of the Blender rocks
         Mesh art = ArtMesh(name);
         if (art != null)
             return SaveRockMesh($"{ArtFolder}/{name}.asset", name, art);
@@ -391,6 +414,8 @@ public static class StonePlacer
 
     static Material StoneMaterial()
     {
+        if (RockArt.PacksPresent())
+            return RockArt.EnsureMaterials(); // the pack's forest stone (2026-12-25), ahead of the Blender rock's
         string path = $"{ArtFolder}/Stone.mat";
         var material = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (material == null)

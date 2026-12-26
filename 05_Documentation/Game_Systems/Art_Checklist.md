@@ -1,6 +1,6 @@
 # Homestead: Art Checklist
 
-Refreshed 2026-12-22. This replaces Art_Needed_List.md as the to-do list (that file stays as the history and the technical notes).
+Refreshed 2026-12-25. This replaces Art_Needed_List.md as the to-do list (that file stays as the history and the technical notes).
 
 How this is kept: Claude checks the game itself and your ComfyUI models folder (`MM Custom Wiring\Development\ComfyUI\Assets`), not the old list. Every item (260), every finished building and every tool already has art in the game, so everything below is an upgrade or something new.
 
@@ -116,6 +116,16 @@ Already in your folder, waiting for their feature (nothing to make):
 - [ ] Sycamores: gather them near the creek and pond, if you want that.
 - [ ] Grey coat for the squirrel; fox tail a little lighter.
 - [ ] In-hand look for the Tent, Sleeping Bag, Leather Pack and Weather Station (a plain placeholder shape when held).
+
+## Done 2026-12-25
+
+Rocks and stone, from packs already in the project (Homestead > Art > Build Rock Art and Apply Rock Art, Homestead > Place Spring Cascade). Your Blender rocks (`Art\Blender_Work\world_rocks`) stay as the fallback.
+- [x] **Loose stones** (all 490): NatureManufacture beech forest stones 5, 14 and 1, laid flat, same spots and ids; the 138 by the creek and pond use the pack's leaf-covered material.
+- [x] **South Ridge outcrop boulders**: a mix of Terrain Demo Rock B and C and beech forest stones 1 and 6, same spots and sizes, still mined with the Stone Pick Axe.
+- [x] **South Ridge rock face**: the Terrain Demo Rock D ledge (11 m long, about 2 m showing) set into the slope behind the boulders.
+- [x] **Spring Hollow cascade**: a face of mossy rocks on the spring's upstream side, a trickle into the pool (play mode), running-water sound, and mossy stones along the first stretch of the creek.
+- [x] **Rock Storage and Dirt Heap stones**: the small forest stones instead of grey spheres (swap points `Resources/Art/stone_pile_a`, `_b`).
+- [x] **Carried Stone** (`item_stone`): beech forest stone 14 at the old size.
 
 ## Done 2026-12-22
 - [x] Marketing refresh: new logo (Badge 2.0, motto Build · Grow · Raise · Prosper), app icon and .ico, in 07_Marketing/2026-12_Refresh/Logos
