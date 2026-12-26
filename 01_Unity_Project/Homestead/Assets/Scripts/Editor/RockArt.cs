@@ -1,0 +1,184 @@
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering.HighDefinition;
+
+// The rock art (Mike, 2026-12-25, docs/superpowers/specs/2026-12-25-rock-art-and-spring-cascade-design.md).
+// Homestead > Art > Build Rock Art turns the owned pack rocks into the mesh assets StonePlacer's stones and outcrop boulders use:
+//   Rock A, B, C (every loose stone): NatureManufacture beech forest stones 5, 14 and 1 (their LOD1, small and many) on Stone.mat,
+//   which takes the pack's forest-stone material; StoneBank.mat (the pack's leaf-covered version) for stones by the water.
+//   Boulder TD B, NM 1, TD C, NM 6 (the South Ridge outcrop): Terrain Demo Rock B and C on their own materials, and stones 1 and 6.
+// Each mesh is laid flat (thinnest side down, longest side along x), scaled to 1 across and set with its bottom at -0.17 — the size
+// the placer has always expected — so stones already placed take the new art without moving. Mike's Blender rocks stay as fallback.
+public static class RockArt
+{
+    public const string ArtFolder = "Assets/Art/Rocks";
+    const string NM = "Assets/NatureManufacture Assets/Forest Environment Dynamic Nature/Rocks/";
+    const string TD = "Assets/TerrainDemoScene_HDRP/Prefabs/Rocks/";
+    public const string StonePath = ArtFolder + "/Stone.mat", BankPath = ArtFolder + "/StoneBank.mat";
+
+    // name, source FBX, source mesh, material (null = Stone.mat)
+    static readonly (string name, string fbx, string mesh, string material)[] Sources =
+    {
+        ("Rock A", NM + "Models/beech_forest_stones_01_5.fbx", "beech_forest_stones_01_5_LOD1", null),
+        ("Rock B", NM + "Models/beech_forest_stones_01_14.fbx", "beech_forest_stones_01_14_LOD1", null),
+        ("Rock C", NM + "Models/beech_forest_stones_01_1.fbx", "beech_forest_stones_01_1_LOD1", null),
+        ("Boulder TD B", TD + "Models/Rock_B_01.fbx", "Rock_B_01_LOD00", TD + "Materials/Rock_B.mat"),
+        ("Boulder NM 1", NM + "Models/beech_forest_stones_01_1.fbx", "beech_forest_stones_01_1_LOD0", null),
+        ("Boulder TD C", TD + "Models/Rock_C_01.fbx", "Rock_C_01_LOD00", TD + "Materials/Rock_C.mat"),
+        ("Boulder NM 6", NM + "Models/beech_forest_stones_01_6.fbx", "beech_forest_stones_01_6_LOD0", null),
+    };
+    static readonly string[] BoulderNames = { "Boulder TD B", "Boulder NM 1", "Boulder TD C", "Boulder NM 6" };
+
+    public static int BoulderCount => BoulderNames.Length;
+    public static Mesh BoulderMesh(int i) => AssetDatabase.LoadAssetAtPath<Mesh>($"{ArtFolder}/{BoulderNames[i]}.asset");
+    public static Material BoulderMaterial(int i)
+    {
+        foreach (var s in Sources)
+            if (s.name == BoulderNames[i])
+                return AssetDatabase.LoadAssetAtPath<Material>(s.material ?? StonePath);
+        return null;
+    }
+    public static Mesh LooseMesh(int i) => AssetDatabase.LoadAssetAtPath<Mesh>($"{ArtFolder}/Rock {(char)('A' + i)}.asset");
+
+    // True when every pack the art needs is in the project (so callers can fall back to the old rocks when it isn't).
+    public static bool PacksPresent()
+    {
+        foreach (var s in Sources)
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(s.fbx) == null)
+                return false;
+        return true;
+    }
+
+    [MenuItem("Homestead/Art/Build Rock Art")]
+    public static void BuildAssets()
+    {
+        if (!PacksPresent())
+        {
+            Debug.LogError("[RockArt] The NatureManufacture Forest Environment and Terrain Demo Scene HDRP rocks are needed.");
+            return;
+        }
+        if (!AssetDatabase.IsValidFolder(ArtFolder))
+            AssetDatabase.CreateFolder("Assets/Art", "Rocks");
+        foreach (var s in Sources)
+        {
+            (Mesh source, Matrix4x4 node) = Find(s.fbx, s.mesh);
+            Normalise(source, node, $"{ArtFolder}/{s.name}.asset", s.name);
+            if (s.material != null)
+                Instanced(AssetDatabase.LoadAssetAtPath<Material>(s.material));
+        }
+        CopyMaterial(NM + "Models/Materials/M_beech_forest_stones_01.mat", StonePath);
+        CopyMaterial(NM + "Models/Materials/M_beech_forest_stones_01_Blend_Leaves.mat", BankPath);
+        AssetDatabase.SaveAssets();
+        Debug.Log("[RockArt] Rock A, B, C, the four boulders, Stone.mat and StoneBank.mat built from the pack rocks.");
+    }
+
+    // The named mesh inside an FBX and its node's transform from the model's root (the FBX import's axis turn lives there).
+    static (Mesh, Matrix4x4) Find(string fbx, string meshName)
+    {
+        var root = AssetDatabase.LoadAssetAtPath<GameObject>(fbx);
+        foreach (MeshFilter mf in root.GetComponentsInChildren<MeshFilter>(true))
+            if (mf.sharedMesh != null && mf.sharedMesh.name == meshName)
+                return (mf.sharedMesh, root.transform.worldToLocalMatrix * mf.transform.localToWorldMatrix);
+        throw new System.Exception($"[RockArt] {meshName} not found in {fbx}");
+    }
+
+    // Copies the mesh with node applied, turned so its thinnest side is down and longest along x, scaled to `width` across x,
+    // centred on x/z with its bottom at `bottom`; saves (or overwrites, keeping the asset's GUID) at assetPath.
+    public static Mesh Normalise(Mesh source, Matrix4x4 node, string assetPath, string name, float width = 1f, float bottom = -0.17f)
+    {
+        Vector3[] v = source.vertices, n = source.normals;
+        Vector4[] t = source.tangents;
+        for (int i = 0; i < v.Length; i++)
+            v[i] = node.MultiplyPoint3x4(v[i]);
+        for (int i = 0; i < n.Length; i++)
+            n[i] = node.MultiplyVector(n[i]).normalized;
+        for (int i = 0; i < t.Length; i++)
+        {
+            Vector3 d = node.MultiplyVector(new Vector3(t[i].x, t[i].y, t[i].z)).normalized;
+            t[i] = new Vector4(d.x, d.y, d.z, t[i].w);
+        }
+
+        Matrix4x4 lay = LayFlat(Bounds(v).size);
+        for (int i = 0; i < v.Length; i++) v[i] = lay.MultiplyPoint3x4(v[i]);
+        for (int i = 0; i < n.Length; i++) n[i] = lay.MultiplyVector(n[i]);
+        for (int i = 0; i < t.Length; i++)
+        {
+            Vector3 d = lay.MultiplyVector(new Vector3(t[i].x, t[i].y, t[i].z));
+            t[i] = new Vector4(d.x, d.y, d.z, t[i].w);
+        }
+
+        Bounds b = Bounds(v);
+        float s = width / b.size.x;
+        var offset = new Vector3(-b.center.x * s, bottom - b.min.y * s, -b.center.z * s);
+        for (int i = 0; i < v.Length; i++)
+            v[i] = v[i] * s + offset;
+
+        var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(assetPath);
+        bool created = mesh == null;
+        if (created)
+            mesh = new Mesh();
+        mesh.Clear();
+        mesh.name = name;
+        mesh.indexFormat = source.indexFormat;
+        mesh.vertices = v;
+        if (n.Length == v.Length) mesh.normals = n;
+        if (t.Length == v.Length) mesh.tangents = t;
+        mesh.uv = source.uv;
+        if (source.uv2 != null && source.uv2.Length == v.Length) mesh.uv2 = source.uv2;
+        if (source.colors != null && source.colors.Length == v.Length) mesh.colors = source.colors;
+        mesh.subMeshCount = 1;
+        mesh.triangles = source.triangles;
+        mesh.RecalculateBounds();
+        if (created)
+            AssetDatabase.CreateAsset(mesh, assetPath);
+        else
+            EditorUtility.SetDirty(mesh);
+        return mesh;
+    }
+
+    // A pure rotation taking the thinnest axis to y and the longest to x (the middle to z), keeping handedness.
+    public static Matrix4x4 LayFlat(Vector3 size)
+    {
+        int[] order = { 0, 1, 2 };
+        System.Array.Sort(order, (a, b) => size[b].CompareTo(size[a])); // longest first
+        int longest = order[0], middle = order[1], thinnest = order[2];
+        var m = Matrix4x4.zero;
+        m[0, longest] = 1f;  // new x <- old longest
+        m[1, thinnest] = 1f; // new y <- old thinnest
+        m[2, middle] = 1f;   // new z <- old middle
+        m[3, 3] = 1f;
+        if (m.determinant < 0f)
+            m[2, middle] = -1f;
+        return m;
+    }
+
+    static Bounds Bounds(Vector3[] v)
+    {
+        var b = new Bounds(v[0], Vector3.zero);
+        foreach (Vector3 p in v)
+            b.Encapsulate(p);
+        return b;
+    }
+
+    // Copies a pack material onto ours, keeping ours' GUID so everything already pointing at it updates.
+    static void CopyMaterial(string sourcePath, string path)
+    {
+        var source = AssetDatabase.LoadAssetAtPath<Material>(sourcePath);
+        var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (material == null)
+        {
+            material = new Material(source);
+            AssetDatabase.CreateAsset(material, path);
+        }
+        material.shader = source.shader;
+        material.CopyPropertiesFromMaterial(source);
+        Instanced(material);
+    }
+
+    static void Instanced(Material material)
+    {
+        material.enableInstancing = true;
+        try { HDMaterial.ValidateMaterial(material); } catch (System.Exception) { /* shader-graph materials validate themselves */ }
+        EditorUtility.SetDirty(material);
+    }
+}
