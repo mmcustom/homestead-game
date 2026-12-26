@@ -242,3 +242,67 @@ The real 365-day calendar is in the game: March to February, real month lengths,
 A player-facing Wait (key Z: 1, 3 or 6 hours, until dawn, until dusk) is in the game. Wait and sleep share one world-passing loop, and sleep results match the old loop in tests. Wait stops early for a low stat, severe weather, a rising creek, a dying fire, a trap catch or a notice, and refuses to start in water or with a stat already low. Torch and lantern fuel now burn during sleep (kept as built). Danger has a rule and hook but no source yet. The slot-4 conversion tool was deleted. 2,177 of 2,177 tests pass and the 16-step playtest passed 16 of 16. Next: the Pioneer re-measure on the final calendar.
 **2026-11-10 - Pioneer gets a longer loan term; early income to be raised (Mike)**
 Mike's guess is the Pioneer earns about $2 a game day (the last measured run was $5.58), against a payment of $18.85 a day, so the gap is too big for the tier levers alone. Decided: do both a cheaper Pioneer loan and higher early income. For the loan, Mike chose a LONGER TERM over a cheaper or smaller parcel: planned 30 years (360 payments) at the same 8%, about $440.26 a month, $14.47 a game day (total interest about $98,500 against about $43,200 on 15 years). Going to 40 years would only reach about $13.72 a day, so the term alone is not enough and the early-income ramp still has to do most of the work. Not built: the term is held until after the Pioneer re-measure, so all the tier levers are set once. Settler and Homesteader terms are undecided.
+
+---
+
+*Entries from 2026-11-16 to 2026-12-26 were caught up on 2026-12-26 from Mike's recorded decisions. They are short; the design docs in `docs/superpowers/specs/` and the claude.ai Project hold the details.*
+
+**2026-11-16 - All art committed to git (Mike)**
+Resources/Art and the top-level Art sources are committed through Git LFS. Since 2026-11-28, Blender working files (Art/Blender_Work), reference images and scratch scripts are git-ignored and kept local.
+
+**2026-11-20 - Ledger UI look; Steam as the store (Mike)**
+The "Ledger" look (parchment panels in a dark wood frame, brown ink, Alegreya fonts) was picked over Field Kit and Woodsmoke. The store page targets Steam (Windows PC); developer and publisher name "MM Custom".
+
+**2026-11-22 - Food keeping first, then tanning (Mike)**
+Spoilage, the Root Cellar, Smokehouse, Drying Rack and salt curing come first, then tanning. Spoiled food becomes rot, which goes into compost with straw or tall grass for fertilizer in about a week. Cold slows spoilage, heat speeds it. Preserved meat sells for more than cooked, and cooked for more than raw.
+
+**2026-11-23 - Doors swing open (Mike)**
+Buildings get doors that swing open when walked into, starting with the Small Cabin and Smokehouse.
+
+**2026-11-25 - Gardening before greenhouses (Mike)**
+Outdoor gardening first: eight staple crops (potatoes, field and sweet corn, beans, tomatoes, lettuce, carrots, squash, kale), dug beds or raised beds, a Hoe to plant, seed bought first and then saved, crops growing in real time. Garden fences are built panel by panel with a gate; deer and rabbits nibble unfenced beds. Greenhouses come in three types (Cold Frame, Hoop House, Glass) in three sizes, with manual venting first and upgrades for held temperature, heat and watering.
+
+**2026-11-27 - Everything is buyable (Mike)**
+Everything the player needs or can build is also sold at the Trading Post, raw materials included, at 2.5 times the store's buy price; chain-skipping goods (iron bars, charcoal, leather) are sold but priced high. The in-game Know-how entries and tips are kept updated as new things are designed.
+
+**2026-11-28 - Livestock in slices (Mike)**
+Chickens (L1), goats (L2), rabbits (L3), then fields (L4). Animals are bought and delivered to their built shelter; neglect cuts production, then brings sickness and can kill; breeding needs a male and the season; foxes and hawks raid at night; every shelter has its own screen. Butchering is hands-on and nothing goes to waste.
+
+**2026-11-29 - Goats and the Vet (Mike)**
+Goat Shed with the game's fences as its pen; grazing spring to fall and hay in winter; milking at a Milk Stand only after kidding; cheese and butter in the Kitchen; butchered like a deer. A Vet on the phone keeps records, does checkups and comes at once for emergencies, for a cost; skipped checkups let problems build. The player can do it all themselves with the right tools.
+
+**2026-11-30 - New hands (Mike)**
+NatureManufacture's arms replace the hand-made hands. The arms choice is made at New Game and can be changed in Settings; sleeves follow what is worn (a rolled flannel shirt when nothing is), Fur Mittens show, empty hands drop out of view, hands get dirty and wash clean. (Changed 2026-12-23: New Game asks only the name and Male/Female; skin tone stays in Settings.)
+
+**2026-12-05 - Art_Checklist.md is the art to-do list (Mike)**
+The old Art Needed list got confusing, so `05_Documentation/Game_Systems/Art_Checklist.md` replaced it as the to-do list, with an item id and an image prompt per piece. Mike's local AI assistant reads it, so its layout stays fixed (`## ` sections, `- [ ]` / `- [x]` items, the "Refreshed" line near the top, finished work under "Done" headings).
+
+**2026-12-06 - Licensing and credits (Mike)**
+Any downloaded asset without a clear license is held back until its license is confirmed. Every third-party pack and asset used is tracked and credited in the game (Asset_Credits.md).
+
+**2026-12-11 - Modular buildings (Mike)**
+Buildings are built piece by piece from a set blueprint (data, one generic modular site), each piece needing its own materials. The modular Small Cabin comes first and must fit a bed and furnishings; the fireplace is optional. Structural pieces are modelled to exact size in Blender. While placing, the whole building shows as a ghost; once placed, only the current step's pieces show (2026-12-12). 2 hammer blows a piece (2026-12-18).
+
+**2026-12-18 - Furniture and the cabin's build order (Mike)**
+Furniture is placed freely where aimed; beds in three tiers (better rest, sleep by aiming at it, where you wake after a collapse); seats can be sat on and tables hold items. After furniture: Wood Stove, stone Fireplace, shutters and flower boxes, then the porch.
+
+**2026-12-22 - Free-range livestock; inventory grid (Mike)**
+One shared free-range system all animals plug into, switched on day by day: animals roam by day and come home in the evening; less bought feed but more predators and garden damage; goats browse young trees. Chickens and goats first, then peafowl, sheep and cows; maybe not rabbits. The chicken run's gate opens with the free-range switch. The inventory screen became a grid with a HUD quick-key bar.
+
+**2026-12-22 - Branding (Mike)**
+The "Badge 2.0" logo (round badge with a stone-chimney cabin) and the motto "Build · Grow · Raise · Prosper".
+
+**2026-12-23 - Land and New Game (Mike)**
+No parcel-size choice at New Game: every game starts on "The home place". More acreage is bought later as money grows, each purchase opening new areas and resources (its own project, held until the existing work is done). The whole current map stays his property.
+
+**2026-12-23 - Goats from the Asset Store (Mike)**
+Red Deer's Goat Family pack will replace all three goats, bought together with any other Asset Store purchase.
+
+**2026-12-24 - Terrain digging, starting with a sunken Root Cellar (Mike)**
+Buildings sink into the ground when their site is dug (cellar first, then saw pit, tanning vat and the well's shaft; a mine entrance later), using holes cut in the terrain filled with made-to-measure dug-out models. The dug earth piles up beside the hole as Dirt (a resource for mounds and garden beds) and turns up some Stone; Dirt can also be dug from plain ground with the Shovel. Free digging that shows (holes, trenches, ponds, mounds) is a later step.
+
+**2026-12-25 - Rocks from the packs already owned (Mike)**
+The generic Blender rocks are replaced with a mix from the Forest Environment and Terrain Demo packs; the big ledge is set into the South Ridge as its rock face; rocks also make a small cascade at the spring.
+
+**2026-12-26 - Always-on crosshair; merged to master (Mike)**
+The HUD's centre dot shows at all times while playing (weapon sights still replace it), so you can see what E and the tools act on. After Mike's playtest, the terrain-digging and rock-art work was merged into master and pushed.

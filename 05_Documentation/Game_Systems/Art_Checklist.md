@@ -1,6 +1,6 @@
 # Homestead: Art Checklist
 
-Refreshed 2026-12-25. This replaces Art_Needed_List.md as the to-do list (that file stays as the history and the technical notes).
+Refreshed 2026-12-26. This replaces Art_Needed_List.md as the to-do list (that file stays as the history and the technical notes).
 
 How this is kept: Claude checks the game itself and your ComfyUI models folder (`MM Custom Wiring\Development\ComfyUI\Assets`), not the old list. Every item (260), every finished building and every tool already has art in the game, so everything below is an upgrade or something new.
 
@@ -46,9 +46,7 @@ Hens on free range sometimes lay in a hidden nest out in the yard. The game draw
 Playtest 2026-12-23: the buck (image-to-3D on the doe's skeleton) looks rough. Mike plans to buy Red Deer's **Goat Family** ($50; doe, horned buck and kid; 10-14k tris with LODs; 4 colours; in-place idle, walk, eat, run, death clips, plus drink, lie and sleep), batched with any other store buys. Checked against the game: it covers our goat states. Claude's part once imported: an animator controller with our state names, HDRP/Lit materials (alpha-clipped fur), scale to the current goats, renders for Mike before swapping all three in, and a line in Asset_Credits.md.
 
 ### F. Saw pit and tanning vat, a better look (2, added 2026-12-23)
-Playtest 2026-12-23: both read as generic (they are Claude's first-pass Blender models). The game draws what is on them (the logs and Lumber on the saw pit; the bark water, hides and Leather in the vat), so each model is the empty structure only.
-- [ ] **structure_sawpit**: `an old-time pioneer saw pit, a rectangular trench dug in bare earth about 3.5 m long and 1.5 m wide, its walls shored with rough split timbers, two heavy hewn log sills along its long edges and two round cross logs spanning the trench, sawdust heaped in the bottom, empty with no log on it, no saw and no people, seen from a high three-quarter angle, plain white background, soft even lighting, no cast shadows, no text, photorealistic`
-- [ ] **structure_tanningvat**: `a frontier tanning vat, a rectangular open box about 1.8 m long, 1.2 m wide and 0.6 m deep built of thick hand-hewn oak planks pegged to four corner posts, sunk partly into the ground with earth banked round its base, dark tannin-stained wood inside, empty, no lid, seen from a high three-quarter angle, plain white background, soft even lighting, no cast shadows, no text, photorealistic`
+Both done: your models are in the game and you approved them 2026-12-24 (see Done 2026-12-26). Nothing to make.
 
 ## 1b. Modular Small Cabin pieces (started 2026-12-11)
 
@@ -94,8 +92,6 @@ Make these when we start the feature, so the art matches what gets built.
 - [ ] **Modular Pole Barn floor** (when the barn goes modular): give it a real floor, a packed gravel or dirt slab with a matte (not shiny) surface. Today's barn art has none, so you stand on the terrain grass, and under the roof it shines grey where it reflects the sky.
 - [ ] **structure_power_workbench**: Garage workbench for power tools, with battery charging and storage (about 2 m wide).
   Prompt: *heavy wooden garage workbench with a pegboard back wall, cordless power tools hanging on hooks, a shelf with battery chargers and glowing green charge lights, drawers underneath, extension cord power strip*
-- [ ] **structure_rootcellar_hillside**: Root cellar dug into a hillside (front wall about 3 m wide).
-  Prompt: *old farm root cellar built into a grassy hillside, fieldstone front wall, heavy wooden plank door with iron strap hinges, small vent pipe sticking up out of the grass on top*
 
 Already in your folder, waiting for their feature (nothing to make):
 - **Peafowl** (peacock1, peacock2, peahen, peachick): for peafowl as livestock later.
@@ -116,6 +112,13 @@ Already in your folder, waiting for their feature (nothing to make):
 - [ ] Sycamores: gather them near the creek and pond, if you want that.
 - [ ] Grey coat for the squirrel; fox tail a little lighter.
 - [ ] In-hand look for the Tent, Sleeping Bag, Leather Pack and Weather Station (a plain placeholder shape when held).
+
+## Done 2026-12-26
+
+Caught up from earlier work that was still listed as needed.
+- [x] **structure_sawpit**, **structure_tanningvat** (and the leach barrel): your ComfyUI models, in the game and approved by you 2026-12-24. The saw pit has one low earth bank round its frame; the vat's bark water rises with the litres in it.
+- [x] **structure_rootcellar_hillside**: done another way. The Root Cellar is now sunk 1.8 m into the ground with steps down (terrain digging, 2026-12-24), under your earth-mound model with the timber front. The old mound art is backed up in `Art/AI_Models/_backups/structure_rootcellar_nov_handbuilt/`.
+- [x] **Spring Hollow cascade fix**: the Terrain Demo rock in the cascade had no collider, so you could walk through it. It is solid now.
 
 ## Done 2026-12-25
 

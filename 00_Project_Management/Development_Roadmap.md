@@ -1,7 +1,7 @@
 # Homestead
 ## Development Roadmap
 
-Status: Active — refreshed 2026-11-15 (see the 2026-11-15 and 2026-11-07 status updates at the bottom, which supersedes the older "not built", "Next step" and "Still designed, not built" lists above where they differ)
+Status: Active — refreshed 2026-12-26. **Start with the 2026-12-26 status update at the bottom**: it is the current picture and supersedes every older "not built", "Next step" and "Still designed, not built" list above where they differ. The older sections stay as history.
 
 ---
 
@@ -280,3 +280,45 @@ Built with Claude (Copilot is no longer on the project): Blender through the Ble
 Claude's suggestion: carry on with the art as the main thread (Wave 2, Kiln first since its swap point is built, then the Small Cabin; each structure needs its own ArtSwap spec row), with Money Phase D2 measuring sessions fitted in between, since only Mike can play those and the art does not depend on them.
 
 **Update 2026-11-16: Art Wave 2 complete.** All 15 shelter and main structures have realistic art, each approved in game by Mike: Kiln, Small Cabin, Tent, Tarp Shelter, Lean-To (2026-11-15); Well, Outhouse, Workshop, Potter's Shed, Charcoal Pit, Bloomery, Smithy, Leach Hopper, Covered Outdoor Kitchen and the three kitchen add-ons (2026-11-16). Code: Shelter.UseArt for the four shelters; thirteen ArtSwap rows; BuildWell, BuildLeachHopper and BuildSlopSink draw their fixed pieces before their changing ones. Details in Art_Needed_List.md. Next art: Wave 3 (storage, piles, workshop furniture, hand cart, tripod, campfire).
+
+---
+
+# Status Update — 2026-12-26 (the current picture; supersedes everything above where they differ)
+
+**State of the repo:** everything below is built, played by Mike and merged into master, which matches origin/master (6179c326). Full EditMode suite on master: **3,113 of 3,131 pass**. The 18 failures are all AiModelInboxTests failing in TearDown because OneDrive locks `Art/AI_Models/_testscratch` (a test-environment problem, not a game bug; see Known gaps). A Windows test build was made 2026-12-23 in `C:\Homestead_Builds`. Design docs for the recent work are in `docs/superpowers/specs/` (and copied to the claude.ai Project); Art_Checklist.md is the art to-do list.
+
+## Built since the 2026-11-16 update
+
+- **Art waves 3 to 10 (2026-11-16 to 11-21):** item art and icons with hover names, stumps, animals, the deer and its carcass, water, trees, ground, weather and fire, forage, night sky, effects (particles, breath, footprints, fire glow); Wave 7 UI in the "Ledger" look (HUD, menus, Loss and Loading screens); Wave 10 store art (logo, Steam art, teaser, press kit). Later: Mike's ComfyUI models brought in batch by batch, Asset Store pack art, Forest Environment woods dressing (F1 to F4), mixed ground cover, songbirds, the snare catch, HD tanning vat, saw pit and leach barrel (2026-12-24).
+- **Rocks (2026-12-25):** all loose stones and the South Ridge boulders use rocks from the Forest Environment and Terrain Demo packs; a rock ledge set into the South Ridge; a rock-face cascade with running water at the spring.
+- **Hands:** Hands v4 to v6, then the new NatureManufacture arms (H1, H2): arms choice, sleeves that follow clothing, mittens, empty hands out of view.
+- **Food keeping:** spoilage, Compost Bin, Drying Rack, salt curing, Smokehouse, Root Cellar, swinging doors (2026-11-22, 11-23).
+- **Hides and wood:** tanning T1 to T5b (hide frame, rawhide, buckskin and furs, bark tanning, Leatherwork, clothing slots, Rawhide Lashing, Leather Pack), Saw Pit, Salt Barrel, the water-powered Sawmill.
+- **Growing:** gardening GB1 to GB4b (beds, eight staple crops, seed saving, garden fences and deer/rabbit raids) and greenhouses G1 to G6.
+- **Modern systems:** Pole Barn (B1a) and barn feeding (B1b), the phone (P1), Drilled Well (P2), solar power (E1), powered upgrades (E2), cordless tools (E3), the electrician (E4), Trading Post deliveries (D1), cabin heat (H1).
+- **Livestock:** chickens (L1a to L1d: coop, eggs, broody hens, chicks, coop door, foxes and hawks, processing), goats (L2a to L2f: shed, pen, milking, cheese and butter, butchering, **the Vet**), rabbits (L3, the Rabbitry). **Free-range** chickens (with the run gate) and goats.
+- **Building:** modular Small Cabin built piece by piece (2 hammer blows a piece), step ladders, furniture (three bed tiers, seats, tables, placed anywhere), Wood Stove, stone Fireplace and Chimney, Wall Tool Rack, fences that snap to walls.
+- **Digging (2026-12-24):** the sunken Root Cellar (dug 1.8 m into the ground with steps down, using a reusable ground-cut system), the Dirt item and Dirt Heap, digging Dirt (and some Stone) from plain ground with the Shovel, raised beds filled with Dirt.
+- **Play and UI:** inventory grid and HUD quick-key bar (1 to 0), the Trading Post request board and Stored view, a simpler New Game (name and Male/Female; every game starts on "The home place"), the centre dot on the HUD shown at all times while playing (2026-12-26), the screen no longer flashes dark at sunset.
+
+## Next (Mike's chosen order)
+
+1. **Cabin add-ons:** shutters and flower boxes, then the porch (with the front steps moving to it). Mike makes the piece art (Art_Checklist.md section 1b).
+2. **More digging on the same ground-cut system:** the saw pit and tanning vat sink into the ground, then the well's shaft. After that, free Shovel digging that shows (holes, trenches, ponds, building mounds), and a mine entrance later.
+3. **Goats:** buy Red Deer's Goat Family pack and swap all three goats, batched with any other Asset Store purchase.
+
+## Parked (Mike's ideas, not scheduled)
+
+- Moving built structures (Mike's pick as the most helpful; scope not decided).
+- A garage workbench for power tools with battery charging, and another pass on the arms and tool grips for power tools.
+- A modular Pole Barn with real art (its current floor is left as is until then).
+- More livestock: peafowl (models made), then sheep and cows, all free-ranging.
+- Buying more land (new areas and resources), held until the existing work is done; then regions (3 to 5, a seeded map each new game).
+- Packaging Mike's own models to sell or share; sending the test build to a friend.
+
+## Known gaps and loose ends
+
+- **Money Phase D2 and the Pioneer loan term:** last recorded 2026-11-10 (Pioneer re-measure run, then a 30-year Pioneer term). Not updated since; Mike to confirm where they stand.
+- **AiModelInboxTests (18 tests)** fail in TearDown on this PC because OneDrive locks their scratch folder. Fix: move the scratch folder outside OneDrive or exclude it from syncing.
+- **Other project documents are older than this update:** Project_Overview_for_Developers.md and AI_Project_Brief.md (2026-11-08 to 11-10) and Structures_Roadmap.md v0.1 (2026-10-20, now history). The second-developer overview needs a refresh before it is handed to anyone.
+- The performance review of the world's placed objects is still not done.
