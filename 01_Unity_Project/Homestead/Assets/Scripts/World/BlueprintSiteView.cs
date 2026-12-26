@@ -58,7 +58,7 @@ public class BlueprintSiteView : MonoBehaviour
                 BlueprintArt.MakeGhost(go, true);
             // Only a site's pieces are aimed at one by one; a finished cabin's are just its walls, and aiming at them finds its Shelter,
             // except an add-on's ghosts, which are stocked and hammered like a site's.
-            if (site || (!built && piece.optional))
+            if (site || (!built && piece.optional) || TakenDownByItsPieces(piece, built))
             {
                 var view = go.AddComponent<BlueprintPieceView>();
                 view.Bind(this, piece.id);
@@ -70,6 +70,10 @@ public class BlueprintSiteView : MonoBehaviour
         }
         drawnStep = step;
     }
+
+    // A built piece of the shutters, flower boxes or porch (2026-12-26) can be aimed at, so the Hammer takes the add-on down from it (the
+    // fireplace comes down at its fire instead).
+    static bool TakenDownByItsPieces(BlueprintPiece piece, bool built) => built && piece.optional && piece.addOn != FireplaceRules.AddOn;
 
     // The built door piece, for the finished cabin's swinging door (Shelter).
     public Transform PieceTransform(string pieceId) => pieces.TryGetValue(pieceId, out GameObject go) && go != null ? go.transform : null;

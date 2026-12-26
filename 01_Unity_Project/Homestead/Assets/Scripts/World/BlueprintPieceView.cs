@@ -58,15 +58,20 @@ public class BlueprintPieceView : MonoBehaviour, IInteractable, ISecondaryIntera
     BuildingBlueprint Blueprint => site.Blueprint;
     BlueprintPiece Piece => Blueprint.pieces.Find(p => p.id == pieceId);
     BlueprintPieceState State => BlueprintRules.StateFor(Site.blueprintPieces, pieceId);
-    // A finished cabin's pieces are just walls, except a laid-out add-on's ghosts (the Fireplace & Chimney, 2026-12-19).
-    bool Finished => Site == null || (Site.kind != PileKind.CabinBlueprintSite && !AddOnGhost);
+    // A finished cabin's pieces are just walls, except a laid-out add-on's ghosts (the Fireplace & Chimney, 2026-12-19) and the built pieces
+    // of the shutters, flower boxes and porch, which the Hammer takes down (2026-12-26).
+    bool Finished => Site == null || (Site.kind != PileKind.CabinBlueprintSite && !AddOnGhost && !BuiltAddOn);
     bool AddOnGhost => Site != null && Site.kind == PileKind.ModularCabin && Piece != null && Piece.optional && (State == null || !State.built);
-    static string AddOnName(BlueprintPiece p) => p != null && p.addOn == FireplaceRules.AddOn ? FireplaceRules.Name : p?.addOn;
+    bool BuiltAddOn => Site != null && Site.kind == PileKind.ModularCabin && Piece != null && Piece.optional && Piece.addOn != FireplaceRules.AddOn
+        && State != null && State.built;
+    static string AddOnName(BlueprintPiece p) => p == null ? null : CabinAddOns.NameOf(p.addOn);
+    // "the fireplace", "the shutters", "the flower boxes", "the porch"
+    string AddOnWords => Piece == null ? "" : Piece.addOn == FireplaceRules.AddOn ? "fireplace" : CabinAddOns.NameOf(Piece.addOn).ToLowerInvariant();
 
     static int InPack(string itemId) => InventoryManager.Instance != null ? InventoryManager.Instance.Player.Count(itemId) : 0;
     static string NameOf(string itemId) => ItemDatabase.Get(itemId)?.DisplayName ?? itemId;
 
-    public string PromptHeader => Finished || Piece == null ? null : BlueprintRules.PieceHeader(Blueprint, Site.blueprintPieces, Piece, InPack, NameOf, AddOnName(Piece));
+    public string PromptHeader => Finished || BuiltAddOn || Piece == null ? null : BlueprintRules.PieceHeader(Blueprint, Site.blueprintPieces, Piece, InPack, NameOf, AddOnName(Piece));
 
     // With the Hammer in hand, E on a piece with nothing to take back offers to take the whole site down, on a second press within a few
     // seconds (the old cabin's rule), giving back what is stocked and half of what is built.
@@ -93,8 +98,10 @@ public class BlueprintPieceView : MonoBehaviour, IInteractable, ISecondaryIntera
                 return "Take materials back";
             if (!WoodManager.HammerEquipped)
                 return "";
+            if (BuiltAddOn)
+                return Confirming ? $"Confirm: take down the {AddOnWords}" : $"Take down the {AddOnWords}  (gives back half of what's built)";
             if (AddOnGhost)
-                return Confirming ? "Confirm: cancel the fireplace" : "Cancel the fireplace  (gives back what's stocked and half of what's built)";
+                return Confirming ? $"Confirm: cancel the {AddOnWords}" : $"Cancel the {AddOnWords}  (gives back what's stocked and half of what's built)";
             return Confirming ? "Confirm: take the whole site down" : "Take the whole site down  (gives back what's stocked and half of what's built)";
         }
     }
@@ -115,13 +122,19 @@ public class BlueprintPieceView : MonoBehaviour, IInteractable, ISecondaryIntera
         if (!Confirming)
         {
             confirmUntil = Time.unscaledTime + ConfirmSeconds;
-            ToolStatus.Flash(AddOnGhost ? "Cancel the fireplace? Use E on it again within 5 seconds to confirm." : "Take the whole site down? Use E on it again within 5 seconds to confirm.", ConfirmSeconds);
+            ToolStatus.Flash(BuiltAddOn ? $"Take down the {AddOnWords}? Use E on it again within 5 seconds to confirm."
+                : AddOnGhost ? $"Cancel the {AddOnWords}? Use E on it again within 5 seconds to confirm." : "Take the whole site down? Use E on it again within 5 seconds to confirm.", ConfirmSeconds);
             return;
         }
         confirmUntil = 0f;
+        if (BuiltAddOn)
+        {
+            ToolStatus.Flash(WoodManager.Instance.TakeDownAddOn(Site, Piece.addOn, site.transform), 6f);
+            return;
+        }
         if (AddOnGhost)
         {
-            ToolStatus.Flash(WoodManager.Instance.CancelFireplace(Site), 6f);
+            ToolStatus.Flash(Piece.addOn == FireplaceRules.AddOn ? WoodManager.Instance.CancelFireplace(Site) : WoodManager.Instance.CancelAddOn(Site, Piece.addOn), 6f);
             return;
         }
         ToolStatus.Flash(WoodManager.Instance.DismantleBlueprintSite(Site, site.transform), 6f);

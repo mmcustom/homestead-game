@@ -16,4 +16,8 @@ public static class PorchRules
     // Starting values, tuned by Mike in the blueprint asset.
     public const int DeckLogs = 2, DeckLumber = 2, PostLogs = 1, RoofLogs = 1, RoofBranches = 2, RailLumber = 1, StepsLogs = 2, StepsLumber = 1;
     public const float DeckBlowWeight = 1.5f, RoofBlowWeight = 1.5f;
+
+    // Laying it out: nothing else may stand on the deck or its steps (ring y from the front wall out to here).
+    public const float FootprintDepth = 3.3f;
+    public const string Blocked = "Something is in the way of the porch.";
 }

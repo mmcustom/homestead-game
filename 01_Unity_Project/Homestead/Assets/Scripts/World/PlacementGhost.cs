@@ -52,7 +52,7 @@ public sealed class PlacementGhost
             LadderView.SpawnArt(kind, ghost.root.transform);   // a Step Ladder aims as itself
         else if (WoodManager.IsSetUpKind(kind))
             FurnitureView.SpawnArt(kind, ghost.root.transform);   // so does a bed, seat or table (2026-12-18)
-        else if (kind != PileKind.CabinBlueprintSite && kind != PileKind.CabinFireplace) // the modular cabin aims as the whole cabin, its fireplace as itself (below)
+        else if (kind != PileKind.CabinBlueprintSite && kind != PileKind.CabinFireplace && !WoodManager.IsAddOnKind(kind)) // the modular cabin aims as the whole cabin, its fireplace as itself (below)
         {
             var pile = ghost.root.AddComponent<WoodPile>();
             pile.Bind(state, bark);
@@ -80,6 +80,17 @@ public sealed class PlacementGhost
             frame.transform.localPosition = -WoodManager.FireplaceSpotLocal;
             foreach (BlueprintPiece piece in SmallCabinBlueprint.Load().pieces)
                 if (piece.optional && piece.addOn == FireplaceRules.AddOn)
+                    BlueprintArt.Spawn(piece, frame.transform);
+        }
+        else if (WoodManager.IsAddOnKind(kind))
+        {
+            // The shutters, flower boxes and porch (2026-12-26) aim the same way, around their own spot on the cabin.
+            string addOn = WoodManager.AddOnOfKind(kind);
+            var frame = new GameObject("Cabin Frame");
+            frame.transform.SetParent(ghost.root.transform, false);
+            frame.transform.localPosition = -WoodManager.AddOnSpotLocal(addOn);
+            foreach (BlueprintPiece piece in SmallCabinBlueprint.Load().pieces)
+                if (piece.optional && piece.addOn == addOn)
                     BlueprintArt.Spawn(piece, frame.transform);
         }
         ghost.Finish();

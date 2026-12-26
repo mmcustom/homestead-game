@@ -771,7 +771,10 @@ public class CraftingScreen : GameScreen
             case PileKind.EndTable:
             case PileKind.WallToolRack:   // the Wall Tool Rack (2026-12-23): against a wall in the barn, cabin or shed
             case PileKind.CabinWoodStove:                              // the modular cabin's Wood Stove (2026-12-18)
-            case PileKind.CabinFireplace: return BuildCategories[0];   // and its stone Fireplace & Chimney (2026-12-19)
+            case PileKind.CabinFireplace:                              // and its stone Fireplace & Chimney (2026-12-19)
+            case PileKind.CabinShutters:                               // and its shutters, flower boxes and porch (2026-12-26)
+            case PileKind.CabinFlowerBoxes:
+            case PileKind.CabinPorch: return BuildCategories[0];
             // Water and Sanitation: water to drink and wash with, and the Outhouse.
             case PileKind.WaterBarrelSite:
             case PileKind.RainBarrelSite:
@@ -1022,6 +1025,13 @@ public class CraftingScreen : GameScreen
             e.actionLabel = "Lay Out";
             e.failHeading = $"Can't lay out the {WoodManager.PileName(kind)}";
             e.info = "Outside a finished cabin's right gable end. Built from Stone and Clay with the Hammer.";
+        }
+        else if (WoodManager.IsAddOnKind(kind))
+        {
+            // The shutters, flower boxes and porch (2026-12-26): laid out like the fireplace.
+            e.actionLabel = "Lay Out";
+            e.failHeading = $"Can't lay out the {WoodManager.PileName(kind)}";
+            e.info = CabinAddOns.ById(WoodManager.AddOnOfKind(kind)).Info;
         }
         if (WoodManager.IsSetUpKind(kind))
         {

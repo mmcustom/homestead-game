@@ -70,9 +70,9 @@ public class CabinFireplaceWiringTests
     {
         string view = SourceText("Scripts/World/BlueprintSiteView.cs");
         StringAssert.Contains("BlueprintRules.ShownOnFinished(bp, state.blueprintPieces, piece,", view);
-        StringAssert.Contains("if (site || (!built && piece.optional))", view, "the add-on's ghosts can be aimed at");
+        StringAssert.Contains("if (site || (!built && piece.optional) || TakenDownByItsPieces(piece, built))", view, "the add-on's ghosts can be aimed at, and a built window add-on or porch taken down from its pieces (2026-12-26)");
         string piece = SourceText("Scripts/World/BlueprintPieceView.cs");
-        StringAssert.Contains("FireplaceRules.Name", piece, "its header names the add-on");
+        StringAssert.Contains("CabinAddOns.NameOf(p.addOn)", piece, "its header names the add-on (the fireplace's name comes from CabinAddOns, 2026-12-26)");
         StringAssert.Contains("WoodManager.Instance.CancelFireplace(Site)", piece);
     }
 
@@ -84,9 +84,10 @@ public class CabinFireplaceWiringTests
         StringAssert.Contains("BlueprintRules.ResetAddOn(", cancel);
         StringAssert.Contains("cabin.addOns.Remove(FireplaceRules.AddOn);", cancel);
         StringAssert.Contains("FireplaceRules.Cancelled", cancel);
-        StringAssert.Contains("DropPile(FireplaceDropOf(cabin)", Body(Wood, "void GiveBack(WoodPileState cabin, List<BlueprintCost> back)"), "clear of the chimney's footprint");
+        StringAssert.Contains("GiveBack(cabin, back, FireplaceDropOf(cabin))", Body(Wood, "void GiveBack(WoodPileState cabin, List<BlueprintCost> back)"), "clear of the chimney's footprint");
         StringAssert.Contains("FireplaceRules.FootprintMaxX + 0.8f", Body(Wood, "public static Vector3 FireplaceDropOf(WoodPileState cabin)"));
-        StringAssert.Contains("Confirm: cancel the fireplace", SourceText("Scripts/World/BlueprintPieceView.cs"));
+        StringAssert.Contains("Confirm: cancel the {AddOnWords}", SourceText("Scripts/World/BlueprintPieceView.cs"));
+        StringAssert.Contains("Piece.addOn == FireplaceRules.AddOn ? \"fireplace\"", SourceText("Scripts/World/BlueprintPieceView.cs"), "it still reads \"cancel the fireplace\"");
     }
 
     [Test]

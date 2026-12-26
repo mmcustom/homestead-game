@@ -88,6 +88,7 @@ public static class ItemIconRenderer
                 jobs.Add(new Job { file = ItemIcons.BuildPrefix.Substring("Icons/".Length) + key, prefab = prefab, tool = true, pitch = SteepRoof(artId) ? 58f : 0f });
         }
         GameObject cabin = null, fireplace = null;
+        var addOns = new List<GameObject>();
         foreach (PileKind kind in System.Enum.GetValues(typeof(PileKind)))
         {
             if (kind == PileKind.Felled)
@@ -98,6 +99,14 @@ public static class ItemIconRenderer
                 if (fireplace == null)
                     fireplace = AssembledAddOn(FireplaceRules.AddOn);
                 jobs.Add(new Job { file = ItemIcons.BuildPrefix.Substring("Icons/".Length) + kind.ToString().ToLowerInvariant(), prefab = fireplace, tool = true });
+                continue;
+            }
+            // The shutters, flower boxes and porch (2026-12-26): each its own add-on pieces put together.
+            if (WoodManager.IsAddOnKind(kind))
+            {
+                GameObject assembled = AssembledAddOn(WoodManager.AddOnOfKind(kind));
+                addOns.Add(assembled);
+                jobs.Add(new Job { file = ItemIcons.BuildPrefix.Substring("Icons/".Length) + kind.ToString().ToLowerInvariant(), prefab = assembled, tool = true });
                 continue;
             }
             // The modular Small Cabin has no single model: its icon is the whole cabin, put together from its required pieces (2026-12-12).
@@ -124,6 +133,9 @@ public static class ItemIconRenderer
                 Object.DestroyImmediate(cabin);
             if (fireplace != null)
                 Object.DestroyImmediate(fireplace);
+            foreach (GameObject a in addOns)
+                if (a != null)
+                    Object.DestroyImmediate(a);
         }
     }
 
