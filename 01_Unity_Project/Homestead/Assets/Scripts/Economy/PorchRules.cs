@@ -11,13 +11,16 @@ public static class PorchRules
 
     public const float Depth = 2.0f;
     public const int DeckSections = 3;
-    public const float RoofLowAboveDeck = 2.3f;   // the roof's front edge, over the posts
+    // The roof's front edge, over the posts (the posts stand from 0.2 m to 2.4 m). The cabin's front eave is only about 2.35 m up, so the porch
+    // roof laps onto the cabin roof just above it and runs out at about 12 degrees, leaving about 2 m to walk under (2026-12-26).
+    public const float RoofLowAboveDeck = 2.2f;
+    public const float StepsRun = 1.45f;   // the steps' run out from the deck edge, down to the ground
 
     // Starting values, tuned by Mike in the blueprint asset.
     public const int DeckLogs = 2, DeckLumber = 2, PostLogs = 1, RoofLogs = 1, RoofBranches = 2, RailLumber = 1, StepsLogs = 2, StepsLumber = 1;
     public const float DeckBlowWeight = 1.5f, RoofBlowWeight = 1.5f;
 
     // Laying it out: nothing else may stand on the deck or its steps (ring y from the front wall out to here).
-    public const float FootprintDepth = 3.3f;
+    public const float FootprintDepth = 3.7f;   // the deck's front edge at 2.15, plus the steps' run
     public const string Blocked = "Something is in the way of the porch.";
 }

@@ -1,0 +1,80 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+
+// The covered porch along the cabin's front (docs/superpowers/plans/2026-12-26-cabin-addons.md, Task 5): its steps take over from the
+// front steps only once built, and its art can be walked on, climbed and stood under.
+public class PorchTests
+{
+    static BuildingBlueprint Bp() => SmallCabinBlueprint.Default();
+
+    static List<BlueprintPieceState> Finished(BuildingBlueprint bp)
+    {
+        List<BlueprintPieceState> states = BlueprintRules.NewStates(bp);
+        foreach (BlueprintPiece p in bp.pieces.Where(p => !p.optional))
+            BlueprintRules.StateFor(states, p.id).built = true;
+        return states;
+    }
+
+    [Test]
+    public void TakingThePorchDownBringsTheFrontStepsBack()
+    {
+        BuildingBlueprint bp = Bp();
+        List<BlueprintPieceState> states = Finished(bp);
+        foreach (BlueprintPiece p in bp.pieces.Where(p => p.addOn == PorchRules.AddOn))
+            BlueprintRules.StateFor(states, p.id).built = true;
+        Assert.That(BlueprintRules.IsReplaced(bp, states, "front_steps"), Is.True);
+        BlueprintRules.ResetAddOn(bp, states, PorchRules.AddOn);
+        Assert.That(BlueprintRules.IsReplaced(bp, states, "front_steps"), Is.False);
+    }
+
+    [Test]
+    public void HalfBuiltPorchKeepsTheFrontSteps()
+    {
+        BuildingBlueprint bp = Bp();
+        List<BlueprintPieceState> states = Finished(bp);
+        foreach (BlueprintPiece p in bp.pieces.Where(p => p.addOn == PorchRules.AddOn && p.id.StartsWith("porch_deck")))
+            BlueprintRules.StateFor(states, p.id).built = true;
+        Assert.That(BlueprintRules.IsReplaced(bp, states, "front_steps"), Is.False);
+    }
+
+    [Test]
+    public void PorchFitsUnderTheCabinRoofAndItsFootprint()
+    {
+        // The cabin's front eave is only about 2.35 m above its base, so the porch roof laps onto the cabin roof and its front edge stands
+        // on posts high enough to walk under (2026-12-26).
+        Assert.That(PorchRules.RoofLowAboveDeck, Is.EqualTo(2.2f).Within(0.001f));
+        BlueprintPiece steps = Bp().pieces.First(p => p.id == PorchRules.StepsId);
+        Assert.That(PorchRules.FootprintDepth, Is.GreaterThanOrEqualTo(-steps.ringPosition.y + PorchRules.StepsRun), "the steps' run is kept clear");
+    }
+
+    [Test]
+    public void PorchArtHasColliders()
+    {
+        foreach (string id in new[] { "mod_porch_deck", "mod_porch_steps", "mod_porch_roof" })
+        {
+            GameObject prefab = Resources.Load<GameObject>("Art/Modular/" + id);
+            Assert.That(prefab, Is.Not.Null, id);
+            Assert.That(prefab.GetComponentsInChildren<Collider>(true).Any(c => !c.isTrigger), Is.True, id + ": a solid collider");
+        }
+        GameObject stepsArt = Resources.Load<GameObject>("Art/Modular/mod_porch_steps");
+        Assert.That(stepsArt.GetComponentsInChildren<MeshCollider>(true), Is.Empty, "the steps are a smooth ramp, not their treads");
+        Assert.That(stepsArt.GetComponentsInChildren<BoxCollider>(true).Any(b =>
+        {
+            float tilt = Vector3.Angle(b.transform.up, Vector3.up);
+            return tilt >= 20f && tilt <= 45f;
+        }), Is.True, "a ramp tilted 20 to 45 degrees");
+        foreach (string id in new[] { "mod_porch_deck", "mod_porch_post", "mod_porch_roof", "mod_porch_rail_end", "mod_porch_rail_short",
+                                      "mod_porch_rail_long", "mod_porch_steps" })
+        {
+            GameObject prefab = Resources.Load<GameObject>("Art/Modular/" + id);
+            Assert.That(prefab, Is.Not.Null, id);
+            int tris = 0;
+            foreach (MeshFilter mf in prefab.GetComponentsInChildren<MeshFilter>(true))
+                for (int s = 0; s < mf.sharedMesh.subMeshCount; s++)
+                    tris += (int)(mf.sharedMesh.GetIndexCount(s) / 3);
+            Assert.That(tris, Is.LessThanOrEqualTo(21000), id + ": triangles");
+        }
+    }
+}

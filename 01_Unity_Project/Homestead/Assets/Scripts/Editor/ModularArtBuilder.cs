@@ -25,7 +25,8 @@ public static class ModularArtBuilder
         "mod_log_wall", "mod_log_wall_side", "mod_log_wall_corner", "mod_log_wall_corner_mirror", "mod_door_wall", "mod_window_wall", "mod_window_wall_side",
         "mod_gable_wall", "mod_gable_window_wall", "mod_roof_frame", "mod_roof", "mod_gable_trim", "mod_front_steps", "mod_cabin_door",
         "mod_fireplace_hearth", "mod_fireplace_chimney",   // the stone Fireplace & Chimney add-on (2026-12-19, Art/Blender_Work/fireplace)
-        "mod_window_shutters", "mod_window_shutters_side", "mod_window_flowerbox", "mod_window_flowerbox_side",   // the cabin add-ons (2026-12-26, Art/Blender_Work/cabin_addons, from Mike's models)
+        "mod_window_shutters", "mod_window_shutters_side", "mod_window_flowerbox", "mod_window_flowerbox_side",
+        "mod_porch_deck", "mod_porch_post", "mod_porch_roof", "mod_porch_rail_end", "mod_porch_rail_short", "mod_porch_rail_long", "mod_porch_steps",   // the cabin add-ons (2026-12-26, Art/Blender_Work/cabin_addons, from Mike's models)
     };
 
     // Material name in the FBX -> the texture set it uses (null: a plain colour).
@@ -38,6 +39,9 @@ public static class ModularArtBuilder
         { "mod_shutter_wood", "mod_shutter_wood" },   // the shutters (2026-12-26)
         { "mod_flowerbox_wood", "mod_flowerbox_wood" }, { "mod_flowerbox_soil", "mod_flowerbox_soil" },   // the flower boxes (2026-12-26)
         { "mod_violet", "mod_violet" }, { "mod_violet_faded", "mod_violet_faded" },   // their violets, cut-out cards
+        // The porch (2026-12-26): each of Mike's models has its own texture atlas, so each piece keeps its own set.
+        { "mod_porch_deck", "mod_porch_deck" }, { "mod_porch_post", "mod_porch_post" }, { "mod_porch_rail", "mod_porch_rail" },
+        { "mod_porch_roof", "mod_porch_roof" }, { "mod_porch_steps", "mod_porch_steps" },
     };
 
     // A side wall's window sits half a log higher than a front or back one, and its wall frame faces the other way: its add-ons are the same
@@ -203,7 +207,9 @@ public static class ModularArtBuilder
                 if (!any) { b = r.bounds; any = true; }
                 else b.Encapsulate(r.bounds);
             }
-            if (id.StartsWith("mod_footing") || id == "mod_floor")
+            if (id == "mod_porch_steps" || id == "mod_porch_roof")
+                PorchColliders(id, root.transform);
+            else if (id.StartsWith("mod_footing") || id == "mod_floor" || id == "mod_porch_deck")
             {
                 var box = root.AddComponent<BoxCollider>();
                 box.center = b.center;
@@ -221,5 +227,44 @@ public static class ModularArtBuilder
         {
             EditorSceneManager.ClosePreviewScene(scene);
         }
+    }
+
+    // The porch's colliders (2026-12-26), in the prefab frame (along the wall +X, up +Y, toward the cabin +Z), matching the models'
+    // Blender layout in Art/Blender_Work/cabin_addons:
+    //   * the steps: one smooth ramp from the deck edge (z 0, y 0.30) down to the ground (z -1.45, y -0.90), so nothing catches on the
+    //     treads, and a box along each handrail;
+    //   * the roof: a box along its 12-degree slope, its underside 0 m at the posts (z -0.9) and rising toward the cabin, so
+    //     OverheadCover sees it.
+    static void PorchColliders(string id, Transform root)
+    {
+        if (id == "mod_porch_steps")
+        {
+            Vector3 top = new Vector3(0f, 0.30f, 0f), bottom = new Vector3(0f, -0.90f, -PorchRules.StepsRun);
+            Vector3 along = top - bottom;
+            float tilt = Mathf.Atan2(along.y, along.z) * Mathf.Rad2Deg;
+            Quaternion rot = Quaternion.Euler(-tilt, 0f, 0f);
+            Vector3 normal = rot * Vector3.up;
+            Vector3 mid = (top + bottom) * 0.5f;
+            SlopedBox(root, "Ramp", mid - normal * 0.05f, rot, new Vector3(1.1f, 0.1f, along.magnitude));
+            foreach (float x in new[] { -0.6f, 0.6f })
+                SlopedBox(root, x < 0f ? "RailLeft" : "RailRight", mid + new Vector3(x, 0f, 0f) + normal * 0.45f, rot, new Vector3(0.12f, 0.9f, along.magnitude));
+        }
+        else
+        {
+            const float pitch = 12f, thick = 0.22f, back = 0.95f, front = -1.15f, posts = -0.9f;
+            float run = back - front, midZ = (back + front) * 0.5f;
+            Quaternion rot = Quaternion.Euler(-pitch, 0f, 0f);
+            Vector3 under = new Vector3(0f, (midZ - posts) * Mathf.Tan(pitch * Mathf.Deg2Rad), midZ);
+            SlopedBox(root, "Cover", under + rot * Vector3.up * (thick * 0.5f), rot, new Vector3(2.12f, thick, run / Mathf.Cos(pitch * Mathf.Deg2Rad)));
+        }
+    }
+
+    static void SlopedBox(Transform root, string name, Vector3 centre, Quaternion rot, Vector3 size)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(root, false);
+        go.transform.localPosition = centre;
+        go.transform.localRotation = rot;
+        go.AddComponent<BoxCollider>().size = size;
     }
 }
