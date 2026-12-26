@@ -14,6 +14,10 @@ public static class FurnitureRules
 
     public static bool IsBed(string id) => id == BedRoughId || id == BedMattressId || id == BedStoreId;
     public static bool IsSeat(string id) => id == WorkshopRules.StoolId || id == WorkshopRules.ChairId;
+
+    // Item art made with its front toward +Z (the Chair's back is at -Z): turned round where it stands, so its front faces -Z like every
+    // other piece, toward the player who set it up and the way the sitter looks (Mike's playtest, 2026-12-26).
+    public static bool ArtTurned(string id) => id == WorkshopRules.ChairId;
     public static bool IsTable(string id) => id == WorkshopRules.TableId || id == WorkshopRules.EndTableId;
 
     public static string NameOf(string id) =>

@@ -14,6 +14,8 @@ public class StoredView
     Text summary;
     Action onBack;
 
+    public const float Padding = 22f;   // clear of the frame
+
     public bool Shown => root != null && root.gameObject.activeSelf;
 
     public static StoredView Build(RectTransform area, Action onBack)
@@ -23,19 +25,23 @@ public class StoredView
         cover.raycastTarget = true;
         view.root = cover.rectTransform;
         view.root.Fill();
+        // Everything sits inside the screen's wooden frame, which overlapped the first letters (Mike's playtest, 2026-12-26).
+        var inner = (RectTransform)new GameObject("Inner", typeof(RectTransform)).transform;
+        inner.SetParent(view.root, false);
+        inner.Fill(StoredView.Padding, StoredView.Padding * 0.6f, StoredView.Padding, StoredView.Padding * 0.6f);
 
-        Text title = UiKit.Heading(view.root, "Title", "Stored on your property", 30);
+        Text title = UiKit.Heading(inner, "Title", "Stored on your property", 30);
         Top(title.rectTransform, 0f, 46f, 0f, 0.45f);
-        view.find = UiKit.Input(view.root, "Find", "Find…", 22, false);
+        view.find = UiKit.Input(inner, "Find", "Find…", 22, false);
         Top((RectTransform)view.find.transform, 0f, 46f, 0.47f, 0.77f);
         view.find.onValueChanged.AddListener(_ => view.Refresh());
-        Button back = UiKit.Button(view.root, "Back to Pack", "Back to Pack", 22, () => view.Hide(true));
+        Button back = UiKit.Button(inner, "Back to Pack", "Back to Pack", 22, () => view.Hide(true));
         Top((RectTransform)back.transform, 0f, 46f, 0.79f, 1f);
 
-        view.summary = UiKit.Text(view.root, "Summary", "", 20, UiKit.InkMuted);
+        view.summary = UiKit.Text(inner, "Summary", "", 20, UiKit.InkMuted);
         Top(view.summary.rectTransform, 52f, 30f, 0f, 1f);
 
-        view.list = UiKit.ScrollList(view.root, "Rows", 4f, true);
+        view.list = UiKit.ScrollList(inner, "Rows", 4f, true);
         ((RectTransform)view.list.parent).Fill(0f, 0f, 0f, 88f);
 
         view.root.gameObject.SetActive(false);

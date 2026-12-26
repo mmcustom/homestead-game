@@ -66,7 +66,7 @@ public class TradingPostScreen : GameScreen
 
         // The Board (2026-12-23): neighbours' requests and land for sale, over the store's columns while shown.
         board = BoardView.Build(area);
-        boardButton = UiKit.Button(area, "Board", "Board", 22, ToggleBoard);
+        boardButton = UiKit.Button(area, "Board", "Job Board", 22, ToggleBoard);   // the Trading Post's request board (renamed in Mike's playtest, 2026-12-26)
         Top((RectTransform)boardButton.transform, 0f, 40f, 0.82f, 1f);
     }
 
@@ -80,7 +80,7 @@ public class TradingPostScreen : GameScreen
             board.Hide();
         else
             board.Show();
-        boardButton.GetComponentInChildren<Text>().text = board.Shown ? "Back to Store" : "Board";
+        boardButton.GetComponentInChildren<Text>().text = board.Shown ? "Back to Store" : "Job Board";
         boardButton.transform.SetAsLastSibling();
         if (AudioManager.Instance != null)
             AudioManager.Instance.Play(SoundCue.UiClick);

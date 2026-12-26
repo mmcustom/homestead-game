@@ -42,6 +42,7 @@ public static class ModularArtBuilder
         // The porch (2026-12-26): each of Mike's models has its own texture atlas, so each piece keeps its own set.
         { "mod_porch_deck", "mod_porch_deck" }, { "mod_porch_post", "mod_porch_post" }, { "mod_porch_rail", "mod_porch_rail" },
         { "mod_porch_roof", "mod_porch_roof" }, { "mod_porch_steps", "mod_porch_steps" },
+        { "mod_porch_steps_rail", "mod_porch_steps_rail" },   // the steps' handrails, from Mike's stair handrail model (playtest, 2026-12-26)
     };
 
     // A side wall's window sits half a log higher than a front or back one, and its wall frame faces the other way: its add-ons are the same
@@ -233,7 +234,7 @@ public static class ModularArtBuilder
     // Blender layout in Art/Blender_Work/cabin_addons:
     //   * the steps: one smooth ramp from the deck edge (z 0, y 0.30) down to the ground (z -1.45, y -0.90), so nothing catches on the
     //     treads, and a box along each handrail;
-    //   * the roof: a box along its 12-degree slope, its underside 0 m at the posts (z -0.9) and rising toward the cabin, so
+    //   * the roof: a box along its 9-degree slope, its underside 0 m at the posts (z -0.9) and rising toward the cabin, so
     //     OverheadCover sees it.
     static void PorchColliders(string id, Transform root)
     {
@@ -251,7 +252,8 @@ public static class ModularArtBuilder
         }
         else
         {
-            const float pitch = 12f, thick = 0.22f, back = 0.95f, front = -1.15f, posts = -0.9f;
+            const float thick = 0.22f, front = -1.15f, posts = -0.9f;
+            float pitch = PorchRules.RoofPitch, back = PorchRules.RoofBackReach;
             float run = back - front, midZ = (back + front) * 0.5f;
             Quaternion rot = Quaternion.Euler(-pitch, 0f, 0f);
             Vector3 under = new Vector3(0f, (midZ - posts) * Mathf.Tan(pitch * Mathf.Deg2Rad), midZ);

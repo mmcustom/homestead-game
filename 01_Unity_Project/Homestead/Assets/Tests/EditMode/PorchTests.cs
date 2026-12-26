@@ -44,7 +44,8 @@ public class PorchTests
     {
         // The cabin's front eave is only about 2.35 m above its base, so the porch roof laps onto the cabin roof and its front edge stands
         // on posts high enough to walk under (2026-12-26).
-        Assert.That(PorchRules.RoofLowAboveDeck, Is.EqualTo(2.2f).Within(0.001f));
+        // Mike's playtest (2026-12-26): the roof floated above the cabin's; it now runs 0.3 m up under the shingles at 9 degrees, its posts 2.13 m up.
+        Assert.That(PorchRules.RoofLowAboveDeck, Is.EqualTo(2.13f).Within(0.001f));
         BlueprintPiece steps = Bp().pieces.First(p => p.id == PorchRules.StepsId);
         Assert.That(PorchRules.FootprintDepth, Is.GreaterThanOrEqualTo(-steps.ringPosition.y + PorchRules.StepsRun), "the steps' run is kept clear");
     }
@@ -76,6 +77,25 @@ public class PorchTests
                     tris += (int)(mf.sharedMesh.GetIndexCount(s) / 3);
             Assert.That(tris, Is.LessThanOrEqualTo(21000), id + ": triangles");
         }
+    }
+
+    [Test]
+    public void PorchRoofRunsUpUnderTheCabinShinglesAndTheStepsHaveFullRails()
+    {
+        GameObject roof = Resources.Load<GameObject>("Art/Modular/mod_porch_roof");
+        Bounds b = new Bounds();
+        bool any = false;
+        foreach (Renderer r in roof.GetComponentsInChildren<Renderer>(true))
+        {
+            Bounds rb = r.bounds;
+            if (!any) { b = rb; any = true; } else b.Encapsulate(rb);
+        }
+        Assert.That(b.max.z, Is.GreaterThan(1.2f), "its back edge reaches 0.3 m past the wall, under the cabin's shingles");
+        BoxCollider cover = roof.GetComponentsInChildren<BoxCollider>(true).Single();
+        Assert.That(Vector3.Angle(cover.transform.up, Vector3.up), Is.EqualTo(9f).Within(0.5f));
+        GameObject steps = Resources.Load<GameObject>("Art/Modular/mod_porch_steps");
+        var mats = steps.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials).Select(m => m.name).ToList();
+        CollectionAssert.Contains(mats, "mod_porch_steps_rail", "full handrails from the stair handrail model");
     }
 
     // Final review (2026-12-26): the deck covers the front steps and stands ~1.2 m up, so a deck built before its steps shut the player out of

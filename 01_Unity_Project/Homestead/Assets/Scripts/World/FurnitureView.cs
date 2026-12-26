@@ -28,6 +28,8 @@ public class FurnitureView : MonoBehaviour, IInteractable
             return null;
         GameObject art = Instantiate(prefab, parent, false);
         art.name = "Art";
+        if (FurnitureRules.ArtTurned(WoodManager.SetUpItemOf(kind)))
+            art.transform.localRotation = Quaternion.Euler(0f, 180f, 0f) * art.transform.localRotation;
         if (art.GetComponentInChildren<Collider>(true) == null)
         {
             // Item art (a stool, chair or table) may come without a collider: one box over it, so it can be aimed at and walked into.
