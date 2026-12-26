@@ -50,7 +50,9 @@ public class ToolHud : MonoBehaviour
         bool playing = GameManager.Instance == null || GameManager.Instance.State == GameState.Playing;
         ReticleKind reticle = playing ? ToolStatus.Reticle : ReticleKind.None;
 
-        crosshair.enabled = playing && ToolStatus.Crosshair && reticle == ReticleKind.None;
+        // The centre dot shows whenever the world is live, so the player can see what E and the tools will act on
+        // (interaction picks what is under the centre of the screen). Weapon sights replace it.
+        crosshair.enabled = playing && reticle == ReticleKind.None;
 
         string line = playing ? ToolStatus.Line : null;
         UpdateEquipName(playing, line);
