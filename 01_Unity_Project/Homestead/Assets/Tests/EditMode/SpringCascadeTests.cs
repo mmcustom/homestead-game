@@ -89,4 +89,18 @@ public class SpringCascadeTests
             Assert.That(top, Is.GreaterThan(0.6f), face.name + " stands up as a rock face");
         }
     }
+
+    // Playtest 2026-12-26: the Terrain Demo rock in the face came with no collider, so the player walked through it.
+    [Test]
+    public void EveryFaceRockIsSolid()
+    {
+        GameObject root = Build();
+        foreach (Transform face in root.transform.Find("Face"))
+        {
+            bool solid = false;
+            foreach (Collider c in face.GetComponentsInChildren<Collider>())
+                solid |= c.enabled && !c.isTrigger;
+            Assert.That(solid, Is.True, face.name + " blocks the player");
+        }
+    }
 }

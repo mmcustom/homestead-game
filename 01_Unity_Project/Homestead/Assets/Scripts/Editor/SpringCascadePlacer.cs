@@ -81,7 +81,8 @@ public static class SpringCascadePlacer
             float ground = Ground(terrain, points[i]);
             float height = Mathf.Max(0.6f, lipTop - ground + Sink + -0.15f * Mathf.Abs(i - 2));
             Vector2 toSpring = spring - points[i];
-            Rock(FacePrefabs[i], face, points[i], ground, height, Mathf.Atan2(toSpring.x, toSpring.y) * Mathf.Rad2Deg + i * 37f, null);
+            GameObject rock = Rock(FacePrefabs[i], face, points[i], ground, height, Mathf.Atan2(toSpring.x, toSpring.y) * Mathf.Rad2Deg + i * 37f, null);
+            MakeSolid(rock);
         }
 
         // The lip: just in front of the middle rock, where the trickle leaves the face.
@@ -139,6 +140,23 @@ public static class SpringCascadePlacer
                 r.sharedMaterial = material;
         GameObjectUtility.SetStaticEditorFlags(rock, StaticEditorFlags.BatchingStatic);
         return rock;
+    }
+
+    // Some pack prefabs (the Terrain Demo rocks) come without a collider: give the most detailed mesh one so the player can't walk through.
+    static void MakeSolid(GameObject rock)
+    {
+        foreach (Collider c in rock.GetComponentsInChildren<Collider>())
+            if (c.enabled && !c.isTrigger)
+                return;
+        MeshFilter best = null;
+        LODGroup group = rock.GetComponent<LODGroup>();
+        if (group != null && group.GetLODs().Length > 0)
+            foreach (Renderer r in group.GetLODs()[0].renderers)
+                if (r != null && r.GetComponent<MeshFilter>() != null) { best = r.GetComponent<MeshFilter>(); break; }
+        if (best == null)
+            best = rock.GetComponentInChildren<MeshFilter>();
+        if (best != null)
+            best.gameObject.AddComponent<MeshCollider>().sharedMesh = best.sharedMesh;
     }
 
     static Bounds Bounds(GameObject go)
