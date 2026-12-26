@@ -77,4 +77,44 @@ public class PorchTests
             Assert.That(tris, Is.LessThanOrEqualTo(21000), id + ": triangles");
         }
     }
-}
+
+    // Final review (2026-12-26): the deck covers the front steps and stands ~1.2 m up, so a deck built before its steps shut the player out of
+    // the door. The steps come first, and the front steps stay until the middle deck section joins the porch steps to the door.
+    [Test]
+    public void TheStepsComeFirstThenDeckPostsRoofAndRailings()
+    {
+        List<BlueprintPiece> porch = Bp().pieces.Where(p => p.addOn == PorchRules.AddOn).ToList();
+        Assert.That(porch.First(p => p.id == PorchRules.StepsId).step, Is.EqualTo(0));
+        Assert.That(porch.Where(p => p.id.StartsWith("porch_deck_")).Select(p => p.step).Distinct(), Is.EqualTo(new[] { 1 }));
+        Assert.That(porch.Where(p => p.id.StartsWith("porch_post_")).Select(p => p.step).Distinct(), Is.EqualTo(new[] { 2 }));
+        Assert.That(porch.Where(p => p.id.StartsWith("porch_roof_")).Select(p => p.step).Distinct(), Is.EqualTo(new[] { 3 }));
+        Assert.That(porch.Where(p => p.id.StartsWith("porch_rail_")).Select(p => p.step).Distinct(), Is.EqualTo(new[] { 4 }));
+    }
+
+    [Test]
+    public void FrontStepsStayUntilTheDeckReachesThePorchSteps()
+    {
+        BuildingBlueprint bp = Bp();
+        List<BlueprintPieceState> states = Finished(bp);
+        BlueprintRules.StateFor(states, PorchRules.StepsId).built = true;
+        Assert.That(BlueprintRules.IsReplaced(bp, states, "front_steps"), Is.False, "porch steps alone: the front steps still reach the door");
+        BlueprintRules.StateFor(states, "porch_deck_1").built = true;
+        Assert.That(BlueprintRules.IsReplaced(bp, states, "front_steps"), Is.True, "steps and the middle deck: the porch reaches the door");
+        BlueprintRules.StateFor(states, PorchRules.StepsId).built = false;
+        Assert.That(BlueprintRules.IsReplaced(bp, states, "front_steps"), Is.False);
+    }
+
+    [Test]
+    public void AnOlderAssetTakesTheCodesPorchOrderButKeepsItsCosts()
+    {
+        BuildingBlueprint saved = Bp();
+        BlueprintPiece steps = saved.pieces.First(p => p.id == PorchRules.StepsId);
+        steps.step = 3;
+        steps.replacesWith = null;
+        steps.cost = new List<BlueprintCost> { new BlueprintCost { itemId = "logs", count = 9 } };
+        SmallCabinBlueprint.WithAddOns(saved);
+        Assert.That(steps.step, Is.EqualTo(0));
+        Assert.That(steps.replacesWith, Is.EqualTo("porch_deck_1"));
+        Assert.That(steps.cost.Single().count, Is.EqualTo(9), "Mike's tuned cost stays");
+        Assert.That(SmallCabinBlueprint.Load().pieces.First(p => p.id == PorchRules.StepsId).step, Is.EqualTo(0), "the saved asset");
+    }}

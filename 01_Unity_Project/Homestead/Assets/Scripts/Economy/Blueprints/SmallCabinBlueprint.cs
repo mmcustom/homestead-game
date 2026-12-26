@@ -20,8 +20,27 @@ public static class SmallCabinBlueprint
     public static BuildingBlueprint WithAddOns(BuildingBlueprint bp)
     {
         foreach (BlueprintPiece piece in AddOnPieces())
-            if (bp.pieces.Find(p => p.id == piece.id) == null)
+        {
+            BlueprintPiece saved = bp.pieces.Find(p => p.id == piece.id);
+            if (saved == null)
+            {
                 bp.pieces.Add(piece);
+                continue;
+            }
+            // Where and in what order an add-on piece goes is the code's (the porch's order changed after the final review, 2026-12-26);
+            // what it costs and how many blows it takes stay Mike's.
+            saved.name = piece.name;
+            saved.step = piece.step;
+            saved.optional = piece.optional;
+            saved.addOn = piece.addOn;
+            saved.replaces = piece.replaces;
+            saved.replacesWith = piece.replacesWith;
+            saved.hangsOn = piece.hangsOn;
+            saved.ringPosition = piece.ringPosition;
+            saved.ringRotZ = piece.ringRotZ;
+            saved.artId = piece.artId;
+            saved.fallbackSize = piece.fallbackSize;
+        }
         return bp;
     }
 
@@ -148,25 +167,28 @@ public static class SmallCabinBlueprint
 
         // The porch (2026-12-26): 2 m deep along the front wall (ring y 0 is the wall's centre line, so the deck runs from -0.15 to -2.15),
         // the deck in three sections, four posts on its outer edge (the ends and either side of the steps' gap in front of the door),
-        // three roof sections, then the railings and the steps, which stand in for the cabin's front steps once built.
+        // three roof sections, then the railings. The steps come first (final review, 2026-12-26): the deck covers the cabin's front steps and
+        // stands ~1.2 m up, so a deck without its steps shut the player out of the door. The porch steps stand in for the front steps once
+        // they and the middle deck section are both built.
         const float deckY = -1.15f, outerY = -2.05f;
         for (int i = 0; i < PorchRules.DeckSections; i++)
-            AddPorch(list, $"porch_deck_{i}", "Porch Deck", 0, new Vector3(1.05f + 2.1f * i, deckY, 0), 0f, "mod_porch_deck", new Vector3(2.1f, 0.2f, 2.0f),
+            AddPorch(list, $"porch_deck_{i}", "Porch Deck", 1, new Vector3(1.05f + 2.1f * i, deckY, 0), 0f, "mod_porch_deck", new Vector3(2.1f, 0.2f, 2.0f),
                 Cost("logs", PorchRules.DeckLogs, "lumber", PorchRules.DeckLumber), PorchRules.DeckBlowWeight);
         float[] postX = { 0.1f, 1.65f, 3.15f, 6.2f };
         for (int i = 0; i < postX.Length; i++)
-            AddPorch(list, $"porch_post_{i}", "Porch Post", 1, new Vector3(postX[i], outerY, 0.2f), 0f, "mod_porch_post", new Vector3(0.2f, PorchRules.RoofLowAboveDeck, 0.2f),
+            AddPorch(list, $"porch_post_{i}", "Porch Post", 2, new Vector3(postX[i], outerY, 0.2f), 0f, "mod_porch_post", new Vector3(0.2f, PorchRules.RoofLowAboveDeck, 0.2f),
                 Cost("logs", PorchRules.PostLogs));
         for (int i = 0; i < PorchRules.DeckSections; i++)
-            AddPorch(list, $"porch_roof_{i}", "Porch Roof", 2, new Vector3(1.05f + 2.1f * i, deckY, 0.2f + PorchRules.RoofLowAboveDeck), 0f, "mod_porch_roof", new Vector3(2.1f, 0.6f, 2.3f),
+            AddPorch(list, $"porch_roof_{i}", "Porch Roof", 3, new Vector3(1.05f + 2.1f * i, deckY, 0.2f + PorchRules.RoofLowAboveDeck), 0f, "mod_porch_roof", new Vector3(2.1f, 0.6f, 2.3f),
                 Cost("logs", PorchRules.RoofLogs, "branches", PorchRules.RoofBranches), PorchRules.RoofBlowWeight);
-        AddPorch(list, "porch_rail_left", "Porch Railing", 3, new Vector3(0.1f, deckY, 0.2f), 90f, "mod_porch_rail_end", new Vector3(1.9f, 0.9f, 0.1f), Cost("lumber", PorchRules.RailLumber));
-        AddPorch(list, "porch_rail_right", "Porch Railing", 3, new Vector3(6.2f, deckY, 0.2f), -90f, "mod_porch_rail_end", new Vector3(1.9f, 0.9f, 0.1f), Cost("lumber", PorchRules.RailLumber));
-        AddPorch(list, "porch_rail_front_0", "Porch Railing", 3, new Vector3(0.875f, outerY, 0.2f), 0f, "mod_porch_rail_short", new Vector3(1.55f, 0.9f, 0.1f), Cost("lumber", PorchRules.RailLumber));
-        AddPorch(list, "porch_rail_front_1", "Porch Railing", 3, new Vector3(4.675f, outerY, 0.2f), 0f, "mod_porch_rail_long", new Vector3(3.05f, 0.9f, 0.1f), Cost("lumber", PorchRules.RailLumber));
-        AddPorch(list, PorchRules.StepsId, "Porch Steps", 3, new Vector3(2.4f, -2.15f, 0), 0f, "mod_porch_steps", new Vector3(1.3f, 0.2f, 1.0f),
+        AddPorch(list, "porch_rail_left", "Porch Railing", 4, new Vector3(0.1f, deckY, 0.2f), 90f, "mod_porch_rail_end", new Vector3(1.9f, 0.9f, 0.1f), Cost("lumber", PorchRules.RailLumber));
+        AddPorch(list, "porch_rail_right", "Porch Railing", 4, new Vector3(6.2f, deckY, 0.2f), -90f, "mod_porch_rail_end", new Vector3(1.9f, 0.9f, 0.1f), Cost("lumber", PorchRules.RailLumber));
+        AddPorch(list, "porch_rail_front_0", "Porch Railing", 4, new Vector3(0.875f, outerY, 0.2f), 0f, "mod_porch_rail_short", new Vector3(1.55f, 0.9f, 0.1f), Cost("lumber", PorchRules.RailLumber));
+        AddPorch(list, "porch_rail_front_1", "Porch Railing", 4, new Vector3(4.675f, outerY, 0.2f), 0f, "mod_porch_rail_long", new Vector3(3.05f, 0.9f, 0.1f), Cost("lumber", PorchRules.RailLumber));
+        AddPorch(list, PorchRules.StepsId, "Porch Steps", 0, new Vector3(2.4f, -2.15f, 0), 0f, "mod_porch_steps", new Vector3(1.3f, 0.2f, 1.0f),
             Cost("logs", PorchRules.StepsLogs, "lumber", PorchRules.StepsLumber));
         list.Find(p => p.id == PorchRules.StepsId).replaces = PorchRules.ReplacedSteps;
+        list.Find(p => p.id == PorchRules.StepsId).replacesWith = PorchRules.StepsJoinDeck;
 
         foreach (BlueprintPiece piece in list)
             piece.optional = true;

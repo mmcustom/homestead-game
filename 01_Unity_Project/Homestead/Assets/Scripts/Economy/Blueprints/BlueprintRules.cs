@@ -26,7 +26,12 @@ public static class BlueprintRules
 
     // A required piece's step opens in order; an add-on piece opens once the building is done and the add-on's earlier pieces are built.
     public static bool StepOpen(BuildingBlueprint bp, IList<BlueprintPieceState> states, BlueprintPiece piece) =>
-        piece.optional ? Complete(bp, states) && !HangsOnReplaced(bp, states, piece) && AddOnOpen(bp, states, piece) : piece.step <= CurrentStep(bp, states);
+        piece.optional ? Complete(bp, states) && !HangsOnReplaced(bp, states, piece) && !WindowTaken(bp, states, piece) && AddOnOpen(bp, states, piece) : piece.step <= CurrentStep(bp, states);
+
+    // A piece that replaces a window wall (the fireplace's hearth) waits while shutters or a flower box are built or stocked on that window:
+    // they would vanish under it (final review, 2026-12-26).
+    public static bool WindowTaken(BuildingBlueprint bp, IList<BlueprintPieceState> states, BlueprintPiece piece) =>
+        !string.IsNullOrEmpty(piece.replaces) && ShutterStates.SomethingOnWindow(bp, states, piece.replaces);
 
     // A window add-on (shutters, flower box) whose wall has given way to another piece (the fireplace's hearth wall) isn't there at all.
     public static bool HangsOnReplaced(BuildingBlueprint bp, IList<BlueprintPieceState> states, BlueprintPiece piece) =>
@@ -67,7 +72,11 @@ public static class BlueprintRules
             if (p.replaces != pieceId)
                 continue;
             BlueprintPieceState s = StateFor(states, p.id);
-            if (s != null && s.built)
+            if (s == null || !s.built)
+                continue;
+            // The porch steps stand in for the front steps only once the middle deck joins them to the door (2026-12-26).
+            BlueprintPieceState with = string.IsNullOrEmpty(p.replacesWith) ? null : StateFor(states, p.replacesWith);
+            if (string.IsNullOrEmpty(p.replacesWith) || (with != null && with.built))
                 return true;
         }
         return false;
@@ -246,6 +255,8 @@ public static class BlueprintRules
         {
             if (!Complete(bp, states))
                 return $"Finish the {bp.displayName} first";
+            if (WindowTaken(bp, states, piece))
+                return ShutterRules.RightWindowTaken;
             BlueprintPiece before = null;
             foreach (BlueprintPiece p in bp.pieces)
             {

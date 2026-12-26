@@ -89,7 +89,7 @@ public class CabinAddOnsTests
         BuildingBlueprint bp = Bp();
         BlueprintPiece steps = Piece(bp, "porch_steps");
         Assert.That(steps.replaces, Is.EqualTo("front_steps"));
-        Assert.That(steps.step, Is.EqualTo(3));
+        Assert.That(steps.step, Is.EqualTo(0));   // first, so the door is never shut off (final review, 2026-12-26)
         List<BlueprintPiece> porch = Of(bp, "porch");
         Assert.That(porch.Count(p => p.id.StartsWith("porch_deck_")), Is.EqualTo(3));
         Assert.That(porch.Count(p => p.id.StartsWith("porch_post_")), Is.EqualTo(4));

@@ -30,6 +30,7 @@ public class BlueprintPiece
     public bool optional;
     public string addOn;             // an optional piece's add-on ("fireplace"): laid out on the finished building, built in step order
     public string replaces;          // a required piece this one stands in place of once built (the fireplace wall for the window wall)
+    public string replacesWith;      // another piece that must also be built before this one stands in (the porch steps: the middle deck, 2026-12-26)
     public string hangsOn;           // the wall a window add-on hangs on (shutters, flower boxes): gone with it if that wall is replaced
     public Vector3 ringPosition;
     public float ringRotZ;           // degrees about Z, Blender's sense

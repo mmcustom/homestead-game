@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -127,4 +128,24 @@ public class ShutterTests
         }
         return null;
     }
-}
+
+    // Final review (2026-12-26): with the Fireplace laid out first, shutters or a flower box built on its window vanished when the hearth
+    // went in. The hearth now waits while anything is built or stocked on that window.
+    [Test]
+    public void TheHearthWaitsWhileSomethingIsOnItsWindow()
+    {
+        BuildingBlueprint bp = SmallCabinBlueprint.Default();
+        List<BlueprintPieceState> states = BlueprintRules.NewStates(bp);
+        foreach (BlueprintPiece p in bp.pieces.Where(p => !p.optional))
+            BlueprintRules.StateFor(states, p.id).built = true;
+        BlueprintPiece hearth = bp.pieces.First(p => p.addOn == "fireplace" && !string.IsNullOrEmpty(p.replaces));
+        BlueprintPiece shutters = bp.pieces.First(p => p.addOn == ShutterRules.AddOn && p.hangsOn == hearth.replaces);
+        BlueprintPiece box = bp.pieces.First(p => p.addOn == FlowerBoxRules.AddOn && p.hangsOn == hearth.replaces);
+        Assert.That(BlueprintRules.StepOpen(bp, states, hearth), Is.True, "nothing on the window");
+        BlueprintRules.StateFor(states, shutters.id).built = true;
+        Assert.That(BlueprintRules.StepOpen(bp, states, hearth), Is.False, "built shutters");
+        Assert.That(BlueprintRules.NotYet(bp, hearth, states), Is.EqualTo(ShutterRules.RightWindowTaken));
+        BlueprintRules.StateFor(states, shutters.id).built = false;
+        BlueprintRules.StateFor(states, box.id).stocked = new List<BlueprintCost> { new BlueprintCost { itemId = "logs", count = 1 } };
+        Assert.That(BlueprintRules.StepOpen(bp, states, hearth), Is.False, "a stocked flower box");
+    }}

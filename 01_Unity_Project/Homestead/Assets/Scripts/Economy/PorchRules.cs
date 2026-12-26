@@ -7,6 +7,7 @@ public static class PorchRules
     public const string Name = "Porch";
     public const string StepsId = "porch_steps";
     public const string ReplacedSteps = "front_steps";
+    public const string StepsJoinDeck = "porch_deck_1";   // the deck section in front of the door, that joins the porch steps to it
     public const float SpotRingX = 2.4f, SpotRingY = -2.6f;   // in front of the door, past the deck
 
     public const float Depth = 2.0f;
