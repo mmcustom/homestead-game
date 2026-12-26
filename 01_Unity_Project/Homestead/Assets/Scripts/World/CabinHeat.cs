@@ -98,6 +98,10 @@ public static class CabinHeat
         if (wood == null)
             return outsideC;
         float air = outsideC;
+        // Inside a modular cabin with all its built shutters closed, it is a little warmer in the cold (2026-12-26).
+        foreach (WoodPileState pile in wood.Piles)
+            if (pile.kind == PileKind.ModularCabin && Inside(pile, point))
+                air = Mathf.Max(air, ShutterRules.AirWithShutters(outsideC, ShutterStates.AllClosed(wood.BlueprintOf(pile), pile.blueprintPieces)));
         foreach (WoodPileState pile in wood.Piles)
         {
             if (!IsKind(pile.kind) || !Running(pile))

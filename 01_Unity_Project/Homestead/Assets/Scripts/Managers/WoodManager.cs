@@ -2050,7 +2050,9 @@ public class WoodManager : MonoBehaviour, ISaveable
         // The Fireplace & Chimney is laid out, not set up: one per cabin, clear ground for the chimney, and no Hammer to lay it out.
         if (kind == PileKind.CabinFireplace)
         {
-            reason = HasAddOn(house, FireplaceRules.AddOn) ? FireplaceRules.Taken : IsFireplaceBlocked(house) ? FireplaceRules.Blocked : "";
+            reason = HasAddOn(house, FireplaceRules.AddOn) ? FireplaceRules.Taken : IsFireplaceBlocked(house) ? FireplaceRules.Blocked
+                // its hearth wall replaces the right side window: not over shutters or a flower box built or stocked there (2026-12-26)
+                : ShutterStates.SomethingOnWindow(BlueprintOf(house), house.blueprintPieces, FireplaceRules.ReplacedWall) ? ShutterRules.RightWindowTaken : "";
             return reason == "";
         }
         // The shutters, flower boxes and porch (2026-12-26) are laid out the same way: one of each per cabin, no Hammer to lay them out.
@@ -2368,6 +2370,16 @@ public class WoodManager : MonoBehaviour, ISaveable
         NotifyChanged(cabin);
         string what = refund.Describe(CabinAddOns.NameOf(addOn));
         return addOn == PorchRules.AddOn ? what + " The front steps are back." : what;
+    }
+
+    // E on a built pair of shutters (ShutterView): shut or open, saved with the cabin's pieces.
+    public void SetShutterClosed(WoodPileState cabin, string pieceId, bool closed)
+    {
+        BlueprintPieceState s = BlueprintRules.StateFor(cabin.blueprintPieces, pieceId);
+        if (s == null || !s.built || s.closed == closed)
+            return;
+        s.closed = closed;
+        PileChanged?.Invoke(cabin);   // saved; the view swings the leaves itself, so the cabin isn't redrawn
     }
 
     // Where the Build tab's ghost snaps: outside the right gable end, at the middle of the chimney's footprint.

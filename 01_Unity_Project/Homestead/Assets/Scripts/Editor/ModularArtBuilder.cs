@@ -25,6 +25,7 @@ public static class ModularArtBuilder
         "mod_log_wall", "mod_log_wall_side", "mod_log_wall_corner", "mod_log_wall_corner_mirror", "mod_door_wall", "mod_window_wall", "mod_window_wall_side",
         "mod_gable_wall", "mod_gable_window_wall", "mod_roof_frame", "mod_roof", "mod_gable_trim", "mod_front_steps", "mod_cabin_door",
         "mod_fireplace_hearth", "mod_fireplace_chimney",   // the stone Fireplace & Chimney add-on (2026-12-19, Art/Blender_Work/fireplace)
+        "mod_window_shutters", "mod_window_shutters_side",   // the cabin add-ons (2026-12-26, Art/Blender_Work/cabin_addons, from Mike's models)
     };
 
     // Material name in the FBX -> the texture set it uses (null: a plain colour).
@@ -34,7 +35,30 @@ public static class ModularArtBuilder
         { "mod_footing_stone", "mod_footing_stone" }, { "mod_floor_plank", "mod_floor_plank" }, { "mod_roof_shake", "mod_roof_shake" },
         { "Material_0", "mod_cabin_door" }, { "mod_window_glass", null }, { "mod_fireplace_stone", "mod_fireplace_stone" },
         { "mod_hearth_stone", "mod_hearth_stone" }, { "mod_mantel_wood", "mod_mantel_wood" },   // the fireplace's inside surround (2026-12-23)
+        { "mod_shutter_wood", "mod_shutter_wood" },   // the shutters (2026-12-26)
     };
+
+    // A side wall's window sits half a log higher than a front or back one, and its wall frame faces the other way: its add-ons are the same
+    // model, lifted and turned round (2026-12-26).
+    static readonly Dictionary<string, string> LiftedFrom = new Dictionary<string, string>
+    {
+        { "mod_window_shutters_side", "mod_window_shutters" }, { "mod_window_flowerbox_side", "mod_window_flowerbox" },
+    };
+    const float SideWindowLift = 0.15f;
+
+    // Builds only these prefabs, so the others aren't re-saved.
+    public static string BuildIds(params string[] ids)
+    {
+        SetUpTextures();
+        var materials = new Dictionary<string, Material>();
+        foreach (var kv in TextureSets)
+            materials[kv.Key] = MakeMaterial(kv.Key == "Material_0" ? "mod_cabin_door" : kv.Key, kv.Value);
+        var done = new List<string>();
+        foreach (string id in ids)
+            done.Add(Build(id, materials));
+        AssetDatabase.SaveAssets();
+        return "[ModularArtBuilder] " + string.Join(", ", done);
+    }
 
     [MenuItem("Homestead/Art/Build Modular Cabin Prefabs")]
     public static void BuildMenu() => Debug.Log(BuildAll());
@@ -141,8 +165,16 @@ public static class ModularArtBuilder
         {
             var root = new GameObject(id);
             UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root, scene);
-            if (Model(id, root.transform, scene, materials, "Model") == null)
+            string modelId = LiftedFrom.TryGetValue(id, out string lifted) ? lifted : id;
+            GameObject model = Model(modelId, root.transform, scene, materials, "Model");
+            if (model == null)
                 return id + " (missing FBX)";
+            if (lifted != null)
+            {
+                // The side walls' frame has the outside toward +Z (the front and back walls' toward -Z): turned round, the model faces out.
+                model.transform.localPosition = new Vector3(0f, SideWindowLift, 0f);
+                model.transform.localRotation = Quaternion.Euler(0f, 180f, 0f) * model.transform.localRotation;
+            }
             // Inside the room, the fireplace's stone surround, raised hearth and log mantel (Mike, 2026-12-23; Art/Blender_Work/fireplace_surround),
             // in the same wall frame as the hearth piece.
             if (id == "mod_fireplace_hearth")

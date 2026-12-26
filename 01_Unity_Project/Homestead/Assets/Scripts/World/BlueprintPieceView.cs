@@ -64,6 +64,8 @@ public class BlueprintPieceView : MonoBehaviour, IInteractable, ISecondaryIntera
     bool AddOnGhost => Site != null && Site.kind == PileKind.ModularCabin && Piece != null && Piece.optional && (State == null || !State.built);
     bool BuiltAddOn => Site != null && Site.kind == PileKind.ModularCabin && Piece != null && Piece.optional && Piece.addOn != FireplaceRules.AddOn
         && State != null && State.built;
+    // A built pair of shutters: E without the Hammer opens or closes it (its ShutterView swings the leaves).
+    bool BuiltShutters => BuiltAddOn && Piece.addOn == ShutterRules.AddOn;
     static string AddOnName(BlueprintPiece p) => p == null ? null : CabinAddOns.NameOf(p.addOn);
     // "the fireplace", "the shutters", "the flower boxes", "the porch"
     string AddOnWords => Piece == null ? "" : Piece.addOn == FireplaceRules.AddOn ? "fireplace" : CabinAddOns.NameOf(Piece.addOn).ToLowerInvariant();
@@ -96,6 +98,8 @@ public class BlueprintPieceView : MonoBehaviour, IInteractable, ISecondaryIntera
                 return "";
             if (CanTakeBackHere)
                 return "Take materials back";
+            if (BuiltShutters && !WoodManager.HammerEquipped)
+                return ShutterRules.PromptFor(false, State.closed);   // E opens or closes them (2026-12-26)
             if (!WoodManager.HammerEquipped)
                 return "";
             if (BuiltAddOn)
@@ -115,6 +119,14 @@ public class BlueprintPieceView : MonoBehaviour, IInteractable, ISecondaryIntera
         if (CanTakeBackHere)
         {
             WoodManager.Instance.TakeBackBlueprintPiece(Site, pieceId);
+            return;
+        }
+        if (BuiltShutters && !WoodManager.HammerEquipped)
+        {
+            bool closed = !State.closed;
+            WoodManager.Instance.SetShutterClosed(Site, pieceId, closed);
+            if (TryGetComponent(out ShutterView swing))
+                swing.Swing(closed);
             return;
         }
         if (!WoodManager.HammerEquipped)
