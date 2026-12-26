@@ -503,6 +503,8 @@ For warmth with no fire to tend, build a Cabin Propane Heater or a Cabin Electri
 
 The Small Cabin you build piece by piece (footing, floor, walls, gables, roof, front steps and door, each brought its own materials with R and hammered in) has no hearth of its own. A cabin heater in its spot on the left wall is what warms it.
 
+Once a modular cabin is finished, the Build tab also offers add-ons for it: a stone Fireplace & Chimney, Shutters for the windows, Flower Boxes under them and a covered Porch along the front. Each is laid out on the cabin and built like its pieces. Close every pair of shutters (E) on a cold night and the cabin keeps a little more warmth. A flower box blooms in spring and summer, fades in the fall and is bare soil in winter. The porch keeps the rain off, takes furniture, and its steps take over from the front steps. With the Hammer, E on an add-on, twice, takes it down and gives back half of what it took.
+
 ## 43. Keeping Chickens
 
 Trigger: a Chicken Coop Site marked out, the coop opened, birds ordered, or Chicken Feed, a Coop Kit box or eggs first held.

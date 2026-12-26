@@ -316,4 +316,13 @@ public class KnowHowTests
         Assert.That(unlock.GetField("day").GetValue(items[0]), Is.EqualTo(12));
         Assert.That(unlock.GetField("read").GetValue(items[0]), Is.EqualTo(true));
     }
+
+    [Test]
+    public void CabinEntryTeachesTheAddOns()
+    {
+        // The cabin add-ons (docs/superpowers/plans/2026-12-26-cabin-addons.md, Task 6), taught where the cabin's warmth is.
+        string body = KnowHowRules.Entries.First(e => e.id == KnowHowRules.Hearth).body.ToLowerInvariant();
+        foreach (string word in new[] { "shutters", "flower box", "porch" })
+            StringAssert.Contains(word, body);
+    }
 }

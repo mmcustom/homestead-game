@@ -21,4 +21,21 @@ public static class BlueprintAssetWriter
         AssetDatabase.SaveAssets();
         return $"[BlueprintAssetWriter] {bp.pieces.Count} pieces written to {Path}";
     }
+
+    // Adds to the saved asset any add-on piece it predates (the shutters, flower boxes and porch, 2026-12-26), by id, keeping every value
+    // Mike has tuned in it. Write() would overwrite those.
+    [MenuItem("Homestead/Blueprints/Add Missing Small Cabin Add-On Pieces")]
+    public static void AppendMenu() => Debug.Log(AppendAddOns());
+
+    public static string AppendAddOns()
+    {
+        BuildingBlueprint bp = AssetDatabase.LoadAssetAtPath<BuildingBlueprint>(Path);
+        if (bp == null)
+            return Write();
+        int before = bp.pieces.Count;
+        SmallCabinBlueprint.WithAddOns(bp);
+        EditorUtility.SetDirty(bp);
+        AssetDatabase.SaveAssets();
+        return $"[BlueprintAssetWriter] {bp.pieces.Count - before} add-on pieces added to {Path} ({bp.pieces.Count} in all)";
+    }
 }

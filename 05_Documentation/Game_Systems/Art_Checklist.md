@@ -66,9 +66,9 @@ Structural pieces (Claude builds, nothing for you to make):
 
 Your stand-alone pieces (already made; Claude cuts them down and scales them when their step comes):
 - [x] **Modular Cabin wooden door.glb**: the cabin door (required piece). Done as **mod_cabin_door**: straightened, cut to 9,000 triangles, sized 1.0 m x 1.94 m to the doorway, weathered darker to match the logs, hinges on its left edge.
-- [ ] **mod_window_shutters**, **mod_window_flowerbox**: optional add-ons.
+- [x] **mod_window_shutters**, **mod_window_flowerbox**: done as the Shutters and Flower Boxes add-ons, see Done 2026-12-26.
 - [x] **mod_fireplace**: done as the stone Fireplace & Chimney, see Done 2026-12-19. **mod_roof_chimney** isn't used (it was for a chimney through the roof).
-- [ ] **mod_porch**, **mod_porch_full**, **Modular Porch Roof.glb**, **mod_stairs**, **mod_stair_handrail**, **mod_wooden_handrail**, **mod_wooden_post**: optional porch add-on.
+- [x] **mod_porch**, **Modular Porch Roof.glb**, **mod_stairs**, **mod_wooden_handrail**, **mod_wooden_post**: done as the Porch add-on, see Done 2026-12-26. **mod_porch_full** and **mod_stair_handrail** weren't needed.
 - [ ] **mod_interior_wall**, **mod_interior_doorway**, **mod_ladder**: later add-ons.
 - [ ] **mod_interior_furniture1**, the rest of it: its **log side table** is not used yet (the bed and the stove are, see Done 2026-12-18). It could replace the End Table's art.
 
@@ -114,6 +114,11 @@ Already in your folder, waiting for their feature (nothing to make):
 - [ ] In-hand look for the Tent, Sleeping Bag, Leather Pack and Weather Station (a plain placeholder shape when held).
 
 ## Done 2026-12-26
+
+The cabin add-ons, from your models (branch cabin-addons):
+- [x] **Shutters** (mod_window_shutters): a pair at each of the five windows, weathered darker to match the logs. E opens and closes them; with every pair shut the cabin holds a little more warmth on a cold night. The side windows' pairs are the same model lifted half a log.
+- [x] **Flower Boxes** (mod_window_flowerbox): under each window, with violets from your Violets model made into cut-out cards (the full mesh broke apart when cut down). Flowers in spring and summer, faded in the fall, bare soil in winter.
+- [x] **Porch**: three deck sections, four log posts, a roof in three sections that laps onto the cabin roof just above the eave (the eave is too low to tuck under), railings and steps at the door that take over from the front steps. Each model was straightened (they came out of ComfyUI tilted), cut down to a game budget and weathered toward the logs. The deck's little rail and the roof's own posts were cut off; the steps are the top half of your stairs with the handrail mirrored to both sides.
 
 Caught up from earlier work that was still listed as needed.
 - [x] **structure_sawpit**, **structure_tanningvat** (and the leach barrel): your ComfyUI models, in the game and approved by you 2026-12-24. The saw pit has one low earth bank round its frame; the vat's bark water rises with the litres in it.

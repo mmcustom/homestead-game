@@ -128,7 +128,8 @@ public class WallToolRackTests
     public void ItIsAppendedSoOldSavesKeepTheirKinds()
     {
         string wood = SourceText("Scripts/Managers/WoodManager.cs");
-        Assert.That(wood, Does.Contain("CabinWoodStove, CabinFireplace, WallToolRack, DirtHeap }"));
+        Assert.That(wood, Does.Contain("CabinWoodStove, CabinFireplace, WallToolRack, DirtHeap,"));
+        Assert.That(wood, Does.Contain("CabinShutters, CabinFlowerBoxes, CabinPorch }"));   // the cabin add-ons came last (2026-12-26)
     }
 
     [Test]

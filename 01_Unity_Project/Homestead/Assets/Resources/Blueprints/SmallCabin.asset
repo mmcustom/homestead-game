@@ -28,6 +28,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 0, y: 0, z: 0}
     ringRotZ: 0
     artId: mod_footing_corner
@@ -42,6 +43,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 6.3, y: 0, z: 0}
     ringRotZ: 90
     artId: mod_footing_corner
@@ -56,6 +58,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 6.3, y: 4.8, z: 0}
     ringRotZ: 180
     artId: mod_footing_corner
@@ -70,6 +73,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 0, y: 4.8, z: 0}
     ringRotZ: 270
     artId: mod_footing_corner
@@ -84,6 +88,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 0.9, y: 0, z: 0}
     ringRotZ: 0
     artId: mod_footing
@@ -98,6 +103,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 0.9, y: 4.8, z: 0}
     ringRotZ: 180
     artId: mod_footing
@@ -112,6 +118,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 2.4, y: 0, z: 0}
     ringRotZ: 0
     artId: mod_footing
@@ -126,6 +133,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 2.4, y: 4.8, z: 0}
     ringRotZ: 180
     artId: mod_footing
@@ -140,6 +148,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 3.9, y: 0, z: 0}
     ringRotZ: 0
     artId: mod_footing
@@ -154,6 +163,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 3.9, y: 4.8, z: 0}
     ringRotZ: 180
     artId: mod_footing
@@ -168,6 +178,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 5.4, y: 0, z: 0}
     ringRotZ: 0
     artId: mod_footing
@@ -182,6 +193,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 5.4, y: 4.8, z: 0}
     ringRotZ: 180
     artId: mod_footing
@@ -196,6 +208,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 0, y: 0.9, z: 0}
     ringRotZ: 90
     artId: mod_footing_side
@@ -210,6 +223,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 6.3, y: 0.9, z: 0}
     ringRotZ: -90
     artId: mod_footing_side
@@ -224,6 +238,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 0, y: 2.4, z: 0}
     ringRotZ: 90
     artId: mod_footing_side
@@ -238,6 +253,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 6.3, y: 2.4, z: 0}
     ringRotZ: -90
     artId: mod_footing_side
@@ -252,6 +268,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 0, y: 3.9, z: 0}
     ringRotZ: 90
     artId: mod_footing_side
@@ -266,6 +283,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 6.3, y: 3.9, z: 0}
     ringRotZ: -90
     artId: mod_footing_side
@@ -280,6 +298,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 0.9, y: 0.9, z: 0}
     ringRotZ: 0
     artId: mod_floor
@@ -294,6 +313,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 0.9, y: 2.4, z: 0}
     ringRotZ: 0
     artId: mod_floor
@@ -308,6 +328,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 0.9, y: 3.9, z: 0}
     ringRotZ: 0
     artId: mod_floor
@@ -322,6 +343,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 2.4, y: 0.9, z: 0}
     ringRotZ: 0
     artId: mod_floor
@@ -336,6 +358,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 2.4, y: 2.4, z: 0}
     ringRotZ: 0
     artId: mod_floor
@@ -350,6 +373,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 2.4, y: 3.9, z: 0}
     ringRotZ: 0
     artId: mod_floor
@@ -364,6 +388,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 3.9, y: 0.9, z: 0}
     ringRotZ: 0
     artId: mod_floor
@@ -378,6 +403,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 3.9, y: 2.4, z: 0}
     ringRotZ: 0
     artId: mod_floor
@@ -392,6 +418,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 3.9, y: 3.9, z: 0}
     ringRotZ: 0
     artId: mod_floor
@@ -406,6 +433,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 5.4, y: 0.9, z: 0}
     ringRotZ: 0
     artId: mod_floor
@@ -420,6 +448,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 5.4, y: 2.4, z: 0}
     ringRotZ: 0
     artId: mod_floor
@@ -434,6 +463,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 5.4, y: 3.9, z: 0}
     ringRotZ: 0
     artId: mod_floor
@@ -448,6 +478,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 0, y: 0, z: 0}
     ringRotZ: 0
     artId: mod_log_wall_corner
@@ -464,6 +495,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 6.3, y: 0, z: 0}
     ringRotZ: 0
     artId: mod_log_wall_corner_mirror
@@ -480,6 +512,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 6.3, y: 4.8, z: 0}
     ringRotZ: 180
     artId: mod_log_wall_corner
@@ -496,6 +529,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 0, y: 4.8, z: 0}
     ringRotZ: 180
     artId: mod_log_wall_corner_mirror
@@ -512,6 +546,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 0.9, y: 0, z: 0}
     ringRotZ: 0
     artId: mod_window_wall
@@ -526,6 +561,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 0.9, y: 4.8, z: 0}
     ringRotZ: 180
     artId: mod_log_wall
@@ -540,6 +576,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 2.4, y: 0, z: 0}
     ringRotZ: 0
     artId: mod_door_wall
@@ -554,6 +591,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 2.4, y: 4.8, z: 0}
     ringRotZ: 180
     artId: mod_window_wall
@@ -568,6 +606,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 3.9, y: 0, z: 0}
     ringRotZ: 0
     artId: mod_log_wall
@@ -582,6 +621,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 3.9, y: 4.8, z: 0}
     ringRotZ: 180
     artId: mod_log_wall
@@ -596,6 +636,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 5.4, y: 0, z: 0}
     ringRotZ: 0
     artId: mod_window_wall
@@ -610,6 +651,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 5.4, y: 4.8, z: 0}
     ringRotZ: 180
     artId: mod_log_wall
@@ -624,6 +666,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 0, y: 0.9, z: 0}
     ringRotZ: 90
     artId: mod_log_wall_side
@@ -638,6 +681,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 6.3, y: 0.9, z: 0}
     ringRotZ: -90
     artId: mod_log_wall_side
@@ -652,6 +696,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 0, y: 2.4, z: 0}
     ringRotZ: 90
     artId: mod_window_wall_side
@@ -666,6 +711,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 6.3, y: 2.4, z: 0}
     ringRotZ: -90
     artId: mod_window_wall_side
@@ -680,6 +726,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 0, y: 3.9, z: 0}
     ringRotZ: 90
     artId: mod_log_wall_side
@@ -694,6 +741,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 6.3, y: 3.9, z: 0}
     ringRotZ: -90
     artId: mod_log_wall_side
@@ -708,6 +756,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 0, y: 2.4, z: 0}
     ringRotZ: 90
     artId: mod_gable_window_wall
@@ -724,6 +773,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 6.3, y: 2.4, z: 0}
     ringRotZ: -90
     artId: mod_gable_wall
@@ -740,6 +790,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 3.15, y: 2.4, z: 0}
     ringRotZ: 0
     artId: mod_roof_frame
@@ -754,6 +805,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 0.45, y: 0, z: 0}
     ringRotZ: 0
     artId: mod_roof
@@ -770,6 +822,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 0.45, y: 4.8, z: 0}
     ringRotZ: 180
     artId: mod_roof
@@ -786,6 +839,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 2.25, y: 0, z: 0}
     ringRotZ: 0
     artId: mod_roof
@@ -802,6 +856,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 2.25, y: 4.8, z: 0}
     ringRotZ: 180
     artId: mod_roof
@@ -818,6 +873,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 4.0499997, y: 0, z: 0}
     ringRotZ: 0
     artId: mod_roof
@@ -834,6 +890,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 4.0499997, y: 4.8, z: 0}
     ringRotZ: 180
     artId: mod_roof
@@ -850,6 +907,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 5.85, y: 0, z: 0}
     ringRotZ: 0
     artId: mod_roof
@@ -866,6 +924,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 5.85, y: 4.8, z: 0}
     ringRotZ: 180
     artId: mod_roof
@@ -882,6 +941,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 0, y: 2.4, z: 0}
     ringRotZ: -90
     artId: mod_gable_trim
@@ -896,6 +956,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 6.3, y: 2.4, z: 0}
     ringRotZ: 90
     artId: mod_gable_trim
@@ -910,6 +971,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 2.4, y: 0, z: 0}
     ringRotZ: 0
     artId: mod_front_steps
@@ -924,6 +986,7 @@ MonoBehaviour:
     optional: 0
     addOn: 
     replaces: 
+    hangsOn: 
     ringPosition: {x: 1.895, y: 0, z: 0.37}
     ringRotZ: 0
     artId: mod_cabin_door
@@ -938,6 +1001,7 @@ MonoBehaviour:
     optional: 1
     addOn: fireplace
     replaces: wall_right_1
+    hangsOn: 
     ringPosition: {x: 6.3, y: 2.4, z: 0}
     ringRotZ: -90
     artId: mod_fireplace_hearth
@@ -954,6 +1018,7 @@ MonoBehaviour:
     optional: 1
     addOn: fireplace
     replaces: 
+    hangsOn: 
     ringPosition: {x: 6.3, y: 2.4, z: 0}
     ringRotZ: -90
     artId: mod_fireplace_chimney
@@ -964,3 +1029,402 @@ MonoBehaviour:
     - itemId: clay
       count: 2
     blowWeight: 3
+  - id: shutters_front_0
+    name: Shutters
+    step: 0
+    optional: 1
+    addOn: shutters
+    replaces: 
+    hangsOn: wall_front_0
+    ringPosition: {x: 0.9, y: 0, z: 0}
+    ringRotZ: 0
+    artId: mod_window_shutters
+    fallbackSize: {x: 1.4, y: 1.1, z: 0.06}
+    cost:
+    - itemId: lumber
+      count: 2
+    blowWeight: 1
+  - id: flowerbox_front_0
+    name: Flower Box
+    step: 0
+    optional: 1
+    addOn: flowerboxes
+    replaces: 
+    hangsOn: wall_front_0
+    ringPosition: {x: 0.9, y: 0, z: 0}
+    ringRotZ: 0
+    artId: mod_window_flowerbox
+    fallbackSize: {x: 1, y: 0.25, z: 0.3}
+    cost:
+    - itemId: logs
+      count: 1
+    - itemId: dirt
+      count: 2
+    blowWeight: 1
+  - id: shutters_front_3
+    name: Shutters
+    step: 0
+    optional: 1
+    addOn: shutters
+    replaces: 
+    hangsOn: wall_front_3
+    ringPosition: {x: 5.4, y: 0, z: 0}
+    ringRotZ: 0
+    artId: mod_window_shutters
+    fallbackSize: {x: 1.4, y: 1.1, z: 0.06}
+    cost:
+    - itemId: lumber
+      count: 2
+    blowWeight: 1
+  - id: flowerbox_front_3
+    name: Flower Box
+    step: 0
+    optional: 1
+    addOn: flowerboxes
+    replaces: 
+    hangsOn: wall_front_3
+    ringPosition: {x: 5.4, y: 0, z: 0}
+    ringRotZ: 0
+    artId: mod_window_flowerbox
+    fallbackSize: {x: 1, y: 0.25, z: 0.3}
+    cost:
+    - itemId: logs
+      count: 1
+    - itemId: dirt
+      count: 2
+    blowWeight: 1
+  - id: shutters_back_1
+    name: Shutters
+    step: 0
+    optional: 1
+    addOn: shutters
+    replaces: 
+    hangsOn: wall_back_1
+    ringPosition: {x: 2.4, y: 4.8, z: 0}
+    ringRotZ: 180
+    artId: mod_window_shutters
+    fallbackSize: {x: 1.4, y: 1.1, z: 0.06}
+    cost:
+    - itemId: lumber
+      count: 2
+    blowWeight: 1
+  - id: flowerbox_back_1
+    name: Flower Box
+    step: 0
+    optional: 1
+    addOn: flowerboxes
+    replaces: 
+    hangsOn: wall_back_1
+    ringPosition: {x: 2.4, y: 4.8, z: 0}
+    ringRotZ: 180
+    artId: mod_window_flowerbox
+    fallbackSize: {x: 1, y: 0.25, z: 0.3}
+    cost:
+    - itemId: logs
+      count: 1
+    - itemId: dirt
+      count: 2
+    blowWeight: 1
+  - id: shutters_left_1
+    name: Shutters
+    step: 0
+    optional: 1
+    addOn: shutters
+    replaces: 
+    hangsOn: wall_left_1
+    ringPosition: {x: 0, y: 2.4, z: 0}
+    ringRotZ: 90
+    artId: mod_window_shutters_side
+    fallbackSize: {x: 1.4, y: 1.1, z: 0.06}
+    cost:
+    - itemId: lumber
+      count: 2
+    blowWeight: 1
+  - id: flowerbox_left_1
+    name: Flower Box
+    step: 0
+    optional: 1
+    addOn: flowerboxes
+    replaces: 
+    hangsOn: wall_left_1
+    ringPosition: {x: 0, y: 2.4, z: 0}
+    ringRotZ: 90
+    artId: mod_window_flowerbox_side
+    fallbackSize: {x: 1, y: 0.25, z: 0.3}
+    cost:
+    - itemId: logs
+      count: 1
+    - itemId: dirt
+      count: 2
+    blowWeight: 1
+  - id: shutters_right_1
+    name: Shutters
+    step: 0
+    optional: 1
+    addOn: shutters
+    replaces: 
+    hangsOn: wall_right_1
+    ringPosition: {x: 6.3, y: 2.4, z: 0}
+    ringRotZ: -90
+    artId: mod_window_shutters_side
+    fallbackSize: {x: 1.4, y: 1.1, z: 0.06}
+    cost:
+    - itemId: lumber
+      count: 2
+    blowWeight: 1
+  - id: flowerbox_right_1
+    name: Flower Box
+    step: 0
+    optional: 1
+    addOn: flowerboxes
+    replaces: 
+    hangsOn: wall_right_1
+    ringPosition: {x: 6.3, y: 2.4, z: 0}
+    ringRotZ: -90
+    artId: mod_window_flowerbox_side
+    fallbackSize: {x: 1, y: 0.25, z: 0.3}
+    cost:
+    - itemId: logs
+      count: 1
+    - itemId: dirt
+      count: 2
+    blowWeight: 1
+  - id: porch_deck_0
+    name: Porch Deck
+    step: 0
+    optional: 1
+    addOn: porch
+    replaces: 
+    hangsOn: 
+    ringPosition: {x: 1.05, y: -1.15, z: 0}
+    ringRotZ: 0
+    artId: mod_porch_deck
+    fallbackSize: {x: 2.1, y: 0.2, z: 2}
+    cost:
+    - itemId: logs
+      count: 2
+    - itemId: lumber
+      count: 2
+    blowWeight: 1.5
+  - id: porch_deck_1
+    name: Porch Deck
+    step: 0
+    optional: 1
+    addOn: porch
+    replaces: 
+    hangsOn: 
+    ringPosition: {x: 3.1499999, y: -1.15, z: 0}
+    ringRotZ: 0
+    artId: mod_porch_deck
+    fallbackSize: {x: 2.1, y: 0.2, z: 2}
+    cost:
+    - itemId: logs
+      count: 2
+    - itemId: lumber
+      count: 2
+    blowWeight: 1.5
+  - id: porch_deck_2
+    name: Porch Deck
+    step: 0
+    optional: 1
+    addOn: porch
+    replaces: 
+    hangsOn: 
+    ringPosition: {x: 5.25, y: -1.15, z: 0}
+    ringRotZ: 0
+    artId: mod_porch_deck
+    fallbackSize: {x: 2.1, y: 0.2, z: 2}
+    cost:
+    - itemId: logs
+      count: 2
+    - itemId: lumber
+      count: 2
+    blowWeight: 1.5
+  - id: porch_post_0
+    name: Porch Post
+    step: 1
+    optional: 1
+    addOn: porch
+    replaces: 
+    hangsOn: 
+    ringPosition: {x: 0.1, y: -2.05, z: 0.2}
+    ringRotZ: 0
+    artId: mod_porch_post
+    fallbackSize: {x: 0.2, y: 2.2, z: 0.2}
+    cost:
+    - itemId: logs
+      count: 1
+    blowWeight: 1
+  - id: porch_post_1
+    name: Porch Post
+    step: 1
+    optional: 1
+    addOn: porch
+    replaces: 
+    hangsOn: 
+    ringPosition: {x: 1.65, y: -2.05, z: 0.2}
+    ringRotZ: 0
+    artId: mod_porch_post
+    fallbackSize: {x: 0.2, y: 2.2, z: 0.2}
+    cost:
+    - itemId: logs
+      count: 1
+    blowWeight: 1
+  - id: porch_post_2
+    name: Porch Post
+    step: 1
+    optional: 1
+    addOn: porch
+    replaces: 
+    hangsOn: 
+    ringPosition: {x: 3.15, y: -2.05, z: 0.2}
+    ringRotZ: 0
+    artId: mod_porch_post
+    fallbackSize: {x: 0.2, y: 2.2, z: 0.2}
+    cost:
+    - itemId: logs
+      count: 1
+    blowWeight: 1
+  - id: porch_post_3
+    name: Porch Post
+    step: 1
+    optional: 1
+    addOn: porch
+    replaces: 
+    hangsOn: 
+    ringPosition: {x: 6.2, y: -2.05, z: 0.2}
+    ringRotZ: 0
+    artId: mod_porch_post
+    fallbackSize: {x: 0.2, y: 2.2, z: 0.2}
+    cost:
+    - itemId: logs
+      count: 1
+    blowWeight: 1
+  - id: porch_roof_0
+    name: Porch Roof
+    step: 2
+    optional: 1
+    addOn: porch
+    replaces: 
+    hangsOn: 
+    ringPosition: {x: 1.05, y: -1.15, z: 2.4}
+    ringRotZ: 0
+    artId: mod_porch_roof
+    fallbackSize: {x: 2.1, y: 0.6, z: 2.3}
+    cost:
+    - itemId: logs
+      count: 1
+    - itemId: branches
+      count: 2
+    blowWeight: 1.5
+  - id: porch_roof_1
+    name: Porch Roof
+    step: 2
+    optional: 1
+    addOn: porch
+    replaces: 
+    hangsOn: 
+    ringPosition: {x: 3.1499999, y: -1.15, z: 2.4}
+    ringRotZ: 0
+    artId: mod_porch_roof
+    fallbackSize: {x: 2.1, y: 0.6, z: 2.3}
+    cost:
+    - itemId: logs
+      count: 1
+    - itemId: branches
+      count: 2
+    blowWeight: 1.5
+  - id: porch_roof_2
+    name: Porch Roof
+    step: 2
+    optional: 1
+    addOn: porch
+    replaces: 
+    hangsOn: 
+    ringPosition: {x: 5.25, y: -1.15, z: 2.4}
+    ringRotZ: 0
+    artId: mod_porch_roof
+    fallbackSize: {x: 2.1, y: 0.6, z: 2.3}
+    cost:
+    - itemId: logs
+      count: 1
+    - itemId: branches
+      count: 2
+    blowWeight: 1.5
+  - id: porch_rail_left
+    name: Porch Railing
+    step: 3
+    optional: 1
+    addOn: porch
+    replaces: 
+    hangsOn: 
+    ringPosition: {x: 0.1, y: -1.15, z: 0.2}
+    ringRotZ: 90
+    artId: mod_porch_rail_end
+    fallbackSize: {x: 1.9, y: 0.9, z: 0.1}
+    cost:
+    - itemId: lumber
+      count: 1
+    blowWeight: 1
+  - id: porch_rail_right
+    name: Porch Railing
+    step: 3
+    optional: 1
+    addOn: porch
+    replaces: 
+    hangsOn: 
+    ringPosition: {x: 6.2, y: -1.15, z: 0.2}
+    ringRotZ: -90
+    artId: mod_porch_rail_end
+    fallbackSize: {x: 1.9, y: 0.9, z: 0.1}
+    cost:
+    - itemId: lumber
+      count: 1
+    blowWeight: 1
+  - id: porch_rail_front_0
+    name: Porch Railing
+    step: 3
+    optional: 1
+    addOn: porch
+    replaces: 
+    hangsOn: 
+    ringPosition: {x: 0.875, y: -2.05, z: 0.2}
+    ringRotZ: 0
+    artId: mod_porch_rail_short
+    fallbackSize: {x: 1.55, y: 0.9, z: 0.1}
+    cost:
+    - itemId: lumber
+      count: 1
+    blowWeight: 1
+  - id: porch_rail_front_1
+    name: Porch Railing
+    step: 3
+    optional: 1
+    addOn: porch
+    replaces: 
+    hangsOn: 
+    ringPosition: {x: 4.675, y: -2.05, z: 0.2}
+    ringRotZ: 0
+    artId: mod_porch_rail_long
+    fallbackSize: {x: 3.05, y: 0.9, z: 0.1}
+    cost:
+    - itemId: lumber
+      count: 1
+    blowWeight: 1
+  - id: porch_steps
+    name: Porch Steps
+    step: 3
+    optional: 1
+    addOn: porch
+    replaces: front_steps
+    hangsOn: 
+    ringPosition: {x: 2.4, y: -2.15, z: 0}
+    ringRotZ: 0
+    artId: mod_porch_steps
+    fallbackSize: {x: 1.3, y: 0.2, z: 1}
+    cost:
+    - itemId: logs
+      count: 2
+    - itemId: lumber
+      count: 1
+    blowWeight: 1

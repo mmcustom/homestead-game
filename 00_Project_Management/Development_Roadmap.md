@@ -298,14 +298,14 @@ Claude's suggestion: carry on with the art as the main thread (Wave 2, Kiln firs
 - **Modern systems:** Pole Barn (B1a) and barn feeding (B1b), the phone (P1), Drilled Well (P2), solar power (E1), powered upgrades (E2), cordless tools (E3), the electrician (E4), Trading Post deliveries (D1), cabin heat (H1).
 - **Livestock:** chickens (L1a to L1d: coop, eggs, broody hens, chicks, coop door, foxes and hawks, processing), goats (L2a to L2f: shed, pen, milking, cheese and butter, butchering, **the Vet**), rabbits (L3, the Rabbitry). **Free-range** chickens (with the run gate) and goats.
 - **Building:** modular Small Cabin built piece by piece (2 hammer blows a piece), step ladders, furniture (three bed tiers, seats, tables, placed anywhere), Wood Stove, stone Fireplace and Chimney, Wall Tool Rack, fences that snap to walls.
+- **Cabin add-ons (2026-12-26, on branch cabin-addons until Mike merges it):** Shutters (open and close; all shut keeps the cabin a little warmer), Flower Boxes that follow the season, and a covered Porch (deck, posts, roof, railings, its own steps that replace the front steps; dry underneath, furniture can stand on it). Each is laid out from Build on a finished modular cabin and taken down with the Hammer.
 - **Digging (2026-12-24):** the sunken Root Cellar (dug 1.8 m into the ground with steps down, using a reusable ground-cut system), the Dirt item and Dirt Heap, digging Dirt (and some Stone) from plain ground with the Shovel, raised beds filled with Dirt.
 - **Play and UI:** inventory grid and HUD quick-key bar (1 to 0), the Trading Post request board and Stored view, a simpler New Game (name and Male/Female; every game starts on "The home place"), the centre dot on the HUD shown at all times while playing (2026-12-26), the screen no longer flashes dark at sunset.
 
 ## Next (Mike's chosen order)
 
-1. **Cabin add-ons:** shutters and flower boxes, then the porch (with the front steps moving to it). Mike makes the piece art (Art_Checklist.md section 1b).
-2. **More digging on the same ground-cut system:** the saw pit and tanning vat sink into the ground, then the well's shaft. After that, free Shovel digging that shows (holes, trenches, ponds, building mounds), and a mine entrance later.
-3. **Goats:** buy Red Deer's Goat Family pack and swap all three goats, batched with any other Asset Store purchase.
+1. **More digging on the same ground-cut system:** the saw pit and tanning vat sink into the ground, then the well's shaft. After that, free Shovel digging that shows (holes, trenches, ponds, building mounds), and a mine entrance later.
+2. **Goats:** buy Red Deer's Goat Family pack and swap all three goats, batched with any other Asset Store purchase.
 
 ## Parked (Mike's ideas, not scheduled)
 
