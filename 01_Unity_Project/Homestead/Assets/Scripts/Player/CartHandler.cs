@@ -353,6 +353,11 @@ public class CartHandler : MonoBehaviour
             reason = Block.Deep;
             return false;
         }
+        if (OverCut(origin, yaw))
+        {
+            reason = Block.Obstacle; // a wheel over a dug cellar's hole (terrain digging, 2026-12-24)
+            return false;
+        }
         if (travel.sqrMagnitude > 1e-8f)
         {
             Vector3 d = travel.normalized;
@@ -397,6 +402,16 @@ public class CartHandler : MonoBehaviour
                 return tree;
         }
         return -1;
+    }
+
+    // Whether any footprint point of the cart stood here would be over an open cut's dug-out.
+    bool OverCut(Vector3 origin, float yaw)
+    {
+        int n = CartRules.FootprintSamples(origin.x, origin.z, yaw, sampleX, sampleZ);
+        for (int i = 0; i < n; i++)
+            if (GroundCuts.Blocks(new Vector3(sampleX[i], origin.y, sampleZ[i])))
+                return true;
+        return false;
     }
 
     // The deepest water under the footprint, in metres (0 on dry ground).

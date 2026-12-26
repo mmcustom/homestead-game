@@ -1,0 +1,110 @@
+using System;
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+
+// Terrain digging T4 (Mike, 2026-12-24: "when we dig out the dirt, we see it pile up next to our hole... it can be used as another resource", "digging
+// should also dig up some rock or stone"). Dirt is a Material; a full Root Cellar dig gives 60 Dirt and 10 Stone onto the Dirt Heap beside it, worked out
+// from the dig's progress, so an iron Shovel's fewer blows or a save half way through give the same.
+public class DirtRulesTests
+{
+    static Type Find(string name) =>
+        AppDomain.CurrentDomain.GetAssemblies().SelectMany(a => { try { return a.GetTypes(); } catch (Exception) { return new Type[0]; } })
+                 .First(t => t.Name == name);
+
+    [Test]
+    public void AFullDigGivesSixtyDirtAndTenStone()
+    {
+        Assert.That(DirtRules.DirtUpTo(1f, 60), Is.EqualTo(60));
+        Assert.That(DirtRules.StoneUpTo(1f, 10), Is.EqualTo(10));
+        Assert.That(DirtRules.DirtUpTo(0f, 60), Is.EqualTo(0));
+        Assert.That(DirtRules.DirtUpTo(0.5f, 60), Is.EqualTo(30));
+    }
+
+    [Test]
+    public void YieldFollowsProgressNotSwings()
+    {
+        foreach (int steps in new[] { 60, 45, 61, 7 })
+        {
+            int dirt = 0, stone = 0;
+            float before = 0f;
+            for (int i = 1; i <= steps; i++)
+            {
+                float after = i == steps ? 1f : before + 1f / steps;
+                (int d, int s) = DirtRules.YieldBetween(before, after, 60, 10);
+                dirt += d; stone += s;
+                before = after;
+            }
+            Assert.That(dirt, Is.EqualTo(60), $"{steps} blows");
+            Assert.That(stone, Is.EqualTo(10), $"{steps} blows");
+        }
+        // Uneven swings (work efficiency): still the same in the end.
+        float[] marks = { 0f, 0.013f, 0.2f, 0.21f, 0.5f, 0.77f, 0.999f, 1f };
+        int dd = 0, ss = 0;
+        for (int i = 1; i < marks.Length; i++)
+        {
+            (int d, int s) = DirtRules.YieldBetween(marks[i - 1], marks[i], 60, 10);
+            dd += d; ss += s;
+        }
+        Assert.That(dd, Is.EqualTo(60));
+        Assert.That(ss, Is.EqualTo(10));
+    }
+
+    [Test]
+    public void TheHeapGrows()
+    {
+        Assert.That(DirtRules.HeapScale(1, 0), Is.LessThan(DirtRules.HeapScale(30, 5)));
+        Assert.That(DirtRules.HeapScale(30, 5), Is.LessThan(DirtRules.HeapScale(60, 10)));
+        Assert.That(DirtRules.HeapScale(60, 10), Is.EqualTo(1f).Within(1e-4f));
+        Assert.That(DirtRules.HeapScale(1, 0), Is.GreaterThanOrEqualTo(0.3f));
+    }
+
+    [Test]
+    public void StoneComesOffFirst()
+    {
+        Assert.That(DirtRules.TakeOrder(2, 10), Does.StartWith("Take the Stone"));
+        Assert.That(DirtRules.TakeOrder(0, 10), Is.EqualTo("Take the Dirt (10)"));
+        Assert.That(DirtRules.TakeOrder(0, 0), Is.Null);
+    }
+
+    [Test]
+    public void TheHeapTakesOnlyDirt()
+    {
+        Type pileType = Find("WoodPileState");
+        object pile = Activator.CreateInstance(pileType);
+        pileType.GetField("kind").SetValue(pile, Enum.Parse(Find("PileKind"), "DirtHeap"));
+        var accepts = pileType.GetMethod("Accepts");
+        Assert.That((bool)accepts.Invoke(pile, new object[] { "dirt" }), Is.True);
+        Assert.That((bool)accepts.Invoke(pile, new object[] { "stone" }), Is.False, "Stone comes off the heap, it isn't stored on it");
+        Assert.That((bool)accepts.Invoke(pile, new object[] { "logs" }), Is.False);
+        // Not a store with a take-and-put screen: E takes everything that fits at once, lightest first, so the Stone (5 kg) before the Dirt (10 kg).
+        Assert.That(Find("WoodManager").GetMethod("IsStore").Invoke(null, new[] { Enum.Parse(Find("PileKind"), "DirtHeap") }), Is.EqualTo(false));
+        Assert.That(CartRules.Carries(DirtRules.DirtId), Is.True, "a Hand Cart carries Dirt like Stone and Clay");
+    }
+
+    [Test]
+    public void DirtIsSoldNotBoughtBack()
+    {
+        MarketRow row = MarketCatalog.Rows.First(r => r.itemId == DirtRules.DirtId);
+        Assert.That(row.baseCents, Is.EqualTo(DirtRules.DirtCents));
+        Assert.That(DirtRules.DirtCents, Is.EqualTo(100));
+        Assert.That(row.sellCents, Is.EqualTo(SupplyRules.NotBoughtBack));
+    }
+
+    [Test]
+    public void DirtIsATenKiloMaterial()
+    {
+        ScriptableObject item = Resources.Load<ScriptableObject>("Items/Materials/dirt");
+        Assert.That(item, Is.Not.Null);
+        Type t = item.GetType();
+        Assert.That(t.GetProperty("WeightKg").GetValue(item), Is.EqualTo(DirtRules.DirtKg));
+        Assert.That(t.GetProperty("DisplayName").GetValue(item), Is.EqualTo("Dirt"));
+        Assert.That(DirtRules.DirtId, Is.EqualTo(RootCellarRules.DirtId));
+    }
+
+    [Test]
+    public void HoldingDirtOpensItsKnowHow()
+    {
+        Assert.That(KnowHowRules.ForItem(DirtRules.DirtId), Does.Contain(KnowHowRules.DirtTopsoil));
+    }
+}

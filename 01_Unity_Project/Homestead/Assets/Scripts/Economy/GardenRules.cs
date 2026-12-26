@@ -74,6 +74,20 @@ public static class GardenRules
     public const float RaisedDrainAbove = 0.8f;
     public const float RaisedDrainPerHour = 0.01f;
 
+    // Dirt for beds (terrain digging, 2026-12-24; Mike: Dirt "can be used ... adding topsoil to garden beds"). A raised frame is filled with Dirt the
+    // homesteader carries, one a quarter of the fill (the first blow takes the first); a worn bed takes a top-up of TopUpDirt, giving back one crop's wear.
+    public const int RaisedBedDirt = 4;
+    public const int TopUpDirt = 2;
+    public const string DirtId = DirtRules.DirtId;
+    public const string RaisedNeedsDirt = "Raised Bed - needs Dirt to fill (dig some up with the Shovel)";
+
+    public static int RaisedDirtDue(float before, float after) =>
+        Quarters(after) - Quarters(before);
+
+    static int Quarters(float progress) => (int)Math.Ceiling(Clamp01(progress) * RaisedBedDirt - 0.0001f);
+
+    public static float AfterTopUp(float spent) => Clamp01(spent - SpentPerCrop);
+
     // Row Cover (Mike: "Lay on with R, reusable"): a light cloth laid over a bed. It keeps about 3 C of frost off the crop, rain still comes through, and
     // left on in hot weather the crop under it grows a little slower.
     public const string RowCoverId = "row_cover";
@@ -627,7 +641,7 @@ public static class GardenRules
     }
 
     public const string Undug = "Garden Bed - not dug yet\nEquip the Shovel and hold click on it to dig it";
-    public const string RaisedUnfilled = "Raised Bed - empty frame\nEquip the Shovel and hold click on it to fill it with soil";
+    public const string RaisedUnfilled = "Raised Bed - empty frame\nCarry 4 Dirt, equip the Shovel and hold click on it to fill it";
     public const string RaisedFilledBanner = "The raised bed is filled - equip the Hoe and press E on it to plant.";
     public static readonly string RaisedHelp = $"a 4 by 4 ft garden bed in a board frame: the soil warms sooner in spring (about a week ahead) and drains, so heavy rain cannot waterlog it. Mark it out (free), deliver {RaisedBedLumber} Lumber with R, equip the Hammer and hold click until the frame is built, then fill it with soil using the Shovel (hold click). A dug Garden Bed can be raised too: R with the Hammer and {RaisedBedLumber} Lumber.";
     public const string DugBanner = "The bed is dug - equip the Hoe and press E on it to plant.";
@@ -703,7 +717,7 @@ public static class GardenRules
     public static string Harvested(int units, string name, int picksLeft) =>
         picksLeft > 0 ? $"Picked {name} x{units} - more to come ({picksLeft} more picking{(picksLeft == 1 ? "" : "s")})" : $"Harvested {name} x{units}";
 
-    public const string Help = "a 4 by 4 ft garden bed. Mark it out anywhere open, then dig it with the Shovel (hold click). With the Hoe in hand, E plants the seed you carry (R picks which: seed packets, potatoes, or tomato plants, which the Trading Post sells from mid-April to early June). Crops grow day by day with the warmth and the soil's moisture: rain waters them, and in a dry spell pour water on with the Watering Can or Bucket (E). Frost kills tender crops: a Row Cover (Trading Post) laid on with R keeps a light frost off. E harvests when ready. Each crop wears the soil a little: E spreads Fertilizer to feed it. R with the Hammer and 2 Lumber makes it a raised bed (warmer, drains); a Shovel's R fills an empty bed in. To grow your own seed, R with the Hoe on a growing square saves it for seed: it is left to go to seed, and E collects seed for 4 squares (corn needs 2 squares of its kind saved together). Seed keeps a few years, then sprouts less; potatoes are their own seed.";
+    public const string Help = "a 4 by 4 ft garden bed. Mark it out anywhere open, then dig it with the Shovel (hold click). With the Hoe in hand, E plants the seed you carry (R picks which: seed packets, potatoes, or tomato plants, which the Trading Post sells from mid-April to early June). Crops grow day by day with the warmth and the soil's moisture: rain waters them, and in a dry spell pour water on with the Watering Can or Bucket (E). Frost kills tender crops: a Row Cover (Trading Post) laid on with R keeps a light frost off. E harvests when ready. Each crop wears the soil a little: E spreads Fertilizer to feed it. R with the Hammer and 2 Lumber makes it a raised bed (warmer, drains), filled with 4 Dirt dug up with the Shovel; a Shovel's R fills an empty bed in. E with 2 Dirt tops up a worn bed when there is no Fertilizer to spread. To grow your own seed, R with the Hoe on a growing square saves it for seed: it is left to go to seed, and E collects seed for 4 squares (corn needs 2 squares of its kind saved together). Seed keeps a few years, then sprouts less; potatoes are their own seed.";
 
     public const string KnowHowTitle = "The Kitchen Garden";
 }

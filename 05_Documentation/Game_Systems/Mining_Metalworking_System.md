@@ -229,3 +229,7 @@ Dev keys: Shift+minus stands a finished Smithy 4 m ahead stocked with 4 Bars, 6 
 Files: 20 paths (12 modified: TimeDebugControls, KnowHowRules, SmithyRules, AxeTool, CraftingScreen, SmithyScreen, ClayBank, PlacedStructure, RockDeposit, Stump, SmithyTests and the docs file Journal_KnowHow_Text.md; 8 new: ToolRules.cs, iron_shovel, iron_pick_axe, SmithyToolTests.cs plus metas), 1151 insertions and 139 deletions. Edit-mode suite 1582 of 1582 (25 new tests). SavesBackup46 made after the playtest.
 
 Next: M5, building uses for iron (Cabin door hinges, Cart tyres, hinged Workshop chest), after the art-readiness phase A1 (ArtSwap and the Kiln pilot) if Mike keeps that order.
+
+## Terrain digging has started (2026-12-24)
+
+The digging put on hold here is under way, with the Root Cellar first (spec: docs/superpowers/specs/2026-12-24-terrain-digging-design.md). A dug building opens a hole in the play-time copy of the property's terrain (Unity terrain holes; the TerrainData asset is never changed) and fills it with its own dug-out: walls, floor, steps. The hole's ragged cell edge is covered by a dirt ring that follows the ground. Digging gives Dirt, and some Stone with it. The Saw Pit, the Tanning Vat and the Well are next in line for real holes; free digging (shaping the ground anywhere) is a later step, and so is anything a mine would need.

@@ -441,9 +441,9 @@ public class SpoilageTests
     public void TheShelvesAnswerFromInsideTheRoomOrItsDoorwayOnly()
     {
         Assert.That(RootCellarRules.IsInside(0f, 0f), Is.True, "the middle of the room");
-        Assert.That(RootCellarRules.IsInside(0f, RootCellarRules.InnerBack + 0.1f), Is.True, "at the shelves");
-        Assert.That(RootCellarRules.IsInside(0f, RootCellarRules.FrontZ + 0.2f), Is.True, "in the doorway");
-        Assert.That(RootCellarRules.IsInside(0f, RootCellarRules.FrontZ + 1f), Is.False, "outside the door");
+        Assert.That(RootCellarRules.IsInside(0f, RootCellarRules.RoomBackZ + 0.1f), Is.True, "at the shelves");
+        Assert.That(RootCellarRules.IsInside(0f, RootCellarRules.DoorFaceZ + 0.2f), Is.True, "in the doorway");
+        Assert.That(RootCellarRules.IsInside(0f, RootCellarRules.DoorFaceZ + 1f), Is.False, "outside the door");
         Assert.That(RootCellarRules.IsInside(1.6f, 0f), Is.False, "on the mound's side");
         Assert.That(RootCellarRules.DoorHalfWidth * 2f, Is.GreaterThanOrEqualTo(1f), "a doorway the player fits through");
         Assert.That(RootCellarRules.DoorHeight, Is.GreaterThanOrEqualTo(2f));

@@ -203,9 +203,9 @@ Trigger: a Root Cellar Site marked out.
 
 A Root Cellar is an earth-covered room for keeping food. Food on its shelves ages a third as fast as outdoors, in every season, and it never freezes: raw meat keeps about 10 days, apples about 6 weeks, and smoked, dried and salted food far longer.
 
-Build it from the Build tab. Mark out the site, dig it out with the Shovel, then deliver 10 Stone, 8 Logs and 4 Lumber in any order and finish it with the Hammer. Pick dry ground out of hollows, or rain will run in.
+Build it from the Build tab. Mark out the site and dig it out with the Shovel: it goes down into the ground, and the earth piles up beside it as Dirt, with some Stone. Then deliver 10 Stone, 8 Logs, 4 Lumber and 30 Dirt in any order and finish it with the Hammer. Pick dry ground out of hollows, or rain will run in.
 
-Walk in through the door and press E at the shelves at the back to store or take food. The shelves hold up to 300 kg of food.
+Go in through the door and down the steps, and press E at the shelves at the back to store or take food. The shelves hold up to 300 kg of food.
 
 ---
 
@@ -676,3 +676,13 @@ Out in the yard they find bugs and greens, so they eat about a third less feed f
 Goats can free-range too: turn it on at the goat shed. They leave through a Gate in their pen (or hop a wattle pen), browse about 40 m from the shed, and walk home at 7 p.m. From spring to fall browsing feeds them most of the day, so they eat far less Hay. The cost: they nibble garden beds without deer fence and browse young trees, setting them back. A deer-fence pen needs a Gate for them to get out.
 
 Don't shut the door on animals that are still out: they wait outside it, and a fox or coyote can find them in the dark. Open the door and they go in.
+
+## 58. Dirt and Topsoil
+
+Trigger: Dirt first held.
+
+Digging out a Root Cellar heaps its earth beside the hole as a Dirt Heap, with the stones the Shovel turns up. Press E at the heap to take them: the Stone first, then as much Dirt as you can carry (10 kg a load). R puts Dirt back on a heap, and a Hand Cart carries it.
+
+You can dig Dirt anywhere, too: with the Shovel, hold click on open ground. Every few blows give a load of Dirt, and now and then a stone.
+
+Dirt fills a Raised Bed (4 loads), tops up a worn garden bed (E with 2 loads gives back one crop's worth; Fertilizer does more), and is heaped back over a Root Cellar's roof (30 loads). The Trading Post sells it for about a dollar a load but buys none back.

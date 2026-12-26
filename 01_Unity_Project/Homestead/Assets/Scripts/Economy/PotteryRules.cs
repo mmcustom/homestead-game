@@ -666,7 +666,7 @@ public static class PotteryRules
     public static string DugText(Dig dig) => $"Dug a lump of {DigName(dig)} out of the {(dig == Dig.CreekBed ? "creek bed" : "bank")}";
 
     // The Shovel in hand and nothing to dig where it is aimed.
-    public const string ShovelIdleText = "Shovel - hold click on a stump to dig it out, at the water's edge or in the shallows to dig Clay, or up the bank to dig Sand";
+    public const string ShovelIdleText = "Shovel - hold click on a stump to dig it out, at the water's edge or in the shallows to dig Clay, up the bank to dig Sand, or on open ground to dig up Dirt";
 
     // Where to find them, for the shed's help and the line shown when it is built.
     public const string DigHelp = "Dig Clay with the Shovel at the water's edge or in the shallows, and Sand further up the creek bank.";

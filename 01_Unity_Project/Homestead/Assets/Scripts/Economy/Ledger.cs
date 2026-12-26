@@ -172,7 +172,7 @@ public static class LedgerCategories
         { "firewood", LedgerCategory.BuyCookingWaterFire }, { "logs", LedgerCategory.BuyBuildingMaterials }, { "stone", LedgerCategory.BuyBuildingMaterials },
         { SupplyRules.SticksId, LedgerCategory.BuyBuildingMaterials }, { SupplyRules.BranchesId, LedgerCategory.BuyBuildingMaterials },
         { SupplyRules.TallGrassId, LedgerCategory.BuyBuildingMaterials }, { SupplyRules.ClayId, LedgerCategory.BuyBuildingMaterials },
-        { SupplyRules.SandId, LedgerCategory.BuyBuildingMaterials }, { SupplyRules.WheelId, LedgerCategory.BuyBuildingMaterials },
+        { SupplyRules.SandId, LedgerCategory.BuyBuildingMaterials }, { DirtRules.DirtId, LedgerCategory.BuyBuildingMaterials }, { SupplyRules.WheelId, LedgerCategory.BuyBuildingMaterials },
         { SupplyRules.IronBarId, LedgerCategory.BuyBuildingMaterials }, { MetalRules.CharcoalId, LedgerCategory.BuyOtherGoods },
         { SupplyRules.TripodId, LedgerCategory.BuyCookingWaterFire }, { CompostRules.FertilizerId, LedgerCategory.BuyOtherGoods },
         { SupplyRules.TanbarkId, LedgerCategory.BuyOtherGoods }, { HideFrameRules.RawhideId, LedgerCategory.BuyOtherGoods }, { "sinew", LedgerCategory.BuyOtherGoods },

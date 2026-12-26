@@ -140,7 +140,7 @@ public class RabbitHerd : MonoBehaviour
         {
             Vector2 cell = run[Random.Range(0, run.Count)];
             p = new Vector3(cell.x + Random.Range(-0.4f, 0.4f), 0f, cell.y + Random.Range(-0.4f, 0.4f));
-            if (!InShed(p) && !InShed(Vector3.Lerp(from, p, 0.5f)))
+            if (!InShed(p) && !InShed(Vector3.Lerp(from, p, 0.5f)) && !GroundCuts.Blocks(p))
                 break;
         }
         p.y = Ground(p);

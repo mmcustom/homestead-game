@@ -44,7 +44,7 @@ public class FelledTree
 // Kitchen add-ons, batch 1: Countertop, Shelving, Grill (a Wood-Fired Grill: a second furnished fire) and SlopSink stand in the four fixed slots of a finished Kitchen
 // (Setbacks.KitchenLayout; WoodManager.AddonSlots). Single-step builds with the Hammer; the slot is just their position, so there is no parent link saved.
 // (Saved as numbers, so new kinds go on the end.)
-public enum PileKind { Felled, WoodStorage, RockStorage, WaterBarrel, FoodCache, StorageBin, Tent, LeanTo, Cabin, CabinSite, ToolRack, TarpShelter, RainBarrel, WellSite, Well, Outhouse, OuthouseSite, WaterBarrelSite, RainBarrelSite, FoodCacheSite, WoodShedSite, WoodShed, KitchenSite, KitchenRoofSite, Kitchen, Countertop, Shelving, Grill, SlopSink, LeachHopperSite, LeachHopper, HandCartSite, HandCart, WorkshopSite, Workshop, PotterSite, PotterShed, KilnSite, Kiln, CharcoalPitSite, CharcoalPit, BloomerySite, Bloomery, SmithySite, Smithy, CompostBin, DryingRack, SmokehouseSite, Smokehouse, RootCellarSite, RootCellar, SawPitSite, SawPit, SaltBarrel, HideFrame, TanningVat, SawmillSite, Sawmill, GardenBed, TanningVatSite, RaisedBedSite, WattleFence, DeerFence, FenceGate, ColdFrameSmall, ColdFrameMedium, ColdFrameLarge, HoopHouseSiteSmall, HoopHouseSiteMedium, HoopHouseSiteLarge, HoopHouseSmall, HoopHouseMedium, HoopHouseLarge, GlassHouseSiteSmall, GlassHouseSiteMedium, GlassHouseSiteLarge, GlassHouseSmall, GlassHouseMedium, GlassHouseLarge, SeedlingBench, GreenhouseStove, PropaneHeater, WaterBarrels, HoseBib, HoseReel, HandPump, FuelPump, VentOpener, DeliveryPad, PoleBarnSiteSmall, PoleBarnSiteMedium, PoleBarnSiteLarge, PoleBarnSmall, PoleBarnMedium, PoleBarnLarge, DrilledWellSite, DrilledWell, PowerShed, SolarRack, Generator, ThermostatController, ElectricHeater, SinkFaucet, BatteryCharger, PowerShedSite, CabinPropaneHeater, CabinElectricHeater, ChickenCoopSite, ChickenCoopKitSite, ChickenCoop, ProcessingStation, GoatShedSite, GoatShed, MilkStand, RabbitrySite, Rabbitry, SplitRailFence, FenceSite, FenceSupply, CabinBlueprintSite, ModularCabin, StepLadder6, StepLadder8, StepLadder10, RoughStool, Chair, Table, EndTable, BedRough, BedMattress, BedStore, CabinWoodStove, CabinFireplace, WallToolRack }
+public enum PileKind { Felled, WoodStorage, RockStorage, WaterBarrel, FoodCache, StorageBin, Tent, LeanTo, Cabin, CabinSite, ToolRack, TarpShelter, RainBarrel, WellSite, Well, Outhouse, OuthouseSite, WaterBarrelSite, RainBarrelSite, FoodCacheSite, WoodShedSite, WoodShed, KitchenSite, KitchenRoofSite, Kitchen, Countertop, Shelving, Grill, SlopSink, LeachHopperSite, LeachHopper, HandCartSite, HandCart, WorkshopSite, Workshop, PotterSite, PotterShed, KilnSite, Kiln, CharcoalPitSite, CharcoalPit, BloomerySite, Bloomery, SmithySite, Smithy, CompostBin, DryingRack, SmokehouseSite, Smokehouse, RootCellarSite, RootCellar, SawPitSite, SawPit, SaltBarrel, HideFrame, TanningVat, SawmillSite, Sawmill, GardenBed, TanningVatSite, RaisedBedSite, WattleFence, DeerFence, FenceGate, ColdFrameSmall, ColdFrameMedium, ColdFrameLarge, HoopHouseSiteSmall, HoopHouseSiteMedium, HoopHouseSiteLarge, HoopHouseSmall, HoopHouseMedium, HoopHouseLarge, GlassHouseSiteSmall, GlassHouseSiteMedium, GlassHouseSiteLarge, GlassHouseSmall, GlassHouseMedium, GlassHouseLarge, SeedlingBench, GreenhouseStove, PropaneHeater, WaterBarrels, HoseBib, HoseReel, HandPump, FuelPump, VentOpener, DeliveryPad, PoleBarnSiteSmall, PoleBarnSiteMedium, PoleBarnSiteLarge, PoleBarnSmall, PoleBarnMedium, PoleBarnLarge, DrilledWellSite, DrilledWell, PowerShed, SolarRack, Generator, ThermostatController, ElectricHeater, SinkFaucet, BatteryCharger, PowerShedSite, CabinPropaneHeater, CabinElectricHeater, ChickenCoopSite, ChickenCoopKitSite, ChickenCoop, ProcessingStation, GoatShedSite, GoatShed, MilkStand, RabbitrySite, Rabbitry, SplitRailFence, FenceSite, FenceSupply, CabinBlueprintSite, ModularCabin, StepLadder6, StepLadder8, StepLadder10, RoughStool, Chair, Table, EndTable, BedRough, BedMattress, BedStore, CabinWoodStove, CabinFireplace, WallToolRack, DirtHeap }
 
 [Serializable]
 public class WoodPileState
@@ -321,6 +321,7 @@ public class WoodPileState
         switch (kind)
         {
             case PileKind.RockStorage: return itemId == WoodManager.StoneId;
+            case PileKind.DirtHeap: return itemId == DirtRules.DirtId; // terrain digging: R heaps Dirt back on; its Stone only ever comes off
             case PileKind.WaterBarrel:
             case PileKind.RainBarrel: return WoodManager.IsWater(itemId);
             case PileKind.FoodCache: return WoodManager.IsStorableFood(itemId);
@@ -649,6 +650,8 @@ public class WoodManager : MonoBehaviour, ISaveable
     const float CellSize = 4f;
 
     public event Action<WoodPileState> PileChanged;
+    // Raised when a save has been loaded into the piles (terrain digging: GroundCuts opens the saved cuts again).
+    public event Action Restored;
 
     public IReadOnlyList<WoodPileState> Piles => piles;
 
@@ -695,6 +698,8 @@ public class WoodManager : MonoBehaviour, ISaveable
         Instance = this;
         DontDestroyOnLoad(gameObject);
         SceneManager.sceneLoaded += OnSceneLoaded;
+        if (!TryGetComponent(out GroundCuts _))
+            gameObject.AddComponent<GroundCuts>(); // terrain digging: the holes dug buildings cut, kept beside the piles they come from
     }
 
     void Start()
@@ -1325,7 +1330,7 @@ public class WoodManager : MonoBehaviour, ISaveable
 
     public void NotifyChanged(WoodPileState pile)
     {
-        if (pile.IsEmpty && !pile.IsBuilt)
+        if (pile.IsEmpty && (!pile.IsBuilt || pile.kind == PileKind.DirtHeap)) // a Dirt Heap is gone once it is all taken (terrain digging)
         {
             RemovePile(pile);
             return;
@@ -3043,6 +3048,7 @@ public class WoodManager : MonoBehaviour, ISaveable
             case PileKind.BedMattress:
             case PileKind.BedStore: return FurnitureRules.NameOf(SetUpItemOf(kind));
             case PileKind.RockStorage: return "Rock Pile";
+            case PileKind.DirtHeap: return "Dirt Heap";
             case PileKind.WaterBarrel: return "Water Barrel";
             case PileKind.RainBarrel: return "Rain Barrel";
             case PileKind.FoodCache: return "Food Cache";
@@ -4937,6 +4943,7 @@ public class WoodManager : MonoBehaviour, ISaveable
         snowLoadHours = saved.snowLoadHours;
         stormAfterglow = saved.stormAfterglow;
         Apply();
+        Restored?.Invoke();
     }
 
     string ISaveable.SaveFile => "world";

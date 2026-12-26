@@ -602,7 +602,7 @@ public static class GardenBeds
                 string warning = age != null && timing != null ? age + "\n" + timing : age ?? timing;
                 return GardenRules.PlantPrompt(sow, Inventory.Player.Count(sow.seedId), warning);
             }
-            return CanFertilize(s) ? FertilizePrompt(s) : null;
+            return CanFertilize(s) ? FertilizePrompt(s) : CanTopUp(s) ? TopUpPrompt(s) : null;
         }
         if (dead)
             return "Clear the dead plants";
@@ -613,7 +613,7 @@ public static class GardenBeds
             return $"Harvest {ProduceName(crop, DryBeans(s))} x{GardenRules.PickYield(crop, DryBeans(s), s.cropDamage, s.soilSpent) * ready}";
         if (CanMulch(s))
             return GardenRules.MulchPrompt(Carried(GardenRules.MulchId));
-        return CanFertilize(s) ? FertilizePrompt(s) : null;
+        return CanFertilize(s) ? FertilizePrompt(s) : CanTopUp(s) ? TopUpPrompt(s) : null;
     }
 
     public static string Prompt(WoodPileState s) => Header(s) + (ActionE(s) is string e ? "\n" + e : "");
@@ -691,6 +691,8 @@ public static class GardenBeds
         {
             if (!(HoeEquipped && SeedToPlant(s) != null) && CanFertilize(s))
                 Fertilize(s);
+            else if (!(HoeEquipped && SeedToPlant(s) != null) && CanTopUp(s))
+                TopUp(s);
             else
                 Plant(s);
             return;
@@ -728,6 +730,11 @@ public static class GardenBeds
             Fertilize(s);
             return;
         }
+        if (CanTopUp(s))
+        {
+            TopUp(s);
+            return;
+        }
         string status = Saving(s) ? GardenRules.SeedStatusText(crop, s.jobHours, s.chillDays) : GardenRules.StageText(StageOf(s)) + GardenRules.DaysLeftText(crop, DryBeans(s), s.jobHours);
         ToolStatus.Flash($"{crop.name}: {status} ({GardenRules.HardinessText(crop.hardiness)}).", 4f);
     }
@@ -762,6 +769,23 @@ public static class GardenBeds
         if (count - took > 0)
             DroppedItems.Place(itemId, count - took, s.position, view);
         return count - took;
+    }
+
+    // A worn bed with no Fertilizer or Manure to spread takes a top-up of Dirt instead (terrain digging, 2026-12-24): GardenRules.TopUpDirt Dirt give back
+    // one crop's wear. Fertilizer and Manure are still chosen first when carried.
+    static bool CanTopUp(WoodPileState s) => IsDug(s) && s.soilSpent > 0.01f && !Dead(s) && !CanFertilize(s) && Carried(GardenRules.DirtId) >= GardenRules.TopUpDirt;
+
+    static string TopUpPrompt(WoodPileState s) => $"Top up the soil with Dirt  (uses {GardenRules.TopUpDirt}; you carry {Carried(GardenRules.DirtId)})";
+
+    static void TopUp(WoodPileState s)
+    {
+        if (Inventory.RemoveFromPlayer(GardenRules.DirtId, GardenRules.TopUpDirt) < GardenRules.TopUpDirt)
+            return;
+        s.soilSpent = GardenRules.AfterTopUp(s.soilSpent);
+        WoodManager.Instance.NotifyChanged(s);
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayDig(s.position);
+        ToolStatus.Flash($"Topped the bed up with Dirt - {GardenRules.FertilityText(s.soilSpent)}", 3f);
     }
 
     // One Fertilizer spread on the bed puts back a quarter of a spent soil (GB2).

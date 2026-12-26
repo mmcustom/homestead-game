@@ -72,9 +72,11 @@ public class Carcass : MonoBehaviour, IInteractable
     void Settle()
     {
         Terrain terrain = Terrain.activeTerrain;
-        if (terrain != null && !Animal.IsOverWater(transform.position, out _))
-            transform.position = new Vector3(transform.position.x, terrain.SampleHeight(transform.position) + terrain.transform.position.y,
-                                             transform.position.z);
+        if (terrain == null || Animal.IsOverWater(transform.position, out _))
+            return;
+        // On the floor of a dug cellar's hole if it fell in one (terrain digging, 2026-12-24); else on the ground.
+        float y = GroundCuts.Instance != null ? GroundCuts.Instance.GroundY(transform.position) : terrain.SampleHeight(transform.position) + terrain.transform.position.y;
+        transform.position = new Vector3(transform.position.x, y, transform.position.z);
     }
 
     string Freshness

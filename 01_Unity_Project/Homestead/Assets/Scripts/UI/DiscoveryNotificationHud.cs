@@ -56,7 +56,7 @@ public class DiscoveryNotificationHud : MonoBehaviour
         while (pending.Count > 0)
         {
             DiscoveryRecord record = pending.Dequeue();
-            detailLabel.text = DiscoveryCategoryNames.Summary(record);
+            LayOut(DiscoveryCategoryNames.Summary(record));
 
             yield return Fade(popup, 1f);
             yield return new WaitForSeconds(popupHoldSeconds);
@@ -79,6 +79,40 @@ public class DiscoveryNotificationHud : MonoBehaviour
         }
 
         showing = null;
+    }
+
+    // The popup fits its line (play check, 2026-12-25: "Old Fence Line Trail - Activity Periods: Dawn and Dusk; all day during the Fall rut" ran off both
+    // ends of the 960-wide banner). The banner widens to the line, never narrower than it was and never past MaxPopupWidth; a line longer than that
+    // breaks after the site's name, onto a second line, and the banner grows a line taller. The text never shrinks.
+    public const float MinPopupWidth = 960f, MaxPopupWidth = 1600f, DetailPadding = 40f;
+
+    public static float PopupWidthFor(float lineWidth) => Mathf.Clamp(lineWidth + DetailPadding * 2f, MinPopupWidth, MaxPopupWidth);
+
+    public static bool NeedsSecondLine(float lineWidth) => lineWidth + DetailPadding * 2f > MaxPopupWidth;
+
+    // The summary with its site's name on a line of its own.
+    public static string SplitAfterName(string summary)
+    {
+        int dash = summary.IndexOf(" — ", System.StringComparison.Ordinal);
+        return dash < 0 ? summary : summary.Substring(0, dash) + "\n" + summary.Substring(dash + 3);
+    }
+
+    float baseHeight;
+
+    void LayOut(string summary)
+    {
+        var rect = (RectTransform)popup.transform;
+        if (baseHeight <= 0f)
+            baseHeight = rect.sizeDelta.y;
+        detailLabel.text = summary;
+        float width = detailLabel.preferredWidth;
+        bool split = NeedsSecondLine(width);
+        if (split)
+        {
+            detailLabel.text = SplitAfterName(summary);
+            width = detailLabel.preferredWidth;
+        }
+        rect.sizeDelta = new Vector2(PopupWidthFor(width), split ? baseHeight + detailLabel.fontSize * 1.3f : baseHeight);
     }
 
     static bool JournalHasEntryFor(DiscoveryRecord record)

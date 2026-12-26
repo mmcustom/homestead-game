@@ -128,6 +128,14 @@ Dried food is lighter than fresh (most of the water is gone), so it is easier to
 - **Doors (Mike, 2026-11-23):** "doors that swing open when we walk into them". SwingDoor (Scripts/World) swings away from the player as they come up to a doorway, in or out, and shuts behind them; its collider closes the doorway only while it is shut. On the Small Cabin, the Smokehouse (its baked-open door taken out of the art) and the Root Cellar.
 - **Art:** structure_rootcellar and its build icons next.
 
+**Sunk into the ground (terrain digging, 2026-12-24; Mike: "i think its important to recess into the ground").** Spec: docs/superpowers/specs/2026-12-24-terrain-digging-design.md. Awaiting Mike's play test.
+
+- **The dig:** the Root Cellar Site now opens a hole in the terrain (GroundCuts, on the play-time copy of the terrain; the asset is never changed) at the first Shovel blow, and the pit deepens with the dig (GroundCutRules.DepthAt) to 1.8 m: earth walls, a flat floor under the room and a ramp up the passage. 60 blows (twice the old 30). The dug earth heaps beside the hole as a Dirt Heap (60 Dirt and 10 Stone over the whole dig, by progress, so the iron Shovel and a save half way through give the same).
+- **Cost:** 10 Stone, 8 Logs, 4 Lumber and 30 Dirt (heaped back over the roof). A site already being hammered before this change isn't asked for the Dirt.
+- **The cellar:** a timber front with the door at ground level, where the old stone front was (so an old cellar keeps its doorway); nine 0.2 m steps down a plank-lined passage under a sloped sod roof; a log-lined room 2 m by 2.6 m, 1.8 m below the grass, 2.3 m to its roof; two shelves on the back wall. A green earth mound covers the room, and a dirt ring covers the hole's edge. The mound and ring follow the ground's own height, so a cellar on a slope sits right. A homesteader loaded standing in an old ground-level cellar is put 1 m outside its door.
+- **Around it:** tall grass, forage and loose stones under the cut are put away while it is open and come back when it closes; wild animals, free-range birds and goats, rabbits and the hand cart keep out of the hole; a carcass that falls in lands on its floor. Taking the cellar down closes the ground and lifts the homesteader out.
+- **Art:** the November ground-level art is backed up in Art/AI_Models/_backups/structure_rootcellar_nov_handbuilt/ and out of the game; the primitives stand in until the new art (Mike's ComfyUI model's door is too small for its mound: a new model, or a hand-built front, is Mike's call).
+
 ---
 
 # 7. Trading Post (proposed)

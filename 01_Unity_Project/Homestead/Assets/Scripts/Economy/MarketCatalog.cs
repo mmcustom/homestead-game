@@ -360,6 +360,8 @@ public static class MarketCatalog
         Row(SupplyRules.IronBarId, MarketGroup.Stocked, SupplyRules.IronBarStoreCents, MarketKind.Stocked, sellCents: SupplyRules.NotBoughtBack),
         // The Wall Tool Rack (2026-12-23): stocked, bought back at two-fifths like the furniture (WallRackRules).
         Row(WallRackRules.ItemId, MarketGroup.Stocked, WallRackRules.StoreCents, MarketKind.Stocked, sellCents: WallRackRules.SellCents),
+        // Dirt (terrain digging, 2026-12-24): about a dollar a load, for anyone without a shovel handy; the store buys none back (DirtRules).
+        Row(DirtRules.DirtId, MarketGroup.Stocked, DirtRules.DirtCents, MarketKind.Stocked, sellCents: SupplyRules.NotBoughtBack),
     };
 
     public static readonly MarketGroupRule[] Groups =

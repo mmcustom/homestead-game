@@ -77,6 +77,9 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
                 return $"Open {Name}  ({Describe(state)}; {SaltBarrelRules.KgText(CartLoadKg(state))})";
             if (UsesTransferScreen)
                 return IsCart ? $"Open {Name}  ({Describe(state)}; {CartRules.KgText(CartLoadKg(state))})" : $"Open {Name}  ({Describe(state)})";
+            // A Dirt Heap: E takes everything that fits, lightest first, so the Stone before the Dirt (terrain digging).
+            if (state.kind == PileKind.DirtHeap && !state.IsEmpty)
+                return AnythingFits() ? DirtRules.TakeOrder(state.Count(WoodManager.StoneId), state.Count(DirtRules.DirtId)) : $"{Name}  ({Describe(state)}) — no room to carry more";
             if (state.IsEmpty)
                 return IsCabinSite ? WithSiteNeeds($"Remove {Name}  (empty — {(WoodManager.HammerEquipped ? "nothing to take back" : "equip the Hammer to take it down")})")
                                    : $"{Name}  (empty)";
@@ -939,7 +942,7 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
             case PileKind.WoodShed: return 18;                      // two skids, deck, four posts, five back and five side slats, roof
             case PileKind.Shelving: return 7;                       // two uprights, the back, four boards
             case PileKind.HandCart: return 10;                      // bed, two sides, front board, axle, two wheels, two handles, rest leg
-            case PileKind.RootCellar: return CellarFramePieces;     // the mound, front, walls, roof and shelves (the colliders after them draw nothing)
+            case PileKind.RootCellar: return CellarArtPieces;       // the timber front only: the mound and ring follow the ground and stay (Mike, 2026-12-24)
             default: return 0;
         }
     }
@@ -1047,6 +1050,7 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
         switch (state.kind)
         {
             case PileKind.RockStorage: BuildRocks(random); return;
+            case PileKind.DirtHeap: BuildDirtHeap(random); return;
             case PileKind.WaterBarrel:
             case PileKind.RainBarrel: BuildBarrel(); return;
             case PileKind.FoodCache: BuildBox(new Vector3(1f, 0.6f, 0.7f), 0.8f, true); return;
@@ -1156,50 +1160,89 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
         return IsBarn ? BarnRules.IsInside(BarnSize, local.x, local.z) : RootCellarRules.IsInside(local.x, local.z);
     }
 
-    public const int CellarFramePieces = 13 + 7; // the visible pieces (13) and the colliders (7), all before the stored food
+    public const int CellarArtPieces = 3;          // the timber front's leaves and lintel, which the art replaces
+    public const int CellarFramePieces = 35 + 14; // the visible pieces (35, the ring solid itself) and the colliders (14), all before the stored food
 
     static readonly Color EarthColor = new Color(0.27f, 0.22f, 0.15f);
-    static readonly Color CellarStone = new Color(0.47f, 0.45f, 0.41f);
+    static readonly Color SodColor = new Color(0.24f, 0.33f, 0.13f);
     static readonly Color ShelfFood = new Color(0.62f, 0.48f, 0.3f);
 
-    // An earth-covered room at ground level, entered through a doorway in its stone front (+Z): the mound over it (seen from outside; its inside faces are
-    // culled, so the room shows from within), the front wall in two leaves and a lintel, log-lined side and back walls, a log roof under the earth, and three
-    // shelves across the back. The walls, roof and front are solid colliders (a gap at the doorway, its door is a SwingDoor); the interaction box is the shelves.
-    // The stored food shows as small boxes on the shelves, after the frame.
+    // The sunken Root Cellar (terrain digging, 2026-12-24; Mike: "recess into the ground"). A timber front at the door face (+Z) with the door at ground level;
+    // inside, nine steps go down a plank-lined passage under a sloped plank-and-sod roof to a log-lined room FloorDepth below the grass, with two shelves
+    // across its back. The earth mound (a dome: only its top is drawn, so it never shows from below) covers the room, and the dirt ring
+    // (RootCellarRules.ApronStrips) covers the terrain hole's edge round it all. The terrain is opened under it by GroundCuts, so the colliders stand in for
+    // the ground: a ramp under the steps, the room's floor, the walls, the passage roof, the front, the mound and the ring. The door is a SwingDoor; the
+    // interaction box is the shelves. The stored food shows as small boxes on the shelves, after the frame.
     void BuildRootCellar()
     {
-        float hw = RootCellarRules.InnerHalfWidth, back = RootCellarRules.InnerBack, front = RootCellarRules.InnerFront, outer = RootCellarRules.OuterHalfWidth;
-        float ceiling = RootCellarRules.CeilingHeight, frontZ = RootCellarRules.FrontZ, door = RootCellarRules.DoorHalfWidth, doorTop = RootCellarRules.DoorHeight;
-        float frontDepth = frontZ - front, frontY = 2.6f;
-        // 1: the earth mound.
-        Tinted(Piece(PrimitiveType.Sphere, new Vector3(0f, 0.3f, -0.55f), Vector3.zero, new Vector3(outer * 2f, 5f, 3.9f), null), EarthColor);
-        // 2-4: the stone front, either side of the doorway, and the lintel.
+        float ph = RootCellarRules.PassageHalfWidth, hw = RootCellarRules.InnerHalfWidth, doorZ = RootCellarRules.DoorFaceZ;
+        float mid = RootCellarRules.PassageBackZ, back = RootCellarRules.RoomBackZ, floor = -RootCellarRules.FloorDepth;
+        float roomTop = floor + RootCellarRules.CeilingHeight;   // 0.5: the room's roof logs, just under the mound
+        float door = RootCellarRules.DoorHalfWidth, doorTop = RootCellarRules.DoorHeight;
+        const float frontTop = 2.7f, frontDepth = 0.3f, passageTop = RootCellarRules.EntryRoofFront, lining = 0.4f, roomWall = 0.12f;
+        float frontZ = doorZ + 0.075f, roomZ = (mid + back) / 2f, roomDepth = mid - back;
+        var roofFront = new Vector3(0f, passageTop, doorZ);
+        var roofBack = new Vector3(0f, roomTop, mid);
+
+        // 1-3: the timber front, either side of the doorway, and the lintel over it: all the art (structure_rootcellar) stands in for.
         foreach (float side in new[] { -1f, 1f })
-            Tinted(Piece(PrimitiveType.Cube, new Vector3(side * (door + (outer - door) / 2f), frontY / 2f, (front + frontZ) / 2f), Vector3.zero, new Vector3(outer - door, frontY, frontDepth), null), CellarStone);
-        Tinted(Piece(PrimitiveType.Cube, new Vector3(0f, (doorTop + frontY) / 2f, (front + frontZ) / 2f), Vector3.zero, new Vector3(door * 2f, frontY - doorTop, frontDepth), null), CellarStone);
-        // 5-7: the log-lined walls, left, right and back.
+            Piece(PrimitiveType.Cube, new Vector3(side * (door + 0.3f), frontTop / 2f, frontZ), Vector3.zero, new Vector3(0.6f, frontTop, frontDepth), bark);
+        Piece(PrimitiveType.Cube, new Vector3(0f, (doorTop + frontTop) / 2f, frontZ), Vector3.zero, new Vector3(door * 2f, frontTop - doorTop, frontDepth), bark);
+        // 4: the earth mound over the room (it follows the ground, so it stays when the art is in).
+        GroundSkirt.Mound(transform, pieces, SodColor);
+        // 5-12: the passage's plank walls, each side in four lengths stepping down under the sloped roof (the sod hides their tops).
+        float slope = (passageTop - roomTop) / (doorZ - mid), length = (doorZ - mid) / 4f;
         foreach (float side in new[] { -1f, 1f })
-            Piece(PrimitiveType.Cube, new Vector3(side * (hw + 0.06f), ceiling / 2f, (front + back) / 2f), Vector3.zero, new Vector3(0.12f, ceiling, front - back), bark);
-        Piece(PrimitiveType.Cube, new Vector3(0f, ceiling / 2f, back - 0.06f), Vector3.zero, new Vector3(hw * 2f + 0.24f, ceiling, 0.12f), bark);
-        // 8: the log roof, seen from inside.
-        Piece(PrimitiveType.Cube, new Vector3(0f, ceiling + 0.08f, (front + back) / 2f), Vector3.zero, new Vector3(hw * 2f + 0.24f, 0.16f, front - back + 0.1f), bark);
-        // 9-12: the shelves across the back: two uprights and two boards.
+            for (int k = 0; k < 4; k++)
+            {
+                float top = passageTop - slope * length * k, bottom = floor - 0.2f;
+                Piece(PrimitiveType.Cube, new Vector3(side * (ph + lining / 2f), (top + bottom) / 2f, doorZ - length * (k + 0.5f)), Vector3.zero, new Vector3(lining, top - bottom, length), bark);
+            }
+        // 13-14: the passage roof, planks under sod, sloping from over the door down to the room's roof.
+        Sloped(roofFront + new Vector3(0f, 0.08f, 0f), roofBack + new Vector3(0f, 0.08f, 0f), (ph + lining) * 2f + 0.1f, 0.08f, bark);
+        Tinted(Sloped(roofFront + new Vector3(0f, 0.45f, 0f), roofBack + new Vector3(0f, 0.45f, 0f), (ph + lining) * 2f + 0.2f, 0.37f, null), SodColor);
+        // 15-23: the steps, RootCellarRules.Steps of them, each a StepRise down a StepTread further in (the floor RootCellarRules.FloorYAt walks).
+        for (int i = 1; i <= RootCellarRules.Steps; i++)
+            Piece(PrimitiveType.Cube, new Vector3(0f, -RootCellarRules.StepRise * i - 0.3f, doorZ - RootCellarRules.StepTread * (i - 0.5f)), Vector3.zero,
+                  new Vector3(ph * 2f, 0.6f, RootCellarRules.StepTread), bark);
+        // 24-28: the room's log-lined walls: left, right, back, and the shoulders either side of the passage's opening.
+        float wallY = (floor + roomTop) / 2f, wallH = roomTop - floor;
         foreach (float side in new[] { -1f, 1f })
-            Piece(PrimitiveType.Cube, new Vector3(side * (hw - 0.06f), 0.8f, back + 0.22f), Vector3.zero, new Vector3(0.06f, 1.6f, 0.4f), bark);
+            Piece(PrimitiveType.Cube, new Vector3(side * (hw + roomWall / 2f), wallY, roomZ), Vector3.zero, new Vector3(roomWall, wallH, roomDepth), bark);
+        Piece(PrimitiveType.Cube, new Vector3(0f, wallY, back - roomWall / 2f), Vector3.zero, new Vector3((hw + roomWall) * 2f, wallH, roomWall), bark);
+        foreach (float side in new[] { -1f, 1f })
+            Piece(PrimitiveType.Cube, new Vector3(side * (ph + hw + roomWall) / 2f, wallY, mid + roomWall / 2f), Vector3.zero, new Vector3(hw + roomWall - ph, wallH, roomWall), bark);
+        // 29: the room's log roof, seen from inside.
+        Piece(PrimitiveType.Cube, new Vector3(0f, roomTop + 0.08f, roomZ), Vector3.zero, new Vector3((hw + roomWall) * 2f, 0.16f, roomDepth + roomWall * 2f), bark);
+        // 30-33: the shelves across the back: two uprights and two boards.
+        foreach (float side in new[] { -1f, 1f })
+            Piece(PrimitiveType.Cube, new Vector3(side * (hw - 0.06f), floor + 0.8f, back + 0.22f), Vector3.zero, new Vector3(0.06f, 1.6f, 0.4f), bark);
         foreach (float y in new[] { 0.7f, 1.3f })
-            Piece(PrimitiveType.Cube, new Vector3(0f, y, back + 0.22f), Vector3.zero, new Vector3(hw * 2f - 0.1f, 0.04f, 0.4f), bark);
-        // 13: the packed earth floor.
-        Tinted(Piece(PrimitiveType.Cube, new Vector3(0f, 0.01f, (front + back) / 2f), Vector3.zero, new Vector3(hw * 2f, 0.02f, front - back), null), EarthColor * 0.8f);
-        // 14-20: the colliders (no renderer): the side walls out to the mound's edge, the back, the roof, the two front leaves and the lintel.
-        float wallDepth = frontZ - RootCellarRules.OuterBack;
-        float wallZ = (frontZ + RootCellarRules.OuterBack) / 2f;
+            Piece(PrimitiveType.Cube, new Vector3(0f, floor + y, back + 0.22f), Vector3.zero, new Vector3(hw * 2f - 0.1f, 0.04f, 0.4f), bark);
+        // 34: the packed earth floor.
+        Tinted(Piece(PrimitiveType.Cube, new Vector3(0f, floor + 0.01f, roomZ), Vector3.zero, new Vector3(hw * 2f, 0.02f, roomDepth), null), EarthColor * 0.8f);
+        // 35: the ring round it all, lying on the ground and solid (the terrain's own collider has its hole there), grassed over now it is built.
+        GroundSkirt.Ring(transform, pieces, RootCellarRules.ApronStrips(), GroundSkirt.DugEarth, landing: true, grassed: true);
+
+        // 36-49: the colliders (no renderer). 36-37: a ramp under the steps (walked down and up), and the passage roof.
+        Ramp(new Vector3(0f, 0f, doorZ), new Vector3(0f, floor, mid), ph * 2f, 0.3f);
+        Ramp(roofFront + new Vector3(0f, 0.4f, 0f), roofBack + new Vector3(0f, 0.4f, 0f), (ph + lining) * 2f, 0.4f);
+        // 38-43: the room's floor, its sides, its back and the shoulders.
+        Solid(new Vector3(0f, floor - 0.1f, roomZ), new Vector3(hw * 2f, 0.2f, roomDepth));
         foreach (float side in new[] { -1f, 1f })
-            Solid(new Vector3(side * (hw + (outer - hw) / 2f), 1.3f, wallZ), new Vector3(outer - hw, 2.6f, wallDepth));
-        Solid(new Vector3(0f, 1.3f, (back + RootCellarRules.OuterBack) / 2f), new Vector3(hw * 2f, 2.6f, back - RootCellarRules.OuterBack));
-        Solid(new Vector3(0f, ceiling + 0.3f, wallZ), new Vector3(outer * 2f, 0.6f, wallDepth));
+            Solid(new Vector3(side * (hw + 0.15f), wallY, roomZ), new Vector3(0.3f, wallH, roomDepth));
+        Solid(new Vector3(0f, wallY, back - 0.15f), new Vector3((hw + 0.3f) * 2f, wallH, 0.3f));
         foreach (float side in new[] { -1f, 1f })
-            Solid(new Vector3(side * (door + (hw - door) / 2f), frontY / 2f, (front + frontZ) / 2f), new Vector3(hw - door, frontY, frontDepth));
-        Solid(new Vector3(0f, (doorTop + ceiling) / 2f, (front + frontZ) / 2f), new Vector3(door * 2f, ceiling - doorTop, frontDepth));
+            Solid(new Vector3(side * (ph + hw + 0.3f) / 2f, wallY, mid + 0.15f), new Vector3(hw + 0.3f - ph, wallH, 0.3f));
+        // 44-45: the passage's walls, from below its floor up past the front.
+        foreach (float side in new[] { -1f, 1f })
+            Solid(new Vector3(side * (ph + lining / 2f), (floor - 0.2f + frontTop) / 2f, (doorZ + mid) / 2f), new Vector3(lining, frontTop - floor + 0.2f, doorZ - mid));
+        // 46-48: the front either side of the doorway, and the lintel.
+        foreach (float side in new[] { -1f, 1f })
+            Solid(new Vector3(side * (door + 0.3f), frontTop / 2f, frontZ), new Vector3(0.6f, frontTop, frontDepth));
+        Solid(new Vector3(0f, (doorTop + frontTop) / 2f, frontZ), new Vector3(door * 2f, frontTop - doorTop, frontDepth));
+        // 49: the mound, above the room's roof (so it is never in the way down below).
+        Solid(new Vector3(0f, roomTop + 0.45f, (mid + RootCellarRules.ApronBackZ) / 2f), new Vector3((hw + 1f) * 2f, 0.8f, mid - RootCellarRules.ApronBackZ));
 
         // The stored food: a small box per stack on the shelves, as the Kitchen Shelving shows it (up to 12).
         int shown = 0;
@@ -1207,17 +1250,38 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
         {
             if (shown >= 12)
                 break;
-            float x = -hw + 0.2f + (shown % 6) * 0.32f, y = shown < 6 ? 0.82f : 1.42f;
+            float x = -hw + 0.2f + (shown % 6) * 0.32f, y = floor + (shown < 6 ? 0.82f : 1.42f);
             Tinted(Piece(PrimitiveType.Cube, new Vector3(x, y, back + 0.22f), new Vector3(0f, shown * 17f, 0f), new Vector3(0.22f, 0.2f, 0.22f), null), ShelfFood);
             shown++;
         }
 
-        box.center = new Vector3(0f, 1f, back + 0.25f);
+        box.center = new Vector3(0f, floor + 1f, back + 0.25f);
         box.size = new Vector3(hw * 2f - 0.1f, 2f, 0.5f);
 
         if (transform.Find("Door") == null)
-            SwingDoor.Create(transform, new Vector3(-door + 0.03f, 0f, (front + frontZ) / 2f), door * 2f - 0.06f, doorTop - 0.03f, 0.05f,
+            SwingDoor.Create(transform, new Vector3(-door + 0.03f, 0f, RootCellarRules.DoorFaceZ), door * 2f - 0.06f, doorTop - 0.03f, 0.05f,
                              Resources.Load<Material>(ArtPrefix + "structure_plank"));
+    }
+
+    // A slab whose top face runs from `from` to `to` (local), hanging `depth` below that line: a sloped roof.
+    GameObject Sloped(Vector3 from, Vector3 to, float width, float depth, Material material)
+    {
+        Vector3 run = to - from;
+        Quaternion turn = Quaternion.LookRotation(run.normalized, Vector3.up);
+        return Piece(PrimitiveType.Cube, (from + to) / 2f - turn * Vector3.up * (depth / 2f), turn.eulerAngles, new Vector3(width, depth, run.magnitude), material);
+    }
+
+    // A sloped collider with nothing drawn, its top face running from `from` to `to` (local): the ramp under the cellar's steps, its passage roof.
+    void Ramp(Vector3 from, Vector3 to, float width, float depth)
+    {
+        Vector3 run = to - from;
+        Quaternion turn = Quaternion.LookRotation(run.normalized, Vector3.up);
+        var go = new GameObject("Solid");
+        go.transform.SetParent(transform, false);
+        go.transform.localPosition = (from + to) / 2f - turn * Vector3.up * (depth / 2f);
+        go.transform.localRotation = turn;
+        go.AddComponent<BoxCollider>().size = new Vector3(width, depth, run.magnitude);
+        pieces.Add(go);
     }
 
     // A collider with nothing drawn, kept with the pieces (so Rebuild replaces it).
@@ -1352,6 +1416,26 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
         }
         box.center = new Vector3(0f, 0.2f, 0f);
         box.size = new Vector3(1.4f, stones > 8 ? 0.6f : 0.35f, 1.4f);
+    }
+
+    // A Dirt Heap (terrain digging, 2026-12-24): the earth dug out of a hole, a low mound that grows with its load (DirtRules.HeapScale), with the
+    // Stone the Shovel turned up lying on it.
+    void BuildDirtHeap(System.Random random)
+    {
+        int dirt = state.Count(DirtRules.DirtId), stones = state.Count(WoodManager.StoneId);
+        float s = DirtRules.HeapScale(dirt, stones);
+        const float FullWidth = 2.6f, FullHeight = 1.1f;
+        Tinted(Piece(PrimitiveType.Sphere, new Vector3(0f, 0f, 0f), new Vector3(0f, (float)random.NextDouble() * 360f, 0f),
+                     new Vector3(FullWidth * s, FullHeight * s * 2f, FullWidth * s * 0.85f), null), EarthColor);
+        for (int i = 0; i < Mathf.Min(stones, 12); i++)
+        {
+            float a = (float)random.NextDouble() * Mathf.PI * 2f;
+            float r = (float)random.NextDouble() * 0.35f * FullWidth * s;
+            float up = FullHeight * s * Mathf.Sqrt(Mathf.Max(0f, 1f - (r / (0.5f * FullWidth * s)) * (r / (0.5f * FullWidth * s))));
+            Stone(new Vector3(Mathf.Cos(a) * r, up, Mathf.Sin(a) * r), 0.22f, random);
+        }
+        box.center = new Vector3(0f, FullHeight * s * 0.5f, 0f);
+        box.size = new Vector3(FullWidth * s, Mathf.Max(0.3f, FullHeight * s), FullWidth * s * 0.85f);
     }
 
     // A Small Cabin build site: four corner stakes mark the plot even empty, then each of the five materials stacks

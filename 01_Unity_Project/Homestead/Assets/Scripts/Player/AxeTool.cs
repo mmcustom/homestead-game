@@ -89,6 +89,7 @@ public class AxeTool : MonoBehaviour
     Object otherTarget; // the outcrop or stump the Pick Axe or Shovel is working
     bool diggingBank; // the Shovel digging Clay out of a creek/pond bank, which has no target object of its own
     PotteryRules.Dig diggingKind; // what the Shovel is aimed at on the bank: patch, wet bank, creek bed or dry bank (Pottery P1)
+    bool diggingGround; // the Shovel digging Dirt out of plain open ground (terrain digging, 2026-12-24)
 
     // The last water measurement (WaterAt, IsWetBank, IsCreekBank), kept while the aim point stays within MeasureMoveMetres of it so
     // a steady aim costs nothing; it is refreshed after MeasureSeconds anyway, so a waterline that moves under a standing player is followed.
@@ -246,7 +247,7 @@ public class AxeTool : MonoBehaviour
     void UpdateDigging(bool pick)
     {
         Object target = null;
-        bool bank = false;
+        bool bank = false, ground = false;
         PotteryRules.Dig dig = PotteryRules.Dig.None;
         Vector3 point = Vector3.zero;
         if (player.AimRaycast(reach, out RaycastHit hit))
@@ -278,14 +279,18 @@ public class AxeTool : MonoBehaviour
                 dig = DigAt(hit.point, hit.collider.GetComponentInParent<ClayBank>() != null);
                 bank = PotteryRules.CanDig(dig);
             }
+            // Plain open ground, last of all (terrain digging, 2026-12-24): Dirt, now and then with a Stone.
+            if (!pick && target == null && !bank)
+                ground = DirtRules.IsOpenGround(hit.collider is TerrainCollider, dig != PotteryRules.Dig.None, NearestPileMetres(hit.point), GroundCuts.Blocks(hit.point));
         }
 
-        bool changed = target != otherTarget || bank != diggingBank || dig != diggingKind;
-        if (changed && (target != null || bank))
+        bool changed = target != otherTarget || bank != diggingBank || dig != diggingKind || ground != diggingGround;
+        if (changed && (target != null || bank || ground))
         {
             otherTarget = target;
             diggingBank = bank;
             diggingKind = dig;
+            diggingGround = ground;
             blows = 0f;
         }
         else if (changed && Time.time - lastBlowTime > 4f)
@@ -293,10 +298,11 @@ public class AxeTool : MonoBehaviour
             otherTarget = null;
             diggingBank = false;
             diggingKind = PotteryRules.Dig.None;
+            diggingGround = false;
             blows = 0f;
         }
 
-        if (target == null && !bank)
+        if (target == null && !bank && !ground)
         {
             if (!pick && dig == PotteryRules.Dig.TooDeep)
                 ToolStatus.Report(PotteryRules.DigText(dig)); // a prompt about what is under you, not an idle line
@@ -313,8 +319,65 @@ public class AxeTool : MonoBehaviour
             DigPit(site, point);
         else if (target is PlacedStructure well)
             DigWell(well, point);
-        else
+        else if (bank)
             DigBank(point, dig);
+        else
+            DigGround(point);
+    }
+
+    // How far the nearest pile or building is from a point (metres; far when there are none).
+    static float NearestPileMetres(Vector3 point)
+    {
+        WoodManager wood = WoodManager.Instance;
+        float best = float.MaxValue;
+        if (wood == null)
+            return best;
+        foreach (WoodPileState pile in wood.Piles)
+        {
+            float dx = pile.position.x - point.x, dz = pile.position.z - point.z, d = dx * dx + dz * dz;
+            if (d < best)
+                best = d;
+        }
+        return Mathf.Sqrt(best);
+    }
+
+    // The Shovel on plain open ground (terrain digging, 2026-12-24; Mike: "do both"): DirtRules.GroundBlowsPerDirt blows a Dirt, and one Dirt in about
+    // eight turns up a Stone with it. Into the pack, or dropped beside the homesteader when the pack is full.
+    void DigGround(Vector3 point)
+    {
+        InventoryManager inventory = InventoryManager.Instance;
+        WoodManager wood = WoodManager.Instance;
+        if (inventory == null || ItemDatabase.Get(DirtRules.DirtId) == null)
+            return;
+        float dirtBlows = ToolRules.BlowsNeeded(DirtRules.GroundBlowsPerDirt, Equipped, ironToolBlowFactor);
+        ToolStatus.Report(blows > 0f ? "Digging up Dirt" : "Open ground - hold click to dig up Dirt", blows > 0f ? blows / dirtBlows : -1f);
+        if (!Swing(point, AudioManager.Instance != null ? (System.Action<Vector3>)AudioManager.Instance.PlayDig : null))
+            return;
+        blows += Efficiency;
+        if (blows < dirtBlows)
+            return;
+        ToolEvents.JobFinished();
+
+        blows = 0f;
+        groundDirtDug++;
+        bool stone = DirtRules.StoneWith(groundDirtDug, GroundStoneSeed);
+        Keep(inventory, wood, DirtRules.DirtId);
+        if (stone)
+            Keep(inventory, wood, WoodManager.StoneId);
+        ToolStatus.Flash(stone ? "Dug up a Dirt - and a Stone with it" : "Dug up a Dirt");
+    }
+
+    int groundDirtDug;              // the open-ground Dirt dug this session, for StoneWith
+    const int GroundStoneSeed = 7919;
+
+    // One of an item into the pack, or on the ground beside the homesteader when it won't fit.
+    void Keep(InventoryManager inventory, WoodManager wood, string itemId)
+    {
+        ItemDefinition item = ItemDatabase.Get(itemId);
+        if (item != null && inventory.Player.SpaceFor(item) > 0)
+            inventory.AddToPlayer(itemId, 1);
+        else if (wood != null)
+            wood.DropPile(player.transform.position + player.transform.forward * 0.8f, itemId, 1);
     }
 
     // The Hammer on a fully stocked staged site (Well, Outhouse, Water Barrel, Rain Barrel or Food Cache Site, or the Small Cabin site):
@@ -509,11 +572,33 @@ public class AxeTool : MonoBehaviour
         ToolStatus.Report(state.digProgress > 0f ? (cellar ? "Digging out the cellar" : sawPit ? "Digging the saw pit" : raised ? "Filling the raised bed" : bed ? "Digging the garden bed" : vat ? "Digging the vat pit" : "Digging the well shaft")
                                                  : (cellar ? "Root Cellar site - hold click to dig it out" : sawPit ? "Saw Pit site - hold click to dig the trench" : raised ? "Raised Bed - hold click to fill it with soil" : bed ? "Garden Bed - hold click to dig it" : vat ? "Tanning Vat site - hold click to dig the pit" : "Well site - hold click to dig the shaft"),
                           state.digProgress > 0f ? state.digProgress : -1f);
+        // A Raised Bed is filled with Dirt the homesteader carries, a quarter of the fill each (terrain digging, 2026-12-24): none carried, no blow.
+        InventoryManager inventory = InventoryManager.Instance;
+        int dirtCarried = raised && inventory != null ? inventory.Player.Count(DirtRules.DirtId) : 0;
+        if (raised && dirtCarried <= 0 && GardenRules.RaisedDirtDue(state.digProgress, Mathf.Min(1f, state.digProgress + 0.0002f)) > 0)
+        {
+            ToolStatus.Report(GardenRules.RaisedNeedsDirt);
+            return;
+        }
         if (!Swing(point, AudioManager.Instance != null ? (System.Action<Vector3>)AudioManager.Instance.PlayDig : null))
             return;
 
         float swing = DigSwing;
+        float before = state.digProgress;
         bool finished = rules.DigBlow(state, swing);
+        if (raised)
+        {
+            int due = GardenRules.RaisedDirtDue(before, state.digProgress);
+            if (due > dirtCarried)
+            {
+                state.digProgress = before; // not enough Dirt for this much more: the blow fills nothing
+                ToolStatus.Report(GardenRules.RaisedNeedsDirt);
+                return;
+            }
+            if (due > 0)
+                inventory.RemoveFromPlayer(DirtRules.DirtId, due);
+        }
+        rules.AddDigYield(state, before, state.digProgress); // terrain digging: a Root Cellar's earth and stones heap up beside it
         otherTarget = finished ? null : otherTarget;
         if (finished)
         {
@@ -521,9 +606,9 @@ public class AxeTool : MonoBehaviour
             ToolStatus.Banner(cellar ? RootCellarRules.DugBanner : sawPit ? SawPitRules.DugBanner : raised ? GardenRules.RaisedFilledBanner : bed ? GardenRules.DugBanner : vat ? TanningVatRules.DugBanner : "The shaft is dug - line it with Stone (R stores Stone you carry).", 6f);
             WoodManager.Instance.NotifyChanged(state);
         }
-        else if (Mathf.FloorToInt(state.digProgress * 10f) != Mathf.FloorToInt((state.digProgress - swing / rules.DigBlowsOf(state)) * 10f))
+        else if (before <= 0f || Mathf.FloorToInt(state.digProgress * 10f) != Mathf.FloorToInt(before * 10f))
         {
-            WoodManager.Instance.NotifyChanged(state); // the visible shaft deepens a tenth at a time
+            WoodManager.Instance.NotifyChanged(state); // the visible shaft deepens a tenth at a time; the first blow opens a cellar's hole (GroundCuts)
         }
     }
 

@@ -757,31 +757,77 @@ public static class StructureVisuals
         boxSize = new Vector3(2.1f, 2.4f, 2.1f);
     }
 
-    // The Root Cellar's plot (Food_Spoilage_and_Preservation.md 6): stakes at the corners of the mound's footprint, a rectangle of bare earth that darkens and
-    // widens as it is dug out, the spoil heaped at the back, and the Stone, Logs and Lumber delivered lying at the sides.
+    // The Root Cellar's plot (Food_Spoilage_and_Preservation.md 6; sunk into the ground, terrain digging 2026-12-24): stakes at the dug-out's corners and, as
+    // it is dug, a pit going down to GroundCutRules.DepthAt - earth walls round the passage and the room, a flat floor under the room and a ramp up the
+    // passage to the door face - with the dirt ring (RootCellarRules.ApronStrips) covering the terrain hole's ragged edge. The terrain is opened under it by
+    // GroundCuts; the floor, walls, ramp and ring are Solid (the terrain's own collider has a hole there). The dug earth is its own Dirt Heap beside it
+    // (WellsAndOuthouses.AddDigYield); the Stone, Logs and Lumber delivered lie on the ring.
     static void BuildRootCellarSite(Transform parent, WoodPileState state, Material bark, List<GameObject> pieces, System.Random random, out Vector3 boxCenter, out Vector3 boxSize)
     {
-        float hw = RootCellarRules.OuterHalfWidth, back = RootCellarRules.OuterBack, front = RootCellarRules.FrontZ;
-        foreach (Vector2 corner in new[] { new Vector2(-hw, back), new Vector2(hw, back), new Vector2(-hw, front), new Vector2(hw, front) })
-            Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(corner.x, 0.25f, corner.y), Vector3.zero, new Vector3(0.04f, 0.25f, 0.04f), bark);
-        float dug = Mathf.Clamp01(state.digProgress);
-        float innerDepth = RootCellarRules.InnerFront - RootCellarRules.InnerBack;
-        Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.012f, (RootCellarRules.InnerFront + RootCellarRules.InnerBack) / 2f), Vector3.zero,
-                     new Vector3(RootCellarRules.InnerHalfWidth * 2f * (0.4f + 0.6f * dug), 0.01f, innerDepth * (0.4f + 0.6f * dug)), null), dug > 0f ? Color.Lerp(SoilColor, SootColor, 0.5f * dug) : SoilColor);
-        int heap = Mathf.CeilToInt(dug * 8f);
-        for (int i = 0; i < heap; i++)
-            Tinted(Piece(parent, pieces, PrimitiveType.Sphere, new Vector3(-0.9f + (i % 4) * 0.6f, 0.12f + (i / 4) * 0.18f, back + 0.2f), Vector3.zero, new Vector3(0.55f, 0.3f, 0.45f), null), SoilColor);
+        float ph = RootCellarRules.PassageHalfWidth, hw = RootCellarRules.InnerHalfWidth, door = RootCellarRules.DoorFaceZ;
+        float mid = RootCellarRules.PassageBackZ, back = RootCellarRules.RoomBackZ;
+        float depth = GroundCutRules.DepthAt(state.digProgress, RootCellarRules.FloorDepth);
+        foreach (Vector2 corner in new[] { new Vector2(-hw, back), new Vector2(hw, back), new Vector2(-ph, door), new Vector2(ph, door) })
+            Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(corner.x * 1.15f, 0.25f, corner.y + (corner.y > 0f ? 0.1f : -0.1f)), Vector3.zero, new Vector3(0.04f, 0.25f, 0.04f), bark);
+
+        if (depth <= 0.001f)
+        {
+            // Marked out, not dug yet: the outline in bare earth on the grass.
+            Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.012f, (door + mid) / 2f), Vector3.zero, new Vector3(ph * 2f, 0.01f, door - mid), null), SoilColor);
+            Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.012f, (mid + back) / 2f), Vector3.zero, new Vector3(hw * 2f, 0.01f, mid - back), null), SoilColor);
+            boxCenter = new Vector3(0f, 0.15f, (door + back) / 2f);
+            boxSize = new Vector3(hw * 2f, 0.3f, door - back);
+        }
+        else
+        {
+            Color pit = GroundSkirt.DugEarth * 0.8f;
+            const float wall = 0.2f;
+            // The dirt ring over the terrain hole's edge, lying on the ground (GroundSkirt; solid).
+            GroundSkirt.Ring(parent, pieces, RootCellarRules.ApronStrips(), GroundSkirt.DugEarth);
+            // The earth walls, from the pit's floor up to the ground beside them (higher than the site's own level on a slope): either side of the passage
+            // and of the room, the room's back, and the shoulders where the room is wider than the passage.
+            foreach (float side in new[] { -1f, 1f })
+            {
+                EarthWall(parent, pieces, new CutRect(side * ph + (side < 0f ? -wall : 0f), side * ph + (side < 0f ? 0f : wall), mid, door), -depth, pit);
+                EarthWall(parent, pieces, new CutRect(side * hw + (side < 0f ? -wall : 0f), side * hw + (side < 0f ? 0f : wall), back, mid), -depth, pit);
+                EarthWall(parent, pieces, side < 0f ? new CutRect(-hw - wall, -ph, mid, mid + wall) : new CutRect(ph, hw + wall, mid, mid + wall), -depth, pit);
+            }
+            EarthWall(parent, pieces, new CutRect(-hw - wall, hw + wall, back - wall, back), -depth, pit);
+            // The ramp up the passage, from the pit's floor at the room to the ground at the door face.
+            Tinted(Solid(Sloped(parent, pieces, new Vector3(0f, GroundSkirt.LocalGround(parent, 0f, door), door), new Vector3(0f, -depth, mid), ph * 2f, 0.3f, null)), pit);
+            // The room's floor is the interaction box (what the Shovel and the Hammer are aimed at, from the edge or from down in the pit).
+            Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, -depth - 0.04f, (mid + back) / 2f), Vector3.zero, new Vector3(hw * 2f, 0.1f, mid - back), null), pit * 0.85f);
+            boxCenter = new Vector3(0f, -depth - 0.05f, (mid + back) / 2f);
+            boxSize = new Vector3(hw * 2f, 0.1f, mid - back);
+        }
+
+        // What has been delivered, on the ring: the Stone on the left, the Logs on the right, the Lumber across the front.
         int stone = Mathf.Min(state.Count(RootCellarRules.StoneId), RootCellarRules.SiteStone);
         for (int i = 0; i < stone; i++)
-            Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(-hw - 0.4f, 0.1f + (i / 5) * 0.2f, -1.2f + (i % 5) * 0.32f), new Vector3(0f, i * 23f, 0f), new Vector3(0.28f, 0.18f, 0.24f), null), SlabColor);
+            Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(-1.75f - (i / 5) * 0.3f, GroundSkirt.LocalGround(parent, -1.75f - (i / 5) * 0.3f, -3.3f + (i % 5) * 0.34f) + 0.12f, -3.3f + (i % 5) * 0.34f), new Vector3(0f, i * 23f, 0f), new Vector3(0.28f, 0.18f, 0.24f), null), SlabColor);
         int logs = Mathf.Min(state.Count(RootCellarRules.LogsId), RootCellarRules.SiteLogs);
         for (int i = 0; i < logs; i++)
-            Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(hw + 0.35f + (i % 2) * 0.32f, 0.16f + (i / 2) * 0.3f, -0.5f), new Vector3(90f, 0f, 0f), new Vector3(0.3f, 1.2f, 0.3f), bark);
+            Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(1.6f + (i % 2) * 0.32f, GroundSkirt.LocalGround(parent, 1.75f, -2.3f) + 0.18f + (i / 2) * 0.3f, -2.3f), new Vector3(90f, 0f, 0f), new Vector3(0.3f, 1.2f, 0.3f), bark);
         int lumber = Mathf.Min(state.Count(RootCellarRules.LumberId), RootCellarRules.SiteLumber);
         for (int i = 0; i < lumber; i++)
-            Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(-0.4f + i * 0.26f, 0.04f, front + 0.5f), Vector3.zero, new Vector3(0.22f, 0.05f, 1.6f), null), LumberColor);
-        boxCenter = new Vector3(0f, 0.3f, (back + front) / 2f);
-        boxSize = new Vector3(hw * 2f, 0.7f, front - back);
+            Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(1.5f, GroundSkirt.LocalGround(parent, 1.5f, 1.75f + i * 0.12f) + 0.06f + i * 0.05f, 1.75f + i * 0.12f), Vector3.zero, new Vector3(1.6f, 0.05f, 0.22f), null), LumberColor);
+    }
+
+    // A solid earth wall filling a rectangle of the dug-out's edge (local), from the bottom up to the highest ground beside it.
+    static void EarthWall(Transform parent, List<GameObject> pieces, CutRect r, float bottom, Color color)
+    {
+        float top = GroundSkirt.HighestGround(parent, r) + 0.03f;
+        Tinted(Solid(Piece(parent, pieces, PrimitiveType.Cube, new Vector3((r.minX + r.maxX) / 2f, (top + bottom) / 2f, (r.minZ + r.maxZ) / 2f), Vector3.zero,
+                           new Vector3(r.maxX - r.minX, top - bottom, r.maxZ - r.minZ), null)), color);
+    }
+
+    // A slab whose top face runs from `from` to `to` (local), hanging `depth` below that line: a ramp, a sloped roof or wall.
+    static GameObject Sloped(Transform parent, List<GameObject> pieces, Vector3 from, Vector3 to, float width, float depth, Material material)
+    {
+        Vector3 run = to - from;
+        Quaternion turn = Quaternion.LookRotation(run.normalized, Vector3.up);
+        Vector3 center = (from + to) / 2f - turn * Vector3.up * (depth / 2f);
+        return Piece(parent, pieces, PrimitiveType.Cube, center, turn.eulerAngles, new Vector3(width, depth, run.magnitude), material);
     }
 
     // The Saw Pit's plot: stakes at the trench's corners, the trench darkening and deepening as it is dug, the spoil heaped along the back, and the Logs
@@ -1539,8 +1585,10 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
         // so OverheadCover finds the roof and the prompt shows when any of them is aimed at.
         bool kitchen = state.kind == PileKind.Kitchen;
         box.enabled = !kitchen;
-        // The Workshop keeps its interaction box (the bench) and also has solid posts, back wall and roof.
-        if (!kitchen && state.kind != PileKind.Workshop && state.kind != PileKind.PotterShed && state.kind != PileKind.Smithy && !WoodManager.IsWalkIn(state.kind))
+        // The Workshop keeps its interaction box (the bench) and also has solid posts, back wall and roof. The Root Cellar's pit is walked down into: its
+        // floor, walls, ramp and dirt ring stand in for the terrain's collider, which has a hole there (GroundCuts).
+        if (!kitchen && state.kind != PileKind.Workshop && state.kind != PileKind.PotterShed && state.kind != PileKind.Smithy && state.kind != PileKind.RootCellarSite
+            && !WoodManager.IsWalkIn(state.kind))
             return;
         foreach (GameObject piece in pieces)
         {

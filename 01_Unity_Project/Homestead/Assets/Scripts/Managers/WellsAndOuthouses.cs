@@ -315,8 +315,11 @@ public class WellsAndOuthouses : MonoBehaviour
     }
 
     // What this one site takes in total: its kind's cost, except a Well's Stone lining, which is its own depth's (WellNumbers).
+    // A Root Cellar Site already being hammered (stocked under the cost before the Dirt, terrain digging 2026-12-24) is not asked for Dirt.
     public static WoodStack[] FinishedCostFor(WoodPileState site) =>
-        site.kind == PileKind.WellSite || site.kind == PileKind.Well ? WellCostFor(site) : FinishedCost(site.kind);
+        site.kind == PileKind.WellSite || site.kind == PileKind.Well ? WellCostFor(site)
+        : site.kind == PileKind.RootCellarSite && !RootCellarRules.DirtRequired(site.buildProgress) ? System.Array.FindAll(RootCellarCost(), c => c.itemId != RootCellarRules.DirtId)
+        : FinishedCost(site.kind);
 
     static WoodStack[] Stored(PileKind finished, params (string id, int count)[] fallback)
     {
@@ -374,7 +377,7 @@ public class WellsAndOuthouses : MonoBehaviour
         if (WoodManager.IsGlassSite(site))
             return new[] { new[] { GlassHouseRules.LumberId, GlassHouseRules.StoneId, GlassHouseRules.PaneId, GlassHouseRules.NailsId } }; // all four, in any order
         if (site == PileKind.RootCellarSite)
-            return new[] { new[] { RootCellarRules.StoneId, RootCellarRules.LogsId, RootCellarRules.LumberId } }; // all three, in any order, once it is dug
+            return new[] { new[] { RootCellarRules.StoneId, RootCellarRules.LogsId, RootCellarRules.LumberId, RootCellarRules.DirtId } }; // all four, in any order, once it is dug
         if (site == PileKind.SmithySite)
             return new[] { new[] { SmithyRules.StoneId, SmithyRules.ClayId, SmithyRules.LogsId, SmithyRules.BranchesId, SmithyRules.TallGrassId } }; // all five, in any order
         if (site == PileKind.LeachHopperSite)
@@ -848,12 +851,14 @@ public class WellsAndOuthouses : MonoBehaviour
         new WoodStack { itemId = SmokeRules.LumberId, count = SmokeRules.SiteLumber },
     };
 
-    // A Root Cellar (Food_Spoilage_and_Preservation.md 6): 10 Stone, 8 Logs and 4 Lumber, about 159 kg, after the digging. RootCellarRules has the numbers.
+    // A Root Cellar (Food_Spoilage_and_Preservation.md 6): 10 Stone, 8 Logs and 4 Lumber, about 159 kg, after the digging, and since terrain digging
+    // (2026-12-24) 30 Dirt, the earth heaped back over its roof. RootCellarRules has the numbers.
     public static WoodStack[] RootCellarCost() => new[]
     {
         new WoodStack { itemId = RootCellarRules.StoneId, count = RootCellarRules.SiteStone },
         new WoodStack { itemId = RootCellarRules.LogsId, count = RootCellarRules.SiteLogs },
         new WoodStack { itemId = RootCellarRules.LumberId, count = RootCellarRules.SiteLumber },
+        new WoodStack { itemId = RootCellarRules.DirtId, count = RootCellarRules.SiteDirt },
     };
 
     // A Saw Pit (Saw_Pit_Sawmill_and_Salt_Barrel.md 1): 6 Logs and 4 Branches after the trench. SawPitRules has the numbers.
@@ -2008,6 +2013,67 @@ public class WellsAndOuthouses : MonoBehaviour
         float step = efficiency / DigBlowsOf(site);
         site.digProgress = Mathf.Min(1f, site.digProgress + step);
         return site.digProgress >= 1f;
+    }
+
+    // --- Terrain digging (2026-12-24): the dug earth heaps up beside the hole ---
+
+    public const int CellarDigDirt = 60, CellarDigStone = 10; // a whole Root Cellar dig: half the Dirt goes back over its roof (RootCellarRules.SiteDirt)
+
+    // Heaps what a blow dug out of a Root Cellar Site (from its dig progress before the blow to after it) on the site's Dirt Heap, made beside the hole
+    // on the first blow. The yield follows the progress, not the blows, so an iron Shovel or a save half way through gives the same in the end.
+    // The heap is the site's through its jobCount (no new saved field); taken away and emptied, a new one starts on the next blow.
+    public void AddDigYield(WoodPileState site, float before, float after)
+    {
+        if (site == null || site.kind != PileKind.RootCellarSite)
+            return;
+        WoodManager wood = WoodManager.Instance;
+        if (wood == null)
+            return;
+        (int dirt, int stone) = DirtRules.YieldBetween(before, after, CellarDigDirt, CellarDigStone);
+        if (dirt <= 0 && stone <= 0)
+            return;
+        WoodPileState heap = null;
+        foreach (WoodPileState p in wood.Piles)
+            if (p.kind == PileKind.DirtHeap && p.jobCount == site.id)
+            {
+                heap = p;
+                break;
+            }
+        if (heap == null)
+        {
+            Vector3 spot = HeapSpot(site.position, site.yaw, p => CanPlace(PileKind.DirtHeap, p, site, out _) && (GroundCuts.Instance == null || !GroundCuts.Instance.IsInsideCut(p)));
+            heap = wood.PlaceByCrew(PileKind.DirtHeap, spot, site.yaw);
+            heap.jobCount = site.id;
+        }
+        if (dirt > 0)
+            heap.Add(DirtRules.DirtId, dirt);
+        if (stone > 0)
+            heap.Add(WoodManager.StoneId, stone);
+        wood.NotifyChanged(heap);
+    }
+
+    // Where a Root Cellar Site's Dirt Heap goes: on your right as you face the doorway, past the cellar's apron; if that is not clear, on the left;
+    // then behind it; and if nowhere is clear, on the right anyway.
+    public static Vector3 HeapSpot(Vector3 origin, float yawDeg, System.Func<Vector3, bool> clear)
+    {
+        const float Gap = 1.6f; // half a full heap, and a little
+        var spots = new[]
+        {
+            new Vector2(-(RootCellarRules.ApronHalfWidth + Gap), -1.2f),
+            new Vector2(RootCellarRules.ApronHalfWidth + Gap, -1.2f),
+            new Vector2(0f, RootCellarRules.ApronBackZ - Gap),
+        };
+        Vector3 first = Vector3.zero;
+        for (int i = 0; i < spots.Length; i++)
+        {
+            GroundCutRules.ToWorld(spots[i].x, spots[i].y, origin.x, origin.z, yawDeg, out float x, out float z);
+            var at = new Vector3(x, origin.y, z);
+            if (i == 0)
+                first = at;
+            if (clear == null || clear(at))
+                return at;
+        }
+        return first;
     }
 
     // One Shovel blow on a full Outhouse pit's replacement, scaled by work efficiency; progress is kept on the Outhouse (digProgress,

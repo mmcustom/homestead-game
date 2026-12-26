@@ -39,17 +39,17 @@ public static class CartRules
     public const float SpacingMetres = 1.2f;
 
     // Bulk building goods only: never food, water or tools.
-    static readonly string[] Carried = { LogsId, BranchesId, FirewoodId, StoneId, ClayId, TallGrassId };
+    static readonly string[] Carried = { LogsId, BranchesId, FirewoodId, StoneId, ClayId, TallGrassId, DirtRules.DirtId }; // Dirt: terrain digging, 2026-12-24
 
     public static bool Carries(string itemId) => Array.IndexOf(Carried, itemId) >= 0;
 
     // Shown on the transfer screen when nothing carried fits, and as the refusal for an item the cart does not take.
-    public const string HoldsText = "A Hand Cart holds Logs, Branches, Firewood, Stone, Clay and Tall Grass, up to 100 kg - not food, water or tools.";
+    public const string HoldsText = "A Hand Cart holds Logs, Branches, Firewood, Stone, Clay, Tall Grass and Dirt, up to 100 kg - not food, water or tools.";
 
     // The one-line version for the transfer screen's status line.
-    public const string HoldsShort = "Holds up to 100 kg of Logs, Branches, Firewood, Stone, Clay and Tall Grass.";
+    public const string HoldsShort = "Holds up to 100 kg of Logs, Branches, Firewood, Stone, Clay, Tall Grass and Dirt.";
 
-    public static string DoesntHold(string itemName) => $"the Hand Cart doesn't take {itemName} (Logs, Branches, Firewood, Stone, Clay and Tall Grass only)";
+    public static string DoesntHold(string itemName) => $"the Hand Cart doesn't take {itemName} (Logs, Branches, Firewood, Stone, Clay, Tall Grass and Dirt only)";
 
     // How many whole units of unitKg still fit in a cart already holding loadKg. A tiny tolerance keeps an exact fit (12 Logs = 96 kg, then 4 Branches)
     // from being lost to float error. A weightless or unknown item is limited by nothing but the caller's own count (int.MaxValue).

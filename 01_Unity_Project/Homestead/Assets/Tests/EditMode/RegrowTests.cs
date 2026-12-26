@@ -279,7 +279,7 @@ public class RegrowTests
     {
         Type kind = Find("PileKind");
         string[] names = Enum.GetNames(kind);
-        Assert.That(names.Length, Is.EqualTo(134)); // the Wall Tool Rack (2026-12-23); the Wood Stove and the seven furniture kinds (2026-12-18); // the Rabbitry and its site (L3); // the Milk Stand (L2b); the Goat Shed and its site (L2a)   // +8 (2026-12-12): Split Rail Fence, Fence Site, Fence Supply; the cabin's site and modular cabin; three Step Ladders
+        Assert.That(names.Length, Is.EqualTo(135)); // the Wall Tool Rack (2026-12-23); the Wood Stove and the seven furniture kinds (2026-12-18); // the Rabbitry and its site (L3); // the Milk Stand (L2b); the Goat Shed and its site (L2a)   // +8 (2026-12-12): Split Rail Fence, Fence Site, Fence Supply; the cabin's site and modular cabin; three Step Ladders
         Assert.That(names[0], Is.EqualTo("Felled"));
         Assert.That(names[44], Is.EqualTo("Smithy"), "the Charcoal Pit's two kinds (39, 40), the Bloomery's two (41, 42) and the Smithy's two (43, 44) came after the Kiln (38), and the Compost Bin (45) after them");
         Assert.That((int)Enum.Parse(kind, "Bloomery"), Is.EqualTo(42));

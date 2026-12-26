@@ -128,7 +128,7 @@ public class WallToolRackTests
     public void ItIsAppendedSoOldSavesKeepTheirKinds()
     {
         string wood = SourceText("Scripts/Managers/WoodManager.cs");
-        Assert.That(wood, Does.Contain("CabinWoodStove, CabinFireplace, WallToolRack }"));
+        Assert.That(wood, Does.Contain("CabinWoodStove, CabinFireplace, WallToolRack, DirtHeap }"));
     }
 
     [Test]

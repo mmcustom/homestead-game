@@ -31,6 +31,8 @@ public static class FreeRangeRoam
     {
         if (Animal.IsOverWater(p, out _))
             return false;
+        if (GroundCuts.Covers(p))
+            return false; // a dug site's pit and dirt ring, or a cellar's (terrain digging, 2026-12-24)
         WoodManager wood = WoodManager.Instance;
         if (wood == null)
             return true;

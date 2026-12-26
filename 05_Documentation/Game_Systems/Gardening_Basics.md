@@ -248,6 +248,14 @@ Mike said to proceed as planned, so these numbers are my defaults (*for Mike to 
 
 ---
 
+## 16. Dirt for beds (terrain digging, 2026-12-24)
+
+Mike: Dirt "can be used ... adding topsoil to garden beds". Spec: docs/superpowers/specs/2026-12-24-terrain-digging-design.md. Awaiting Mike's play test.
+
+- **Dirt** (a Material, 10 kg, $1 at the Trading Post, not bought back) comes from digging: a Root Cellar's dig heaps it beside the hole, and the Shovel digs it from plain open ground (4 blows a Dirt, about one in eight with a Stone; not on a bank, in the water, in a cut, or within 1.5 m of anything built). What won't fit in the pack is dropped beside the homesteader.
+- **Raised beds** are filled with Dirt carried: 4 for the whole fill, one a quarter (the first blow takes the first). With none carried the Shovel says "Raised Bed - needs Dirt to fill (dig some up with the Shovel)".
+- **Top-up:** E at a worn bed with 2 Dirt, when there's no Fertilizer or Rabbit Manure to spread, gives back one crop's wear (a third of a spent bed). Fertilizer and Manure are still chosen first.
+
 ## Sources
 
 - Urban Farmer, Ohio frost dates: https://www.ufseeds.com/ohio-vegetable-planting-calendar.html

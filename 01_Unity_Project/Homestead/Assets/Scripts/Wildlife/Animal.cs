@@ -407,7 +407,7 @@ public class Animal : MonoBehaviour
         {
             Vector2 offset = Random.insideUnitCircle * 12f;
             Vector3 candidate = home + new Vector3(offset.x, 0f, offset.y);
-            if (swims == OnWater(candidate))
+            if (swims == OnWater(candidate) && !GroundCuts.Blocks(candidate))
             {
                 target = candidate;
                 state = State.Walk;
@@ -435,9 +435,9 @@ public class Animal : MonoBehaviour
             return;
         }
 
-        // Steer around water rather than into it.
+        // Steer around water, and round a dug cellar's hole, rather than into it.
         Vector3 step = away;
-        if (OnWater(transform.position + step * 3f))
+        if (OnWater(transform.position + step * 3f) || GroundCuts.Blocks(transform.position + step * 3f))
             step = Quaternion.Euler(0f, 70f, 0f) * away;
         MoveToward(transform.position + step * 5f, runSpeed);
         runLeft -= runSpeed * Time.deltaTime;
@@ -465,6 +465,14 @@ public class Animal : MonoBehaviour
         direction.Normalize();
 
         Vector3 next = transform.position + direction * speed * Time.deltaTime;
+        if (!swims && GroundCuts.Blocks(next))
+        {
+            // The edge of a dug cellar's hole (terrain digging, 2026-12-24): turn away, as at water; a wanderer picks somewhere else.
+            transform.rotation = Quaternion.LookRotation(-direction);
+            if (state == State.Walk)
+                EnterIdle();
+            return;
+        }
         next.y = swims ? WaterHeight(next, transform.position.y) : GroundHeight(next);
         if (hops && speed > 0f)
             next.y += Mathf.Abs(Mathf.Sin(Time.time * (speed > walkSpeed ? 14f : 8f))) * 0.12f;

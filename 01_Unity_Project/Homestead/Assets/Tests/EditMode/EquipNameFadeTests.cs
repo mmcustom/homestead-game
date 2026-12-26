@@ -174,7 +174,7 @@ public class EquipNameFadeTests
         string axe = Source("Scripts/Player/AxeTool.cs"), rod = Source("Scripts/Fishing/FishingRod.cs"), weapon = Source("Scripts/Wildlife/HuntingWeapon.cs");
         string drill = Source("Scripts/Survival/BowDrill.cs"), trap = Source("Scripts/Player/TrapSetter.cs"), tap = Source("Scripts/Managers/TapManager.cs"), light = Source("Scripts/Survival/PortableLight.cs");
         // exact counts: every call that was not an idle line is still a plain Report
-        Assert.That(Count(axe, @"ToolStatus\.Report\("), Is.EqualTo(27));     // + the modular cabin's four piece lines and the fence site's two (2026-12-12); + the Circular Saw's two lines (E3); + the crew-held Pole Barn site (B1); + the Saw Pit's sawing line (2026-11-23); + the Draw Knife stripping there (2026-11-25)
+        Assert.That(Count(axe, @"ToolStatus\.Report\("), Is.EqualTo(30));     // + Dirt from open ground and the raised bed's two needs-Dirt lines (2026-12-24); + the modular cabin's four piece lines and the fence site's two (2026-12-12); + the Circular Saw's two lines (E3); + the crew-held Pole Barn site (B1); + the Saw Pit's sawing line (2026-11-23); + the Draw Knife stripping there (2026-11-25)
         Assert.That(Count(axe, @"ToolStatus\.ReportIdle\("), Is.EqualTo(7));  // + the Circular Saw away from a pile (E3); + the Saw Pit with too few Logs; + the Draw Knife away from the pit, and at a pit with no bark left
         Assert.That(Count(rod, @"ToolStatus\.Report\("), Is.EqualTo(6));
         Assert.That(Count(rod, @"ToolStatus\.ReportIdle\("), Is.EqualTo(1));
