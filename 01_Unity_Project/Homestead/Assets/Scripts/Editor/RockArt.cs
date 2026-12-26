@@ -181,8 +181,44 @@ public static class RockArt
         }
         CopyMaterial(NM + "Models/Materials/M_beech_forest_stones_01.mat", StonePath);
         CopyMaterial(NM + "Models/Materials/M_beech_forest_stones_01_Blend_Leaves.mat", BankPath);
+        BuildPileAndItemStones();
         AssetDatabase.SaveAssets();
-        Debug.Log("[RockArt] Rock A, B, C, the four boulders, Stone.mat and StoneBank.mat built from the pack rocks.");
+        Debug.Log("[RockArt] Rock A, B, C, the four boulders, Stone.mat, StoneBank.mat, the pile stones and the Stone item built from the pack rocks.");
+    }
+
+    public const string PileStoneA = "Assets/Resources/Art/stone_pile_a.prefab", PileStoneB = "Assets/Resources/Art/stone_pile_b.prefab";
+    public const string ItemStonePrefab = "Assets/Resources/Art/item_stone.prefab", ItemStoneMesh = ArtFolder + "/Item Stone.asset";
+
+    // The pile stones (WoodPile's swap points: Rock B and Rock A on Stone.mat, no collider) and the carried Stone's model (stone 14 at
+    // the old item's size, 0.213 m across, sitting on its base), put into the existing item_stone prefab so everything using it keeps its link.
+    static void BuildPileAndItemStones()
+    {
+        Material stone = AssetDatabase.LoadAssetAtPath<Material>(StonePath);
+        foreach ((string path, string mesh) in new[] { (PileStoneA, "Rock B"), (PileStoneB, "Rock A") })
+        {
+            var go = new GameObject(System.IO.Path.GetFileNameWithoutExtension(path));
+            go.AddComponent<MeshFilter>().sharedMesh = AssetDatabase.LoadAssetAtPath<Mesh>($"{ArtFolder}/{mesh}.asset");
+            go.AddComponent<MeshRenderer>().sharedMaterial = stone;
+            PrefabUtility.SaveAsPrefabAsset(go, path);
+            Object.DestroyImmediate(go);
+        }
+
+        (Mesh source, Matrix4x4 node) = Find(NM + "Models/beech_forest_stones_01_14.fbx", "beech_forest_stones_01_14_LOD0");
+        Mesh item = Normalise(source, node, ItemStoneMesh, "Item Stone", width: 0.213f, bottom: 0f);
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(ItemStonePrefab) == null)
+            return;
+        GameObject contents = PrefabUtility.LoadPrefabContents(ItemStonePrefab);
+        try
+        {
+            MeshFilter body = contents.GetComponentInChildren<MeshFilter>(true);
+            body.sharedMesh = item;
+            body.GetComponent<MeshRenderer>().sharedMaterial = stone;
+            PrefabUtility.SaveAsPrefabAsset(contents, ItemStonePrefab);
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(contents);
+        }
     }
 
     // One named rock (Rock A, Boulder NM 6, ...) built from its pack mesh and returned; StonePlacer uses this so Place Stone keeps the

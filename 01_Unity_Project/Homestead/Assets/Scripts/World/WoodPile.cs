@@ -1568,13 +1568,40 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
         box.size = new Vector3(size.x + 0.1f, size.y + 0.1f, size.z + 0.1f);
     }
 
-    void Stone(Vector3 position, float size, System.Random random)
+    void Stone(Vector3 position, float size, System.Random random) => MakeStone(transform, position, size, random, pieces);
+
+    // Pile stones (rock art, 2026-12-25): the small forest stones, Resources/Art/stone_pile_a and _b (the swap points, made by Homestead >
+    // Art > Build Rock Art), upright and turned at random; a grey sphere as before when neither loads. Both ways draw the same four random
+    // numbers, so a pile's layout is the same with or without the art. LoadArt is replaceable for tests.
+    public const string PileStoneA = "Art/stone_pile_a", PileStoneB = "Art/stone_pile_b";
+    public static System.Func<string, GameObject> LoadArt = Resources.Load<GameObject>;
+
+    public static GameObject MakeStone(Transform parent, Vector3 position, float size, System.Random random, List<GameObject> pieces)
     {
-        GameObject stone = Piece(PrimitiveType.Sphere, position,
-                                 new Vector3((float)random.NextDouble() * 360f, (float)random.NextDouble() * 360f, 0f),
-                                 new Vector3(size * (0.8f + (float)random.NextDouble() * 0.5f), size * 0.6f, size), null);
-        float g = 0.38f + (float)random.NextDouble() * 0.12f;
-        Tinted(stone, new Color(g, g * 0.98f, g * 0.95f));
+        float a = (float)random.NextDouble(), b = (float)random.NextDouble(), c = (float)random.NextDouble(), d = (float)random.NextDouble();
+        GameObject art = LoadArt(b < 0.5f ? PileStoneA : PileStoneB) ?? LoadArt(b < 0.5f ? PileStoneB : PileStoneA);
+        GameObject stone;
+        if (art != null)
+        {
+            stone = Instantiate(art, parent, false);
+            stone.transform.localPosition = position;
+            stone.transform.localRotation = Quaternion.Euler(0f, a * 360f, 0f);
+            stone.transform.localScale = new Vector3(size * (0.8f + c * 0.5f), size, size);
+        }
+        else
+        {
+            stone = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            Collider collider = stone.GetComponent<Collider>();
+            if (Application.isPlaying) Destroy(collider); else DestroyImmediate(collider);
+            stone.transform.SetParent(parent, false);
+            stone.transform.localPosition = position;
+            stone.transform.localRotation = Quaternion.Euler(a * 360f, b * 360f, 0f);
+            stone.transform.localScale = new Vector3(size * (0.8f + c * 0.5f), size * 0.6f, size);
+            float g = 0.38f + d * 0.12f;
+            Tinted(stone, new Color(g, g * 0.98f, g * 0.95f));
+        }
+        pieces.Add(stone);
+        return stone;
     }
 
     static void Tinted(GameObject piece, Color color)
