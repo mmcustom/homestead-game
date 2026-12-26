@@ -68,6 +68,9 @@ public class BlueprintSiteView : MonoBehaviour
             // A built pair of shutters swings open and shut (2026-12-26).
             if (built && piece.optional && piece.addOn == ShutterRules.AddOn)
                 go.AddComponent<ShutterView>().Bind(s.closed);
+            // A built flower box shows the season's flowers (2026-12-26).
+            if (built && piece.optional && piece.addOn == FlowerBoxRules.AddOn)
+                go.AddComponent<FlowerBoxView>().Bind();
             pieces[piece.id] = go;
             drawnBuilt[piece.id] = built;
         }

@@ -25,7 +25,7 @@ public static class ModularArtBuilder
         "mod_log_wall", "mod_log_wall_side", "mod_log_wall_corner", "mod_log_wall_corner_mirror", "mod_door_wall", "mod_window_wall", "mod_window_wall_side",
         "mod_gable_wall", "mod_gable_window_wall", "mod_roof_frame", "mod_roof", "mod_gable_trim", "mod_front_steps", "mod_cabin_door",
         "mod_fireplace_hearth", "mod_fireplace_chimney",   // the stone Fireplace & Chimney add-on (2026-12-19, Art/Blender_Work/fireplace)
-        "mod_window_shutters", "mod_window_shutters_side",   // the cabin add-ons (2026-12-26, Art/Blender_Work/cabin_addons, from Mike's models)
+        "mod_window_shutters", "mod_window_shutters_side", "mod_window_flowerbox", "mod_window_flowerbox_side",   // the cabin add-ons (2026-12-26, Art/Blender_Work/cabin_addons, from Mike's models)
     };
 
     // Material name in the FBX -> the texture set it uses (null: a plain colour).
@@ -36,6 +36,8 @@ public static class ModularArtBuilder
         { "Material_0", "mod_cabin_door" }, { "mod_window_glass", null }, { "mod_fireplace_stone", "mod_fireplace_stone" },
         { "mod_hearth_stone", "mod_hearth_stone" }, { "mod_mantel_wood", "mod_mantel_wood" },   // the fireplace's inside surround (2026-12-23)
         { "mod_shutter_wood", "mod_shutter_wood" },   // the shutters (2026-12-26)
+        { "mod_flowerbox_wood", "mod_flowerbox_wood" }, { "mod_flowerbox_soil", "mod_flowerbox_soil" },   // the flower boxes (2026-12-26)
+        { "mod_violet", "mod_violet" }, { "mod_violet_faded", "mod_violet_faded" },   // their violets, cut-out cards
     };
 
     // A side wall's window sits half a log higher than a front or back one, and its wall frame faces the other way: its add-ons are the same
@@ -130,6 +132,13 @@ public static class ModularArtBuilder
             mat.SetTexture("_NormalMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Src + set + "_normal.png"));
             mat.SetTexture("_MaskMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Src + set + "_mask.png"));
             mat.SetFloat("_Smoothness", 0.25f);
+            // The flower boxes' violets are cut-out cards (2026-12-26): clipped at their edges and seen from both sides.
+            bool card = set.StartsWith("mod_violet");
+            mat.SetFloat("_AlphaCutoffEnable", card ? 1f : 0f);
+            mat.SetFloat("_AlphaCutoff", 0.5f);
+            mat.SetFloat("_DoubleSidedEnable", card ? 1f : 0f);
+            if (card)
+                UnityEngine.Rendering.HighDefinition.HDMaterial.ValidateMaterial(mat);
         }
         EditorUtility.SetDirty(mat);
         return mat;
