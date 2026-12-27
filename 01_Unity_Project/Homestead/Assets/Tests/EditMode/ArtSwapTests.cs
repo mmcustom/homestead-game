@@ -183,7 +183,7 @@ public class ArtSwapTests
         }
         string source = SourceText("Scripts/World/PlacedStructure.cs");
         int bucket = source.IndexOf("// the bucket on its rope", StringComparison.Ordinal);
-        int water = source.IndexOf("new Vector3(0f, -GroundCutRules.FullDepth(GroundCutRules.WellShape, state.depthToWater) + 0.3f * fill, 0f)", StringComparison.Ordinal); // down the shaft since 2026-12-26
+        int water = source.IndexOf("new Vector3(0f, -GroundCutRules.FullDepth(GroundCutRules.WellShape, state.depthToWater) + 0.03f + 0.3f * fill, 0f)", StringComparison.Ordinal); // down the shaft since 2026-12-26
         Assert.That(bucket > 0 && water > bucket, Is.True, "BuildWell draws the water after every fixed piece");
     }
 

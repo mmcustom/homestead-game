@@ -109,7 +109,7 @@ public class SunkenPitTests
         Assert.That(GroundCutRules.Spacing(GroundCutRules.RootCellarShape, null, 1.5f), Is.EqualTo(0f), "the cellar keeps its own spacing rules");
         Assert.That(GroundCutRules.Spacing(null, null, 1.5f), Is.EqualTo(0f));
         string wood = File.ReadAllText("Assets/Scripts/Managers/WoodManager.cs").Replace("\r\n", "\n");
-        Assert.That(wood, Does.Contain("clearance = Mathf.Max(clearance, GroundCutRules.Spacing(GroundCuts.ShapeOf(kind), GroundCuts.ShapeOf(other.kind), minSpacing / 2f));"));
+        Assert.That(wood, Does.Contain("clearance = Mathf.Max(clearance, GroundCutRules.Spacing(GroundCuts.ShapeOf(kind), GroundCuts.ShapeOf(other.kind), plainHalf));"), "plainHalf is half the ordinary spacing, 0 for a Hand Pump (well shaft review)");
         Assert.That(wood, Does.Contain("if (kind == PileKind.TanningVatSite && FindTree(spot.point, TanningVatRules.ReachMetres) >= 0)"), "no trunk in the vat's pit");
     }
 
@@ -141,7 +141,7 @@ public class SunkenPitTests
         Assert.That(draw, Does.Contain("GroundCutRules.FullDepth(shape, state.depthToWater)"), "a well to its own depth");
         Assert.That(draw, Does.Contain("\"WellLining\""), "the built well's stone lining");
         string well = Body(Placed, "static void BuildWell(", 2600);
-        Assert.That(well, Does.Contain("-GroundCutRules.FullDepth(GroundCutRules.WellShape, state.depthToWater) + 0.3f * fill"), "the water at its real depth");
+        Assert.That(well, Does.Contain("-GroundCutRules.FullDepth(GroundCutRules.WellShape, state.depthToWater) + 0.03f + 0.3f * fill"), "the water at its real depth");
         string site = Body(Placed, "static void BuildSite(", 3600);
         Assert.That(site, Does.Contain("SunkenFloorBox(state, out boxCenter, out boxSize)"));
         Assert.That(Body(Placed, "static bool SunkenFloorBox(", 900), Does.Contain("GroundCutRules.FullDepth(shape, state.depthToWater)"));
@@ -161,5 +161,34 @@ public class SunkenPitTests
     {
         string axe = File.ReadAllText("Assets/Scripts/Player/AxeTool.cs");
         Assert.That(axe, Does.Contain("The shaft is dug, its earth on the Dirt Heap beside it"));
+    }
+
+    // --- Well shaft review fixes (2026-12-27) ---
+
+    // A Hand Pump still goes beside a hand-dug Well (within PumpWellMetres + 1): the well's rim keeps other piles off, but the pump counts no size of its own.
+    [Test]
+    public void AHandPumpStillFitsBesideAWell()
+    {
+        Assert.That(GroundCutRules.Spacing(null, GroundCutRules.WellShape, 0f), Is.LessThan(WateringRules.PumpWellMetres + 1f - 0.5f), "room to place it");
+        string wood = File.ReadAllText("Assets/Scripts/Managers/WoodManager.cs").Replace("\r\n", "\n");
+        Assert.That(wood, Does.Contain("float plainHalf = kind == PileKind.HandPump || other.kind == PileKind.HandPump ? 0f : minSpacing / 2f;"));
+        Assert.That(wood, Does.Contain("GroundCutRules.Spacing(GroundCuts.ShapeOf(kind), GroundCuts.ShapeOf(other.kind), plainHalf)"));
+    }
+
+    // On a slope the lining is laid in narrow segments, each just under its own lowest ground, so no gap opens under the uphill rim.
+    [Test]
+    public void TheLiningFollowsTheSlope()
+    {
+        string draw = Body(Placed, "internal static void DrawSunkenPit(");
+        Assert.That(draw, Does.Contain("for (int s = 0; s < WellLiningSegments; s++)"));
+        Assert.That(Placed, Does.Contain("const int WellLiningSegments = 6;"));
+    }
+
+    // A dry well's water lies just above the shaft's floor, not in it (no flicker).
+    [Test]
+    public void ADryWellsWaterSitsOnTheFloor()
+    {
+        string well = Body(Placed, "static void BuildWell(", 2600);
+        Assert.That(well, Does.Contain("-GroundCutRules.FullDepth(GroundCutRules.WellShape, state.depthToWater) + 0.03f + 0.3f * fill"));
     }
 }

@@ -32,6 +32,7 @@ public static class StructureVisuals
     // The built well's stone lining (the well's shaft, 2026-12-26): its top a hand under the rim, so the sodded ring lies over it; stone grey to
     // match the ring of stones at the top.
     const float WellLiningBelowRim = 0.03f;
+    const int WellLiningSegments = 6;   // per side; each about 0.25 m wide, so on a 30 degree slope the step under the rim stays a hand high
     static readonly Color WellLiningColor = new Color(0.42f, 0.4f, 0.36f);
 
     // Sunken pits (2026-12-26, docs/superpowers/specs/2026-12-26-sunken-saw-pit-and-vat-design.md): once its first Shovel blow lands, a Saw Pit's trench
@@ -65,12 +66,21 @@ public static class StructureVisuals
             foreach (CutRect side in new[] { new CutRect(d.minX - wall, d.maxX + wall, d.minZ - wall, d.minZ), new CutRect(d.minX - wall, d.maxX + wall, d.maxZ, d.maxZ + wall),
                                              new CutRect(d.minX - wall, d.minX, d.minZ, d.maxZ), new CutRect(d.maxX, d.maxX + wall, d.minZ, d.maxZ) })
             {
-                // Under the lowest ground along that side, so on a slope it never stands up through the rim.
-                float top = Mathf.Min(Mathf.Min(GroundSkirt.LocalGround(parent, side.minX, side.minZ), GroundSkirt.LocalGround(parent, side.maxX, side.minZ)),
-                                      Mathf.Min(GroundSkirt.LocalGround(parent, side.minX, side.maxZ), GroundSkirt.LocalGround(parent, side.maxX, side.maxZ))) - WellLiningBelowRim;
-                GameObject slab = Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3((side.minX + side.maxX) / 2f, (top - depth) / 2f, (side.minZ + side.maxZ) / 2f), Vector3.zero,
-                                               new Vector3(side.maxX - side.minX, top + depth, side.maxZ - side.minZ), null), WellLiningColor);
-                slab.name = "WellLining";
+                // Laid in narrow segments along the side, each just under its own lowest ground: on a slope none stands up through the rim, and none
+                // leaves a gap under the uphill rim (final review, 2026-12-27).
+                bool alongX = side.maxX - side.minX >= side.maxZ - side.minZ;
+                for (int s = 0; s < WellLiningSegments; s++)
+                {
+                    float a0 = (float)s / WellLiningSegments, a1 = (float)(s + 1) / WellLiningSegments;
+                    CutRect seg = alongX
+                        ? new CutRect(Mathf.Lerp(side.minX, side.maxX, a0), Mathf.Lerp(side.minX, side.maxX, a1), side.minZ, side.maxZ)
+                        : new CutRect(side.minX, side.maxX, Mathf.Lerp(side.minZ, side.maxZ, a0), Mathf.Lerp(side.minZ, side.maxZ, a1));
+                    float top = Mathf.Min(Mathf.Min(GroundSkirt.LocalGround(parent, seg.minX, seg.minZ), GroundSkirt.LocalGround(parent, seg.maxX, seg.minZ)),
+                                          Mathf.Min(GroundSkirt.LocalGround(parent, seg.minX, seg.maxZ), GroundSkirt.LocalGround(parent, seg.maxX, seg.maxZ))) - WellLiningBelowRim;
+                    GameObject slab = Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3((seg.minX + seg.maxX) / 2f, (top - depth) / 2f, (seg.minZ + seg.maxZ) / 2f), Vector3.zero,
+                                                   new Vector3(seg.maxX - seg.minX, top + depth, seg.maxZ - seg.minZ), null), WellLiningColor);
+                    slab.name = "WellLining";
+                }
             }
         }
         else
@@ -1470,7 +1480,7 @@ public static class StructureVisuals
         float contaminated = state.contaminatedHours > 0f ? 1f : 0f;
         Color water = Color.Lerp(WaterColor, new Color(0.3f, 0.22f, 0.12f), contaminated);
         // Down at the well's own depth to water since the shaft was sunk (2026-12-26), a little higher as it fills.
-        Tinted(Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(0f, -GroundCutRules.FullDepth(GroundCutRules.WellShape, state.depthToWater) + 0.3f * fill, 0f), Vector3.zero, new Vector3(1f, 0.01f, 1f), null), water);
+        Tinted(Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(0f, -GroundCutRules.FullDepth(GroundCutRules.WellShape, state.depthToWater) + 0.03f + 0.3f * fill, 0f), Vector3.zero, new Vector3(1f, 0.01f, 1f), null), water);
 
         boxCenter = new Vector3(0f, 0.6f, 0f);
         boxSize = new Vector3(1.9f, 1.2f, 1.7f);

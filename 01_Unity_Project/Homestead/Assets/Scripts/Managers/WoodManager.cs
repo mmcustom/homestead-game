@@ -3818,7 +3818,9 @@ public class WoodManager : MonoBehaviour, ISaveable
                     ? (cabin || otherIsCabin ? cabinGap : CartRules.SpacingMetres)
                     : Mathf.Max(spacing, otherIsCabin ? cabinGap : minSpacing);
             // A sunken pit keeps its dirt rim clear of its neighbours, and theirs off it (final review, 2026-12-26).
-            clearance = Mathf.Max(clearance, GroundCutRules.Spacing(GroundCuts.ShapeOf(kind), GroundCuts.ShapeOf(other.kind), minSpacing / 2f));
+            // A Hand Pump counts no size of its own, so it still goes beside a hand-dug Well (WateringFittings.PumpSiteOk: within PumpWellMetres + 1).
+            float plainHalf = kind == PileKind.HandPump || other.kind == PileKind.HandPump ? 0f : minSpacing / 2f;
+            clearance = Mathf.Max(clearance, GroundCutRules.Spacing(GroundCuts.ShapeOf(kind), GroundCuts.ShapeOf(other.kind), plainHalf));
             if (Vector3.Distance(other.position, spot.point) < clearance)
             {
                 reason = cabin ? "Too close to another pile or building." : "Too close to another pile.";
