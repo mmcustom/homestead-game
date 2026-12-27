@@ -129,7 +129,7 @@ public class GroundCutRulesTests
 
     // --- The sunken Saw Pit and Tanning Vat (2026-12-26, docs/superpowers/specs/2026-12-26-sunken-saw-pit-and-vat-design.md) ---
 
-    static readonly string[] Pits = { GroundCutRules.SawPitShape, GroundCutRules.TanningVatShape };
+    static readonly string[] Pits = { GroundCutRules.SawPitShape, GroundCutRules.TanningVatShape, GroundCutRules.WellShape };   // the well since 2026-12-26 (the well shaft)
 
     [Test]
     public void TheSawPitAndVatShapes()
@@ -161,7 +161,7 @@ public class GroundCutRulesTests
                     Assert.That(GroundCutRules.CellsInsideApron(cells, apron, ox, oz, yaw, -240f, -240f, Cell), Is.True, $"{shape} yaw {yaw}, shift {shift}");
                 }
             // Each placed piece's own reach (what placement keeps trees and buildings off) covers its rim.
-            float reach = shape == GroundCutRules.SawPitShape ? SawPitRules.ReachMetres : TanningVatRules.ReachMetres;
+            float reach = shape == GroundCutRules.SawPitShape ? SawPitRules.ReachMetres : shape == GroundCutRules.TanningVatShape ? TanningVatRules.ReachMetres : GroundCutRules.ReachOf(shape);
             Assert.That(reach, Is.GreaterThanOrEqualTo(Mathf.Sqrt(apron.maxX * apron.maxX + apron.maxZ * apron.maxZ) - 0.01f), shape);
         }
     }
@@ -202,5 +202,27 @@ public class GroundCutRulesTests
             Assert.That(InAny(guards, dug.minX - 0.1f, 0f) && InAny(guards, dug.maxX + 0.1f, 0f) && InAny(guards, 0f, dug.minZ - 0.1f) && InAny(guards, 0f, dug.maxZ + 0.1f), Is.True, shape);
             Assert.That(InAny(guards, dug.minX - 0.1f, dug.minZ - 0.1f) && InAny(guards, dug.maxX + 0.1f, dug.maxZ + 0.1f), Is.True, shape + ": the corners closed too");
         }
+    }
+
+    // --- The well's shaft (2026-12-26, docs/superpowers/specs/2026-12-26-well-shaft-design.md) ---
+
+    [Test]
+    public void TheWellShape()
+    {
+        CutRect well = GroundCutRules.DugRects(GroundCutRules.WellShape)[0];
+        Assert.That(new[] { well.minX, well.maxX, well.minZ, well.maxZ }, Is.EqualTo(new[] { -0.55f, 0.55f, -0.55f, 0.55f }));
+        Assert.That(GroundCutRules.FullDepth(GroundCutRules.WellShape, 6.2f), Is.EqualTo(6.2f), "the well's own depth to water");
+        Assert.That(GroundCutRules.FullDepth(GroundCutRules.WellShape, 0f), Is.EqualTo(4.5f), "a well from before depth existed");
+        Assert.That(GroundCutRules.WellLegacyDepth, Is.EqualTo(4.5f));
+        Assert.That(GroundCutRules.FullDepth(GroundCutRules.SawPitShape, 6.2f), Is.EqualTo(1.8f), "the pits keep their own depths");
+    }
+
+    [Test]
+    public void WellsKeepOffOtherRims()
+    {
+        float well = GroundCutRules.ReachOf(GroundCutRules.WellShape);
+        Assert.That(GroundCutRules.Spacing(GroundCutRules.WellShape, GroundCutRules.SawPitShape, 1.5f), Is.EqualTo(well + GroundCutRules.ReachOf(GroundCutRules.SawPitShape)).Within(1e-4f));
+        Assert.That(GroundCutRules.Spacing(GroundCutRules.WellShape, null, 1.5f), Is.EqualTo(well + 1.5f).Within(1e-4f));
+        Assert.That(GroundCutRules.Spacing(null, GroundCutRules.WellShape, 1.5f), Is.EqualTo(well + 1.5f).Within(1e-4f));
     }
 }

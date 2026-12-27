@@ -27,6 +27,10 @@ public static class GroundCutRules
     // The sunken Saw Pit's trench and the Tanning Vat's pit (2026-12-26, docs/superpowers/specs/2026-12-26-sunken-saw-pit-and-vat-design.md).
     public const string SawPitShape = "saw_pit";
     public const string TanningVatShape = "tanning_vat";
+    // The hand-dug Well's shaft (2026-12-26, docs/superpowers/specs/2026-12-26-well-shaft-design.md): dug down to the well's own depth to water
+    // (WoodPileState.depthToWater), or this for a well from before depth existed.
+    public const string WellShape = "well";
+    public const float WellLegacyDepth = 4.5f;
     // How wide a guard rail round an open pit is (GuardRects): a low bank of the dug earth, so nobody walks in.
     public const float GuardWidth = 0.2f;
     // Past the hole rects, how far a hole cell's corner can reach at any turn: half a 0.94 m cell's diagonal, and a hair.
@@ -48,6 +52,8 @@ public static class GroundCutRules
             return new[] { new CutRect(-1.5f, 1.5f, -0.55f, 0.55f) };
         if (shape == TanningVatShape)
             return new[] { new CutRect(-0.8f, 0.8f, -0.45f, 0.45f) };
+        if (shape == WellShape)
+            return new[] { new CutRect(-0.55f, 0.55f, -0.55f, 0.55f) };   // the built well's stone ring (radius 0.62 m) covers its corners
         return new CutRect[0];
     }
 
@@ -113,7 +119,7 @@ public static class GroundCutRules
     // plainHalf (half the ordinary spacing), so a pit's dirt rim never runs under or over its neighbour. 0 when neither is a pit: the ordinary rules hold.
     public static float Spacing(string shapeA, string shapeB, float plainHalf)
     {
-        bool pitA = shapeA == SawPitShape || shapeA == TanningVatShape, pitB = shapeB == SawPitShape || shapeB == TanningVatShape;
+        bool pitA = shapeA == SawPitShape || shapeA == TanningVatShape || shapeA == WellShape, pitB = shapeB == SawPitShape || shapeB == TanningVatShape || shapeB == WellShape;
         if (!pitA && !pitB)
             return 0f;
         return (shapeA != null ? ReachOf(shapeA) : plainHalf) + (shapeB != null ? ReachOf(shapeB) : plainHalf);
@@ -121,7 +127,11 @@ public static class GroundCutRules
 
     // How deep a shape is dug when its site is done.
     public static float FullDepth(string shape) =>
-        shape == SawPitShape ? SawPitRules.PitDepth : shape == TanningVatShape ? TanningVatRules.PitDepth : RootCellarRules.FloorDepth;
+        shape == SawPitShape ? SawPitRules.PitDepth : shape == TanningVatShape ? TanningVatRules.PitDepth : shape == WellShape ? WellLegacyDepth : RootCellarRules.FloorDepth;
+
+    // The same for one pile: a well goes down to its own depth to water (0, an old well: WellLegacyDepth); every other shape has one depth.
+    public static float FullDepth(string shape, float depthToWater) =>
+        shape == WellShape ? (depthToWater > 0f ? depthToWater : WellLegacyDepth) : FullDepth(shape);
 
     // The guard rails round an open pit: GuardWidth strips hard against each edge outside the hole, the long sides running over the corners.
     public static CutRect[] GuardRects(string shape)
