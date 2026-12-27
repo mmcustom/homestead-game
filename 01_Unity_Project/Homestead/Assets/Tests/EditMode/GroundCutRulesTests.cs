@@ -126,4 +126,81 @@ public class GroundCutRulesTests
         Assert.That(RootCellarRules.IsInside(0f, 2.5f), Is.False);
         Assert.That(RootCellarRules.IsInside(1.5f, -3f), Is.False);
     }
+
+    // --- The sunken Saw Pit and Tanning Vat (2026-12-26, docs/superpowers/specs/2026-12-26-sunken-saw-pit-and-vat-design.md) ---
+
+    static readonly string[] Pits = { GroundCutRules.SawPitShape, GroundCutRules.TanningVatShape };
+
+    [Test]
+    public void TheSawPitAndVatShapes()
+    {
+        CutRect pit = GroundCutRules.DugRects(GroundCutRules.SawPitShape)[0];
+        Assert.That(new[] { pit.minX, pit.maxX, pit.minZ, pit.maxZ }, Is.EqualTo(new[] { -1.5f, 1.5f, -0.55f, 0.55f }));
+        CutRect vat = GroundCutRules.DugRects(GroundCutRules.TanningVatShape)[0];
+        Assert.That(new[] { vat.minX, vat.maxX, vat.minZ, vat.maxZ }, Is.EqualTo(new[] { -0.8f, 0.8f, -0.45f, 0.45f }));
+        Assert.That(GroundCutRules.FullDepth(GroundCutRules.SawPitShape), Is.EqualTo(1.8f));
+        Assert.That(GroundCutRules.FullDepth(GroundCutRules.TanningVatShape), Is.EqualTo(0.8f));
+        Assert.That(GroundCutRules.FullDepth(GroundCutRules.RootCellarShape), Is.EqualTo(RootCellarRules.FloorDepth));
+        Assert.That(SawPitRules.PitDepth, Is.EqualTo(1.8f));
+        Assert.That(TanningVatRules.PitDepth, Is.EqualTo(0.8f));
+    }
+
+    [Test]
+    public void TheHoleEdgeIsAlwaysUnderTheRim()
+    {
+        foreach (string shape in Pits)
+        {
+            CutRect[] rects = GroundCutRules.HoleRects(shape);
+            CutRect apron = GroundCutRules.ApronRect(shape);
+            foreach (float yaw in new[] { 0f, 17f, 30f, 45f, 90f, 133f })
+                foreach (float shift in new[] { 0f, 0.31f, 0.47f, 0.8f })
+                {
+                    float ox = 10f + shift, oz = -20f + shift * 0.6f;
+                    List<(int x, int z)> cells = GroundCutRules.Cells(rects, ox, oz, yaw, -240f, -240f, Cell, 512);
+                    Assert.That(cells.Count, Is.GreaterThan(0), shape);
+                    Assert.That(GroundCutRules.CellsInsideApron(cells, apron, ox, oz, yaw, -240f, -240f, Cell), Is.True, $"{shape} yaw {yaw}, shift {shift}");
+                }
+            // Each placed piece's own reach (what placement keeps trees and buildings off) covers its rim.
+            float reach = shape == GroundCutRules.SawPitShape ? SawPitRules.ReachMetres : TanningVatRules.ReachMetres;
+            Assert.That(reach, Is.GreaterThanOrEqualTo(Mathf.Sqrt(apron.maxX * apron.maxX + apron.maxZ * apron.maxZ) - 0.01f), shape);
+        }
+    }
+
+    [Test]
+    public void RingStripsLeaveTheHoleOpen()
+    {
+        foreach (string shape in Pits)
+        {
+            CutRect dug = GroundCutRules.DugRects(shape)[0];
+            CutRect apron = GroundCutRules.ApronRect(shape);
+            CutRect[] strips = GroundCutRules.RingStrips(shape);
+            Assert.That(strips.Length, Is.EqualTo(4), shape);
+            for (float x = apron.minX + 0.05f; x < apron.maxX; x += 0.1f)
+                for (float z = apron.minZ + 0.05f; z < apron.maxZ; z += 0.1f)
+                {
+                    bool inDug = dug.Contains(x, z), inRing = InAny(strips, x, z);
+                    Assert.That(inDug ^ inRing, Is.True, $"{shape} ({x:F2}, {z:F2}): in the hole or on the ring, never both or neither");
+                }
+        }
+    }
+
+    [Test]
+    public void GuardsRingTheHole()
+    {
+        foreach (string shape in Pits)
+        {
+            CutRect dug = GroundCutRules.DugRects(shape)[0];
+            CutRect[] guards = GroundCutRules.GuardRects(shape);
+            Assert.That(guards.Length, Is.EqualTo(4), shape);
+            foreach (CutRect g in guards)
+            {
+                Assert.That(Mathf.Min(g.maxX - g.minX, g.maxZ - g.minZ), Is.EqualTo(0.2f).Within(0.001f), shape + ": 0.2 m wide");
+                bool outside = g.maxX <= dug.minX + 0.001f || g.minX >= dug.maxX - 0.001f || g.maxZ <= dug.minZ + 0.001f || g.minZ >= dug.maxZ - 0.001f;
+                Assert.That(outside, Is.True, shape + ": outside the hole");
+            }
+            // Walking at the hole from any side meets a guard first: the points just outside each edge's middle lie on one.
+            Assert.That(InAny(guards, dug.minX - 0.1f, 0f) && InAny(guards, dug.maxX + 0.1f, 0f) && InAny(guards, 0f, dug.minZ - 0.1f) && InAny(guards, 0f, dug.maxZ + 0.1f), Is.True, shape);
+            Assert.That(InAny(guards, dug.minX - 0.1f, dug.minZ - 0.1f) && InAny(guards, dug.maxX + 0.1f, dug.maxZ + 0.1f), Is.True, shape + ": the corners closed too");
+        }
+    }
 }

@@ -1135,6 +1135,8 @@ public class WellsAndOuthouses : MonoBehaviour
             case PileKind.RootCellarSite: return RootCellarRules.ReachMetres;
             case PileKind.SawPit:
             case PileKind.SawPitSite: return SawPitRules.ReachMetres;
+            case PileKind.TanningVat:
+            case PileKind.TanningVatSite: return TanningVatRules.ReachMetres;
             case PileKind.Sawmill:
             case PileKind.SawmillSite: return SawmillRules.ReachMetres;
             case PileKind.WoodShed:

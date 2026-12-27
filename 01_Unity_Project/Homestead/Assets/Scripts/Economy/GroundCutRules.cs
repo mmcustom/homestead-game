@@ -24,6 +24,13 @@ public struct CutRect
 public static class GroundCutRules
 {
     public const string RootCellarShape = "root_cellar";
+    // The sunken Saw Pit's trench and the Tanning Vat's pit (2026-12-26, docs/superpowers/specs/2026-12-26-sunken-saw-pit-and-vat-design.md).
+    public const string SawPitShape = "saw_pit";
+    public const string TanningVatShape = "tanning_vat";
+    // How wide a guard rail round an open pit is (GuardRects): a low bank of the dug earth, so nobody walks in.
+    public const float GuardWidth = 0.2f;
+    // Past the hole rects, how far a hole cell's corner can reach at any turn: half a 0.94 m cell's diagonal, and a hair.
+    const float CellReach = 0.67f;
     // How far past the dug-out a hole cell's centre may lie and still be opened: half a cell's diagonal on the property (0.94 m cells, 0.66 m), and a
     // little over. So every cell that reaches over the dug-out at all is opened and no sliver of grass lies over the steps (play check, 2026-12-24).
     public const float Margin = 0.7f;
@@ -37,6 +44,10 @@ public static class GroundCutRules
                 new CutRect(-RootCellarRules.PassageHalfWidth, RootCellarRules.PassageHalfWidth, RootCellarRules.PassageBackZ, RootCellarRules.DoorFaceZ),
                 new CutRect(-RootCellarRules.InnerHalfWidth, RootCellarRules.InnerHalfWidth, RootCellarRules.RoomBackZ, RootCellarRules.PassageBackZ),
             };
+        if (shape == SawPitShape)
+            return new[] { new CutRect(-1.5f, 1.5f, -0.55f, 0.55f) };
+        if (shape == TanningVatShape)
+            return new[] { new CutRect(-0.8f, 0.8f, -0.45f, 0.45f) };
         return new CutRect[0];
     }
 
@@ -58,10 +69,54 @@ public static class GroundCutRules
     }
 
     // The outer edge of what the building covers on the ground (its apron): every opened cell lies inside it, corners and all.
-    public static CutRect ApronRect(string shape) =>
-        shape == RootCellarShape
-            ? new CutRect(-RootCellarRules.ApronHalfWidth, RootCellarRules.ApronHalfWidth, RootCellarRules.ApronBackZ, RootCellarRules.ApronFrontZ)
-            : new CutRect(0f, 0f, 0f, 0f);
+    // A pit's is its one dug rect grown by the margin and by a cell's reach.
+    public static CutRect ApronRect(string shape)
+    {
+        if (shape == RootCellarShape)
+            return new CutRect(-RootCellarRules.ApronHalfWidth, RootCellarRules.ApronHalfWidth, RootCellarRules.ApronBackZ, RootCellarRules.ApronFrontZ);
+        CutRect[] dug = DugRects(shape);
+        if (dug.Length != 1)
+            return new CutRect(0f, 0f, 0f, 0f);
+        float grow = Margin + CellReach;
+        return new CutRect(dug[0].minX - grow, dug[0].maxX + grow, dug[0].minZ - grow, dug[0].maxZ + grow);
+    }
+
+    // The ground ring round a pit (for GroundSkirt.Ring): the apron less the dug rect, as four strips, the long sides running over the corners.
+    public static CutRect[] RingStrips(string shape)
+    {
+        CutRect[] dug = DugRects(shape);
+        if (shape == RootCellarShape || dug.Length != 1)
+            return new CutRect[0];
+        CutRect d = dug[0], a = ApronRect(shape);
+        return new[]
+        {
+            new CutRect(a.minX, a.maxX, a.minZ, d.minZ),
+            new CutRect(a.minX, a.maxX, d.maxZ, a.maxZ),
+            new CutRect(a.minX, d.minX, d.minZ, d.maxZ),
+            new CutRect(d.maxX, a.maxX, d.minZ, d.maxZ),
+        };
+    }
+
+    // How deep a shape is dug when its site is done.
+    public static float FullDepth(string shape) =>
+        shape == SawPitShape ? SawPitRules.PitDepth : shape == TanningVatShape ? TanningVatRules.PitDepth : RootCellarRules.FloorDepth;
+
+    // The guard rails round an open pit: GuardWidth strips hard against each edge outside the hole, the long sides running over the corners.
+    public static CutRect[] GuardRects(string shape)
+    {
+        CutRect[] dug = DugRects(shape);
+        if (shape == RootCellarShape || dug.Length != 1)
+            return new CutRect[0];
+        CutRect d = dug[0];
+        float w = GuardWidth;
+        return new[]
+        {
+            new CutRect(d.minX - w, d.maxX + w, d.minZ - w, d.minZ),
+            new CutRect(d.minX - w, d.maxX + w, d.maxZ, d.maxZ + w),
+            new CutRect(d.minX - w, d.minX, d.minZ, d.maxZ),
+            new CutRect(d.maxX, d.maxX + w, d.minZ, d.maxZ),
+        };
+    }
 
     // How deep a site is dug at its dig progress (0 to 1).
     public static float DepthAt(float digProgress, float fullDepth) => fullDepth * Math.Max(0f, Math.Min(1f, digProgress));

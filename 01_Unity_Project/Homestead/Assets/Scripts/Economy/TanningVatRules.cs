@@ -53,7 +53,10 @@ public static class TanningVatRules
     // Shovel (it is a sunken trough), the 3 Logs and 2 Clay brought in any order, then hammered up, like the Saw Pit.
     public const int DigBlows = 10;
     public const int BuildBlows = 20;
-    public const float ReachMetres = 1.0f;   // the trough's half-diagonal (1.6 m by 0.9 m), for the trees on its spot
+    // Sunken (2026-12-26): the trough sits in a 0.8 m pit, and its reach is the pit's dirt rim's half-diagonal (GroundCutRules.ApronRect), so nothing is
+    // built or grows on the rim.
+    public const float PitDepth = 0.8f;
+    public const float ReachMetres = 2.84f;
     public static readonly string DugBanner = $"The vat pit is dug - now deliver {Logs} Logs and {Clay} Clay with R, in any order.";
     public const string BuiltMessage = "Tanning Vat built - load Rawhide, Tanbark and water (R), then start the soak (E).";
 

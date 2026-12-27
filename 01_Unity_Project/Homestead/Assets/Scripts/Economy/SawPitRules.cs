@@ -37,7 +37,10 @@ public static class SawPitRules
 
     public const float HalfLength = 1.5f;
     public const float HalfWidth = 0.75f;
-    public const float ReachMetres = 1.7f;
+    // Sunken (2026-12-26): the trench is 1.8 m deep, and the pit's reach is its dirt rim's half-diagonal (GroundCutRules.ApronRect), so nothing is built
+    // or grows on the rim.
+    public const float PitDepth = 1.8f;
+    public const float ReachMetres = 3.46f;
 
     // Logs it still takes, holding logsHeld.
     public static int LogRoom(int logsHeld) => Math.Max(0, LogsCap - Math.Max(0, logsHeld));
