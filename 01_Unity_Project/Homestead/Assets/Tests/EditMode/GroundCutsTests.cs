@@ -113,13 +113,63 @@ public class GroundCutsTests
         Assert.That(Solid(new Vector3(0f, 0f, -2.5f)), Is.False);
     }
 
+    // Sunken pits (2026-12-26): the Saw Pit and Tanning Vat dig too; a Well and a Garden Bed still don't.
     [Test]
-    public void OnlyTheCellarDigsThisRound()
+    public void TheCellarSawPitAndVatDig()
     {
-        Reconcile(Pile(1, "WellSite", Vector3.zero, 0f, 0.5f), Pile(2, "SawPitSite", new Vector3(8f, 0f, 8f), 0f, 0.5f), Pile(3, "GardenBed", new Vector3(-8f, 0f, 8f), 0f, 1f));
+        MethodInfo shapeOf = Cuts.GetMethod("ShapeOf");
+        string Shape(string kind) => (string)shapeOf.Invoke(null, new[] { Enum.Parse(Kind, kind) });
+        Assert.That(Shape("RootCellarSite"), Is.EqualTo("root_cellar"));
+        Assert.That(Shape("RootCellar"), Is.EqualTo("root_cellar"));
+        Assert.That(Shape("SawPitSite"), Is.EqualTo("saw_pit"));
+        Assert.That(Shape("SawPit"), Is.EqualTo("saw_pit"));
+        Assert.That(Shape("TanningVatSite"), Is.EqualTo("tanning_vat"));
+        Assert.That(Shape("TanningVat"), Is.EqualTo("tanning_vat"));
+        Assert.That(Shape("Well"), Is.Null);
+        Reconcile(Pile(1, "WellSite", Vector3.zero, 0f, 0.5f), Pile(3, "GardenBed", new Vector3(-8f, 0f, 8f), 0f, 1f));
         Assert.That(Solid(Vector3.zero), Is.True);
-        Assert.That(Solid(new Vector3(8f, 0f, 8f)), Is.True);
         Assert.That(Solid(new Vector3(-8f, 0f, 8f)), Is.True);
+    }
+
+    [Test]
+    public void BuiltPitsAndVatsOpenAtFullDepth()
+    {
+        object pit = Pile(1, "SawPit", new Vector3(-6f, 0f, 0f), 30f, 0f), vat = Pile(2, "TanningVat", new Vector3(6f, 0f, 6f), 0f, 0f);
+        MethodInfo add = PileState.GetMethod("Add"), count = PileState.GetMethod("Count");
+        add.Invoke(pit, new object[] { "log", 2, 0 });
+        add.Invoke(vat, new object[] { "water", 3, 0 });
+        Reconcile(pit, vat);
+        MethodInfo ground = Cuts.GetMethod("GroundY");
+        Assert.That(Solid(new Vector3(-6f, 0f, 0f)), Is.False, "the saw pit's trench is open");
+        Assert.That(Solid(new Vector3(6f, 0f, 6f)), Is.False, "the vat's pit is open");
+        Assert.That((float)ground.Invoke(cuts, new object[] { new Vector3(-6f, 0f, 0f) }), Is.EqualTo(-1.8f).Within(0.01f));
+        Assert.That((float)ground.Invoke(cuts, new object[] { new Vector3(6f, 0f, 6f) }), Is.EqualTo(-0.8f).Within(0.01f));
+        Assert.That((int)count.Invoke(pit, new object[] { "log" }), Is.EqualTo(2), "what was in it stays");
+        Assert.That((int)count.Invoke(vat, new object[] { "water" }), Is.EqualTo(3));
+    }
+
+    [Test]
+    public void AHalfDugSawPitOpensToItsDepth()
+    {
+        Reconcile(Pile(1, "SawPitSite", Vector3.zero, 0f, 0.5f));
+        Assert.That(Solid(Vector3.zero), Is.False);
+        Assert.That((float)Cuts.GetMethod("GroundY").Invoke(cuts, new object[] { Vector3.zero }), Is.EqualTo(-0.9f).Within(0.01f));
+        Reconcile(Pile(1, "TanningVatSite", Vector3.zero, 0f, 0f));
+        Assert.That(Solid(Vector3.zero), Is.True, "marked out, not dug yet");
+    }
+
+    [Test]
+    public void TakingDownClosesTheGroundAndKeepsTheHeap()
+    {
+        object site = Pile(5, "SawPitSite", Vector3.zero, 0f, 0.5f), heap = Pile(6, "DirtHeap", new Vector3(5f, 0f, 0f), 0f, 0f);
+        PileState.GetField("jobCount").SetValue(heap, 5);
+        Reconcile(site, heap);
+        Assert.That(Solid(Vector3.zero), Is.False);
+        Reconcile(heap);
+        TerrainData d = copy;
+        foreach (bool solid in d.GetHoles(0, 0, d.holesResolution, d.holesResolution))
+            Assert.That(solid, Is.True, "the ground closes over the pit");
+        Assert.That((int)PileState.GetField("jobCount").GetValue(heap), Is.EqualTo(5), "the heap is still the site's");
     }
 
     [Test]

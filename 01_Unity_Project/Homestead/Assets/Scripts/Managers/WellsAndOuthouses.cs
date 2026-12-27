@@ -2019,6 +2019,15 @@ public class WellsAndOuthouses : MonoBehaviour
 
     // --- Terrain digging (2026-12-24): the dug earth heaps up beside the hole ---
 
+    // A whole dig's Dirt and Stone for a site being dug (sunken pits, 2026-12-26): the cellar's 60 and 10, the Saw Pit's trench 20 and 3, the Tanning
+    // Vat's pit 10 and 2. Nothing else heaps.
+    public static (int dirt, int stone) DigYieldOf(PileKind site) =>
+        site == PileKind.RootCellarSite ? (CellarDigDirt, CellarDigStone)
+        : site == PileKind.SawPitSite ? (SawPitDigDirt, SawPitDigStone)
+        : site == PileKind.TanningVatSite ? (VatDigDirt, VatDigStone)
+        : (0, 0);
+    public const int SawPitDigDirt = 20, SawPitDigStone = 3, VatDigDirt = 10, VatDigStone = 2;
+
     public const int CellarDigDirt = 60, CellarDigStone = 10; // a whole Root Cellar dig: half the Dirt goes back over its roof (RootCellarRules.SiteDirt)
 
     // Heaps what a blow dug out of a Root Cellar Site (from its dig progress before the blow to after it) on the site's Dirt Heap, made beside the hole
@@ -2026,12 +2035,13 @@ public class WellsAndOuthouses : MonoBehaviour
     // The heap is the site's through its jobCount (no new saved field); taken away and emptied, a new one starts on the next blow.
     public void AddDigYield(WoodPileState site, float before, float after)
     {
-        if (site == null || site.kind != PileKind.RootCellarSite)
+        (int full, int fullStone) = site != null ? DigYieldOf(site.kind) : (0, 0);
+        if (full <= 0 && fullStone <= 0)
             return;
         WoodManager wood = WoodManager.Instance;
         if (wood == null)
             return;
-        (int dirt, int stone) = DirtRules.YieldBetween(before, after, CellarDigDirt, CellarDigStone);
+        (int dirt, int stone) = DirtRules.YieldBetween(before, after, full, fullStone);
         if (dirt <= 0 && stone <= 0)
             return;
         WoodPileState heap = null;
@@ -2043,7 +2053,7 @@ public class WellsAndOuthouses : MonoBehaviour
             }
         if (heap == null)
         {
-            Vector3 spot = HeapSpot(site.position, site.yaw, p => CanPlace(PileKind.DirtHeap, p, site, out _) && (GroundCuts.Instance == null || !GroundCuts.Instance.IsInsideCut(p)));
+            Vector3 spot = HeapSpot(site.position, site.yaw, GroundCuts.ShapeOf(site.kind), p => CanPlace(PileKind.DirtHeap, p, site, out _) && (GroundCuts.Instance == null || !GroundCuts.Instance.IsInsideCut(p)));
             heap = wood.PlaceByCrew(PileKind.DirtHeap, spot, site.yaw);
             heap.jobCount = site.id;
         }
@@ -2056,15 +2066,26 @@ public class WellsAndOuthouses : MonoBehaviour
 
     // Where a Root Cellar Site's Dirt Heap goes: on your right as you face the doorway, past the cellar's apron; if that is not clear, on the left;
     // then behind it; and if nowhere is clear, on the right anyway.
-    public static Vector3 HeapSpot(Vector3 origin, float yawDeg, System.Func<Vector3, bool> clear)
+    public static Vector3 HeapSpot(Vector3 origin, float yawDeg, System.Func<Vector3, bool> clear) => HeapSpot(origin, yawDeg, GroundCutRules.RootCellarShape, clear);
+
+    // A sunken pit's (2026-12-26): beside its long side, past its dirt rim, on one end, then the other; then behind it.
+    public static Vector3 HeapSpot(Vector3 origin, float yawDeg, string shape, System.Func<Vector3, bool> clear)
     {
         const float Gap = 1.6f; // half a full heap, and a little
-        var spots = new[]
-        {
-            new Vector2(-(RootCellarRules.ApronHalfWidth + Gap), -1.2f),
-            new Vector2(RootCellarRules.ApronHalfWidth + Gap, -1.2f),
-            new Vector2(0f, RootCellarRules.ApronBackZ - Gap),
-        };
+        CutRect apron = GroundCutRules.ApronRect(shape);
+        var spots = shape == GroundCutRules.SawPitShape || shape == GroundCutRules.TanningVatShape
+            ? new[]
+            {
+                new Vector2(apron.maxX + Gap, 0f),
+                new Vector2(apron.minX - Gap, 0f),
+                new Vector2(0f, apron.minZ - Gap),
+            }
+            : new[]
+            {
+                new Vector2(-(RootCellarRules.ApronHalfWidth + Gap), -1.2f),
+                new Vector2(RootCellarRules.ApronHalfWidth + Gap, -1.2f),
+                new Vector2(0f, RootCellarRules.ApronBackZ - Gap),
+            };
         Vector3 first = Vector3.zero;
         for (int i = 0; i < spots.Length; i++)
         {

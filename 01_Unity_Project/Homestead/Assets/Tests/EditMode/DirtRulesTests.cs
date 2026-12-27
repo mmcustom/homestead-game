@@ -107,4 +107,35 @@ public class DirtRulesTests
     {
         Assert.That(KnowHowRules.ForItem(DirtRules.DirtId), Does.Contain(KnowHowRules.DirtTopsoil));
     }
+
+    // Sunken pits (2026-12-26): the Saw Pit and Tanning Vat dig onto a heap of their own too, smaller than the cellar's.
+    [Test]
+    public void DigYieldFollowsTheSite()
+    {
+        Type wells = Find("WellsAndOuthouses"), kind = Find("PileKind");
+        System.Reflection.MethodInfo of = wells.GetMethod("DigYieldOf");
+        (int, int) Of(string k) => ((int, int))of.Invoke(null, new[] { Enum.Parse(kind, k) });
+        Assert.That(Of("RootCellarSite"), Is.EqualTo((60, 10)));
+        Assert.That(Of("SawPitSite"), Is.EqualTo((20, 3)));
+        Assert.That(Of("TanningVatSite"), Is.EqualTo((10, 2)));
+        Assert.That(Of("WellSite"), Is.EqualTo((0, 0)));
+        Assert.That(Of("SawPit"), Is.EqualTo((0, 0)), "only a site being dug");
+    }
+
+    [Test]
+    public void HeapStandsClearOfTheRim()
+    {
+        System.Reflection.MethodInfo spot = Find("WellsAndOuthouses").GetMethod("HeapSpot", new[] { typeof(Vector3), typeof(float), typeof(string), typeof(Func<Vector3, bool>) });
+        var origin = new Vector3(3f, 1f, -4f);
+        foreach (string shape in new[] { GroundCutRules.RootCellarShape, GroundCutRules.SawPitShape, GroundCutRules.TanningVatShape })
+            foreach (float yaw in new[] { 0f, 30f, 90f })
+            {
+                CutRect apron = GroundCutRules.ApronRect(shape);
+                Func<Vector3, bool> any = p => true;
+                var at = (Vector3)spot.Invoke(null, new object[] { origin, yaw, shape, any });
+                GroundCutRules.ToLocal(at.x, at.z, origin.x, origin.z, yaw, out float lx, out float lz);
+                Assert.That(apron.Contains(lx, lz), Is.False, $"{shape} yaw {yaw}");
+                Assert.That(Mathf.Min(Mathf.Abs(lx - apron.minX), Mathf.Abs(lx - apron.maxX), Mathf.Abs(lz - apron.minZ), Mathf.Abs(lz - apron.maxZ)), Is.GreaterThanOrEqualTo(1.5f), $"{shape}: a full heap's half-width past the rim");
+            }
+    }
 }

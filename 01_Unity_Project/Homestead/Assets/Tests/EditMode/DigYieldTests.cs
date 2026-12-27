@@ -13,7 +13,7 @@ public class DigYieldTests
                  .First(t => t.Name == name);
 
     static Vector3 HeapSpot(Vector3 origin, float yaw, Func<Vector3, bool> clear) =>
-        (Vector3)Find("WellsAndOuthouses").GetMethod("HeapSpot", BindingFlags.Public | BindingFlags.Static).Invoke(null, new object[] { origin, yaw, clear });
+        (Vector3)Find("WellsAndOuthouses").GetMethod("HeapSpot", new[] { typeof(Vector3), typeof(float), typeof(Func<Vector3, bool>) }).Invoke(null, new object[] { origin, yaw, clear });
 
     static Vector3 Local(Vector3 world, Vector3 origin, float yaw)
     {
@@ -54,12 +54,12 @@ public class DigYieldTests
     }
 
     [Test]
-    public void OnlyTheCellarSiteMakesAHeap()
+    public void OnlyDugSitesMakeAHeap()
     {
         string src = File.ReadAllText("Assets/Scripts/Managers/WellsAndOuthouses.cs");
         int at = src.IndexOf("public void AddDigYield(");
         Assert.That(at, Is.GreaterThan(0));
-        Assert.That(src.Substring(at, 400), Does.Contain("if (site == null || site.kind != PileKind.RootCellarSite)"));
+        Assert.That(src.Substring(at, 400), Does.Contain("(int full, int fullStone) = site != null ? DigYieldOf(site.kind) : (0, 0);"), "the cellar, saw pit and vat sites (sunken pits, 2026-12-26)");
     }
 
     [Test]

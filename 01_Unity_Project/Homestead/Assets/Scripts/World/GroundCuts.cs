@@ -12,10 +12,16 @@ public class GroundCuts : MonoBehaviour
     public static GroundCuts Instance { get; private set; }
 
     // The kinds that dig into the ground, and their cut's shape. Only the cellar this round (the saw pit, tanning vat and well come later).
-    public static readonly int[] DugKinds = { (int)PileKind.RootCellarSite, (int)PileKind.RootCellar };
+    public static readonly int[] DugKinds = { (int)PileKind.RootCellarSite, (int)PileKind.RootCellar, (int)PileKind.SawPitSite, (int)PileKind.SawPit, (int)PileKind.TanningVatSite, (int)PileKind.TanningVat };
 
     public static string ShapeOf(PileKind kind) =>
-        kind == PileKind.RootCellarSite || kind == PileKind.RootCellar ? GroundCutRules.RootCellarShape : null;
+        kind == PileKind.RootCellarSite || kind == PileKind.RootCellar ? GroundCutRules.RootCellarShape
+        : kind == PileKind.SawPitSite || kind == PileKind.SawPit ? GroundCutRules.SawPitShape
+        : kind == PileKind.TanningVatSite || kind == PileKind.TanningVat ? GroundCutRules.TanningVatShape
+        : null;
+
+    // A site still being dug (its floor at its dig depth), not a finished building.
+    public static bool IsDigSite(PileKind kind) => kind == PileKind.RootCellarSite || kind == PileKind.SawPitSite || kind == PileKind.TanningVatSite;
 
     // The play-time terrain data the holes go on (tests give their own copy).
     public static Func<Terrain, TerrainData> DataOf = RuntimeTerrain.Data;
@@ -104,7 +110,7 @@ public class GroundCuts : MonoBehaviour
         Vector3 at = player.transform.position;
         foreach (Cut c in cuts)
         {
-            if (c.site)
+            if (c.site || c.shape != GroundCutRules.RootCellarShape)
                 continue;
             GroundCutRules.ToLocal(at.x, at.z, c.origin.x, c.origin.z, c.yaw, out float localX, out float localZ);
             if (!RootCellarRules.IsInside(localX, localZ) || at.y < c.origin.y + RootCellarRules.FloorYAt(localZ) + 0.5f)
@@ -150,7 +156,7 @@ public class GroundCuts : MonoBehaviour
                 string shape = pile != null ? ShapeOf(pile.kind) : null;
                 if (shape == null)
                     continue;
-                bool site = pile.kind == PileKind.RootCellarSite;
+                bool site = IsDigSite(pile.kind);
                 if (site && pile.digProgress <= 0f)
                     continue; // marked out, not dug yet
                 cuts.Add(new Cut { pileId = pile.id, origin = pile.position, yaw = pile.yaw, shape = shape, site = site, progress = site ? pile.digProgress : 1f,
@@ -239,7 +245,9 @@ public class GroundCuts : MonoBehaviour
     // A cheap first test: within reach of the cut's origin at all.
     static bool Near(Cut c, Vector3 world)
     {
-        float dx = world.x - c.origin.x, dz = world.z - c.origin.z, reach = RootCellarRules.ReachMetres + 0.5f;
+        // The apron's farthest corner (a sunken Saw Pit's rim reaches further than the cellar's ReachMetres), and a little.
+        float ax = Mathf.Max(-c.apron.minX, c.apron.maxX), az = Mathf.Max(-c.apron.minZ, c.apron.maxZ);
+        float dx = world.x - c.origin.x, dz = world.z - c.origin.z, reach = Mathf.Max(RootCellarRules.ReachMetres, Mathf.Sqrt(ax * ax + az * az)) + 0.5f;
         return dx * dx + dz * dz <= reach * reach;
     }
 
@@ -283,8 +291,8 @@ public class GroundCuts : MonoBehaviour
         foreach (Cut c in cuts)
             if (Inside(c, world, out _, out float localZ))
                 return c.site
-                    ? c.origin.y - GroundCutRules.DepthAt(c.progress, RootCellarRules.FloorDepth)
-                    : c.origin.y + RootCellarRules.FloorYAt(localZ);
+                    ? c.origin.y - GroundCutRules.DepthAt(c.progress, GroundCutRules.FullDepth(c.shape))
+                    : c.shape == GroundCutRules.RootCellarShape ? c.origin.y + RootCellarRules.FloorYAt(localZ) : c.origin.y - GroundCutRules.FullDepth(c.shape);
         Terrain t = terrain != null ? terrain : Terrain.activeTerrain;
         return t != null ? t.SampleHeight(world) + t.transform.position.y : world.y;
     }
