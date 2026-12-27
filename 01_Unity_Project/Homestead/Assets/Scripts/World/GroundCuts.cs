@@ -45,6 +45,31 @@ public class GroundCuts : MonoBehaviour
         public CutRect[] rects; // the hole's (grown by the margin)
         public CutRect[] dug;   // the dug-out's own (what is inside the cut)
         public CutRect apron;   // what the building covers on the ground (the dirt ring and all inside it)
+        public Func<float, float> floorY; // a cut from outside the piles (a trench stretch): its floor below origin.y along local Z; null for a pile's
+    }
+
+    // A cut from outside the piles (trenches, 2026-12-27: Earthworks' dug stretches), in its own space as a pile's is: the hole rects, the dug-out, the
+    // apron over the hole's edge, and its floor's height below origin.y along local Z (0 or less), so a sloped end can be walked.
+    public struct ExternalCut
+    {
+        public Vector3 origin;
+        public float yaw;
+        public CutRect[] rects;
+        public CutRect[] dug;
+        public CutRect apron;
+        public Func<float, float> floorY;
+    }
+
+    readonly Dictionary<string, List<ExternalCut>> external = new Dictionary<string, List<ExternalCut>>();
+
+    // Replaces all of one owner's outside cuts (an empty list closes them); they open with the next Reconcile.
+    public void SetExternal(string owner, IReadOnlyList<ExternalCut> list)
+    {
+        if (list == null || list.Count == 0)
+            external.Remove(owner);
+        else
+            external[owner] = new List<ExternalCut>(list);
+        dirty = true;
     }
 
     readonly List<Cut> cuts = new List<Cut>();
@@ -164,6 +189,9 @@ public class GroundCuts : MonoBehaviour
                 cuts.Add(new Cut { pileId = pile.id, origin = pile.position, yaw = pile.yaw, shape = shape, site = site, progress = site ? pile.digProgress : 1f, fullDepth = GroundCutRules.FullDepth(shape, pile.depthToWater),
                                    rects = GroundCutRules.HoleRects(shape), dug = GroundCutRules.DugRects(shape), apron = GroundCutRules.ApronRect(shape) });
             }
+        foreach (List<ExternalCut> owned in external.Values)
+            foreach (ExternalCut e in owned)
+                cuts.Add(new Cut { pileId = -1, origin = e.origin, yaw = e.yaw, shape = "external", site = false, progress = 1f, rects = e.rects, dug = e.dug, apron = e.apron, floorY = e.floorY });
         HideWhatLivesInCuts();
 
         Terrain t = terrain != null ? terrain : Terrain.activeTerrain;
@@ -292,7 +320,7 @@ public class GroundCuts : MonoBehaviour
     {
         foreach (Cut c in cuts)
             if (Inside(c, world, out _, out float localZ))
-                return c.site
+                return c.floorY != null ? c.origin.y + c.floorY(localZ) : c.site
                     ? c.origin.y - GroundCutRules.DepthAt(c.progress, c.fullDepth)
                     : c.shape == GroundCutRules.RootCellarShape ? c.origin.y + RootCellarRules.FloorYAt(localZ) : c.origin.y - c.fullDepth;
         Terrain t = terrain != null ? terrain : Terrain.activeTerrain;
