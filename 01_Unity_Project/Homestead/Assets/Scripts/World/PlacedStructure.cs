@@ -92,7 +92,7 @@ public static class StructureVisuals
             EarthWall(parent, pieces, new CutRect(d.maxX, d.maxX + wall, d.minZ, d.maxZ), -depth, pit);
         }
         // The floor.
-        Tinted(Solid(Piece(parent, pieces, PrimitiveType.Cube, new Vector3((d.minX + d.maxX) / 2f, -depth - 0.04f, (d.minZ + d.maxZ) / 2f), Vector3.zero,
+        Earth(Solid(Piece(parent, pieces, PrimitiveType.Cube, new Vector3((d.minX + d.maxX) / 2f, -depth - 0.04f, (d.minZ + d.maxZ) / 2f), Vector3.zero,
                            new Vector3(d.maxX - d.minX, 0.1f, d.maxZ - d.minZ), null)), pit * 0.85f);
         // The guard rail: invisible boxes on the rim, solid to the homesteader and to what walks, on Ignore Raycast so the Shovel, the saw and the prompt
         // aim past them. A built Tanning Vat's trough fills its pit, so it has none (its rim is the logs).
@@ -247,11 +247,11 @@ public static class StructureVisuals
         if (state.digProgress > 0f && !shaft)
         {
             float r = 0.35f + 0.3f * Mathf.Clamp01(state.digProgress);
-            Tinted(Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(0f, 0.012f, 0f), Vector3.zero, new Vector3(r * 2f, 0.01f, r * 2f), null), SoilColor);
+            Earth(Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(0f, 0.012f, 0f), Vector3.zero, new Vector3(r * 2f, 0.01f, r * 2f), null), SoilColor);
         }
         int heap = shaft ? 0 : Mathf.CeilToInt(state.digProgress * 6f);
         for (int i = 0; i < heap; i++)
-            Tinted(Piece(parent, pieces, PrimitiveType.Sphere, new Vector3(1.2f + (i % 3) * 0.18f, 0.08f + (i / 3) * 0.1f, -0.2f + (i % 2) * 0.2f), Vector3.zero,
+            Earth(Piece(parent, pieces, PrimitiveType.Sphere, new Vector3(1.2f + (i % 3) * 0.18f, 0.08f + (i / 3) * 0.1f, -0.2f + (i % 2) * 0.2f), Vector3.zero,
                          new Vector3(0.3f, 0.16f, 0.3f), null), SoilColor);
 
         int stones = Mathf.Min(state.Count(WoodManager.StoneId), 12);
@@ -282,7 +282,7 @@ public static class StructureVisuals
     {
         foreach (Vector2 corner in new[] { new Vector2(-half, -half), new Vector2(half, -half), new Vector2(-half, half), new Vector2(half, half) })
             Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(corner.x, 0.25f, corner.y), Vector3.zero, new Vector3(0.04f, 0.25f, 0.04f), bark);
-        Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.01f, 0f), Vector3.zero, new Vector3(half * 1.85f, 0.01f, half * 1.85f), null), SoilColor);
+        Earth(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.01f, 0f), Vector3.zero, new Vector3(half * 1.85f, 0.01f, half * 1.85f), null), SoilColor);
 
         int logs = Mathf.Min(state.Count(WoodManager.LogsId), 4);
         for (int i = 0; i < logs; i++)
@@ -392,7 +392,7 @@ public static class StructureVisuals
     static void BuildWorkshop(Transform parent, WoodPileState state, Material bark, List<GameObject> pieces, System.Random random, out Vector3 boxCenter, out Vector3 boxSize)
     {
         const float halfW = 1.5f, halfD = 1.2f, top = 2.2f, postX = halfW - 0.12f, postZ = halfD - 0.12f;
-        Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.01f, 0f), Vector3.zero, new Vector3(postX * 2f, 0.01f, postZ * 2f), null), SoilColor);
+        Earth(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.01f, 0f), Vector3.zero, new Vector3(postX * 2f, 0.01f, postZ * 2f), null), SoilColor);
 
         foreach (Vector2 corner in new[] { new Vector2(-postX, -postZ), new Vector2(postX, -postZ), new Vector2(-postX, postZ), new Vector2(postX, postZ) })
             Solid(Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(corner.x, top / 2f, corner.y), Vector3.zero, new Vector3(0.18f, top / 2f, 0.18f), bark));
@@ -456,7 +456,7 @@ public static class StructureVisuals
     static void BuildPotterShed(Transform parent, WoodPileState state, Material bark, List<GameObject> pieces, System.Random random, out Vector3 boxCenter, out Vector3 boxSize)
     {
         const float halfW = 1.2f, halfD = 1.0f, top = 2.1f, postX = halfW - 0.12f, postZ = halfD - 0.12f;
-        Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.01f, 0f), Vector3.zero, new Vector3(postX * 2f, 0.01f, postZ * 2f), null), SoilColor);
+        Earth(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.01f, 0f), Vector3.zero, new Vector3(postX * 2f, 0.01f, postZ * 2f), null), SoilColor);
 
         foreach (Vector2 corner in new[] { new Vector2(-postX, -postZ), new Vector2(postX, -postZ), new Vector2(-postX, postZ), new Vector2(postX, postZ) })
             Solid(Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(corner.x, top / 2f, corner.y), Vector3.zero, new Vector3(0.16f, top / 2f, 0.16f), bark));
@@ -615,7 +615,7 @@ public static class StructureVisuals
         CharcoalRules.Phase phase = WellsAndOuthouses.PitPhaseOf(state);
         bool burning = phase == CharcoalRules.Phase.Burning, done = phase == CharcoalRules.Phase.Done;
 
-        Tinted(Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(0f, 0.03f, 0f), Vector3.zero, new Vector3(1.9f, 0.03f, 1.9f), null), EarthColor);
+        Earth(Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(0f, 0.03f, 0f), Vector3.zero, new Vector3(1.9f, 0.03f, 1.9f), null), EarthColor);
         Color mound = burning ? Color.Lerp(ClayColor, SootColor, 0.55f) : done ? Color.Lerp(ClayColor, AshColor, 0.25f) : ClayColor;
         Tinted(Piece(parent, pieces, PrimitiveType.Sphere, Vector3.zero, Vector3.zero, new Vector3(1.5f, 1.6f, 1.5f), null), mound);
         Tinted(Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(0f, 0.8f, 0f), Vector3.zero, new Vector3(0.16f, 0.07f, 0.16f), null), burning ? SootColor : SlabColor); // the vent
@@ -698,7 +698,7 @@ public static class StructureVisuals
         bool working = !string.IsNullOrEmpty(state.jobItem) && state.jobHours > 0f;
         Color glow = Color.Lerp(SootColor, EmberColor, 0.55f);
 
-        Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.01f, 0f), Vector3.zero, new Vector3(postX * 2f, 0.01f, postZ * 2f), null), SoilColor);
+        Earth(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.01f, 0f), Vector3.zero, new Vector3(postX * 2f, 0.01f, postZ * 2f), null), SoilColor);
 
         foreach (Vector2 corner in new[] { new Vector2(-postX, -postZ), new Vector2(postX, -postZ), new Vector2(-postX, postZ), new Vector2(postX, postZ) })
             Solid(Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(corner.x, top / 2f, corner.y), Vector3.zero, new Vector3(0.18f, top / 2f, 0.18f), bark));
@@ -836,7 +836,7 @@ public static class StructureVisuals
         SmokeRules.Phase phase = WellsAndOuthouses.SmokePhaseOf(state);
         bool burning = phase == SmokeRules.Phase.Smoking;
         const float half = 1f, wall = 1.7f, thick = 0.12f;
-        Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.01f, 0f), Vector3.zero, new Vector3(2.1f, 0.02f, 2.1f), null), SoilColor);
+        Earth(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.01f, 0f), Vector3.zero, new Vector3(2.1f, 0.02f, 2.1f), null), SoilColor);
         // The walls: back, left and right whole; the front in two leaves round a 0.7 m doorway, with a lintel.
         Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, wall / 2f, -half), Vector3.zero, new Vector3(2f * half + thick, wall, thick), bark);
         Piece(parent, pieces, PrimitiveType.Cube, new Vector3(-half, wall / 2f, 0f), Vector3.zero, new Vector3(thick, wall, 2f * half - 0.02f), bark);
@@ -884,8 +884,8 @@ public static class StructureVisuals
         if (depth <= 0.001f)
         {
             // Marked out, not dug yet: the outline in bare earth on the grass.
-            Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.012f, (door + mid) / 2f), Vector3.zero, new Vector3(ph * 2f, 0.01f, door - mid), null), SoilColor);
-            Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.012f, (mid + back) / 2f), Vector3.zero, new Vector3(hw * 2f, 0.01f, mid - back), null), SoilColor);
+            Earth(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.012f, (door + mid) / 2f), Vector3.zero, new Vector3(ph * 2f, 0.01f, door - mid), null), SoilColor);
+            Earth(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.012f, (mid + back) / 2f), Vector3.zero, new Vector3(hw * 2f, 0.01f, mid - back), null), SoilColor);
             boxCenter = new Vector3(0f, 0.15f, (door + back) / 2f);
             boxSize = new Vector3(hw * 2f, 0.3f, door - back);
         }
@@ -905,9 +905,9 @@ public static class StructureVisuals
             }
             EarthWall(parent, pieces, new CutRect(-hw - wall, hw + wall, back - wall, back), -depth, pit);
             // The ramp up the passage, from the pit's floor at the room to the ground at the door face.
-            Tinted(Solid(Sloped(parent, pieces, new Vector3(0f, GroundSkirt.LocalGround(parent, 0f, door), door), new Vector3(0f, -depth, mid), ph * 2f, 0.3f, null)), pit);
+            Earth(Solid(Sloped(parent, pieces, new Vector3(0f, GroundSkirt.LocalGround(parent, 0f, door), door), new Vector3(0f, -depth, mid), ph * 2f, 0.3f, null)), pit);
             // The room's floor is the interaction box (what the Shovel and the Hammer are aimed at, from the edge or from down in the pit).
-            Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, -depth - 0.04f, (mid + back) / 2f), Vector3.zero, new Vector3(hw * 2f, 0.1f, mid - back), null), pit * 0.85f);
+            Earth(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, -depth - 0.04f, (mid + back) / 2f), Vector3.zero, new Vector3(hw * 2f, 0.1f, mid - back), null), pit * 0.85f);
             boxCenter = new Vector3(0f, -depth - 0.05f, (mid + back) / 2f);
             boxSize = new Vector3(hw * 2f, 0.1f, mid - back);
         }
@@ -928,7 +928,7 @@ public static class StructureVisuals
     static void EarthWall(Transform parent, List<GameObject> pieces, CutRect r, float bottom, Color color)
     {
         float top = GroundSkirt.HighestGround(parent, r) + 0.03f;
-        Tinted(Solid(Piece(parent, pieces, PrimitiveType.Cube, new Vector3((r.minX + r.maxX) / 2f, (top + bottom) / 2f, (r.minZ + r.maxZ) / 2f), Vector3.zero,
+        Earth(Solid(Piece(parent, pieces, PrimitiveType.Cube, new Vector3((r.minX + r.maxX) / 2f, (top + bottom) / 2f, (r.minZ + r.maxZ) / 2f), Vector3.zero,
                            new Vector3(r.maxX - r.minX, top - bottom, r.maxZ - r.minZ), null)), color);
     }
 
@@ -951,7 +951,7 @@ public static class StructureVisuals
         // Marked out, not dug yet: the trench's outline in bare earth on the grass. Once dug it lies open (DrawSunkenPit) and its earth goes on the
         // site's Dirt Heap beside it (WellsAndOuthouses.AddDigYield).
         if (state.digProgress <= 0f)
-            Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.012f, 0f), Vector3.zero, new Vector3(2f * hl, 0.01f, 1.1f), null), SoilColor);
+            Earth(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.012f, 0f), Vector3.zero, new Vector3(2f * hl, 0.01f, 1.1f), null), SoilColor);
         float end = 2.2f; // on the rim at the ends, past the trench's earth walls
         int logs = Mathf.Min(state.Count(SawPitRules.LogsId), SawPitRules.SiteLogs);
         for (int i = 0; i < logs; i++)
@@ -1125,7 +1125,7 @@ public static class StructureVisuals
             Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(corner.x, 0.2f, corner.y), Vector3.zero, new Vector3(0.04f, 0.2f, 0.04f), bark);
         // Marked out, not dug yet: the pit's outline in bare earth. Once dug it lies open (DrawSunkenPit), its earth on the site's Dirt Heap.
         if (state.digProgress <= 0f)
-            Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.012f, 0f), Vector3.zero, new Vector3(2f * hl, 0.01f, 2f * hw), null), SoilColor);
+            Earth(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.012f, 0f), Vector3.zero, new Vector3(2f * hl, 0.01f, 2f * hw), null), SoilColor);
         int logs = Mathf.Min(state.Count(TanningVatRules.LogsId), TanningVatRules.Logs);
         for (int i = 0; i < logs; i++)
         {
@@ -1316,7 +1316,7 @@ public static class StructureVisuals
         const float x = Setbacks.KitchenLayout.HalfWidth - 0.1f, z = Setbacks.KitchenLayout.HalfDepth - 0.1f;
         foreach (Vector2 corner in new[] { new Vector2(-x, -z), new Vector2(x, -z), new Vector2(-x, z), new Vector2(x, z) })
             Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(corner.x, 0.25f, corner.y), Vector3.zero, new Vector3(0.04f, 0.25f, 0.04f), bark);
-        Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.01f, 0f), Vector3.zero, new Vector3(x * 1.85f, 0.01f, z * 1.85f), null), SoilColor);
+        Earth(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.01f, 0f), Vector3.zero, new Vector3(x * 1.85f, 0.01f, z * 1.85f), null), SoilColor);
 
         bool roofStage = state.kind == PileKind.KitchenRoofSite;
         if (roofStage)
@@ -1349,7 +1349,7 @@ public static class StructureVisuals
     static void BuildKitchen(Transform parent, WoodPileState state, Material bark, List<GameObject> pieces, System.Random random, out Vector3 boxCenter, out Vector3 boxSize)
     {
         const float postX = Setbacks.KitchenLayout.HalfWidth - 0.15f, postZ = Setbacks.KitchenLayout.HalfDepth - 0.15f, top = Setbacks.KitchenLayout.RoofHeight;
-        Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.01f, 0f), Vector3.zero, new Vector3(postX * 2f, 0.01f, postZ * 2f), null), SoilColor);
+        Earth(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.01f, 0f), Vector3.zero, new Vector3(postX * 2f, 0.01f, postZ * 2f), null), SoilColor);
         BuildKitchenHearth(parent, pieces, random);
 
         foreach (Vector2 corner in new[] { new Vector2(-postX, -postZ), new Vector2(postX, -postZ), new Vector2(-postX, postZ), new Vector2(postX, postZ) })
@@ -1505,14 +1505,13 @@ public static class StructureVisuals
         boxSize = new Vector3(1.3f, 2.1f, 1.3f);
     }
 
-    static void Stone(Transform parent, List<GameObject> pieces, Vector3 position, float size, System.Random random)
-    {
-        GameObject stone = Piece(parent, pieces, PrimitiveType.Sphere, position,
-                                 new Vector3((float)random.NextDouble() * 360f, (float)random.NextDouble() * 360f, 0f),
-                                 new Vector3(size * (0.8f + (float)random.NextDouble() * 0.5f), size * 0.6f, size), null);
-        float g = 0.38f + (float)random.NextDouble() * 0.12f;
-        Tinted(stone, new Color(g, g * 0.98f, g * 0.95f));
-    }
+    // A structure's stones (Mike, 2026-12-27: the well site's grey balls and the other drawn stone rings) are the pack's forest stones, the same
+    // ones the Rock Storage and Dirt Heap use (WoodPile.MakeStone), still one piece each so ArtSwap's staticPieces counts hold. The ghost passes no list.
+    static void Stone(Transform parent, List<GameObject> pieces, Vector3 position, float size, System.Random random) =>
+        WoodPile.MakeStone(parent, position, size, random, pieces ?? new List<GameObject>());
+
+    // Bare earth: the real soil (DugEarthLook, 2026-12-27), or the flat colour without it.
+    static GameObject Earth(GameObject piece, Color color) => DugEarthLook.Apply(piece, color) ? piece : Tinted(piece, color);
 
     static GameObject Tinted(GameObject piece, Color color)
     {

@@ -1220,7 +1220,7 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
         foreach (float y in new[] { 0.7f, 1.3f })
             Piece(PrimitiveType.Cube, new Vector3(0f, floor + y, back + 0.22f), Vector3.zero, new Vector3(hw * 2f - 0.1f, 0.04f, 0.4f), bark);
         // 34: the packed earth floor.
-        Tinted(Piece(PrimitiveType.Cube, new Vector3(0f, floor + 0.01f, roomZ), Vector3.zero, new Vector3(hw * 2f, 0.02f, roomDepth), null), EarthColor * 0.8f);
+        Earth(Piece(PrimitiveType.Cube, new Vector3(0f, floor + 0.01f, roomZ), Vector3.zero, new Vector3(hw * 2f, 0.02f, roomDepth), null), EarthColor * 0.8f);
         // 35: the ring round it all, lying on the ground and solid (the terrain's own collider has its hole there), grassed over now it is built.
         GroundSkirt.Ring(transform, pieces, RootCellarRules.ApronStrips(), GroundSkirt.DugEarth, landing: true, grassed: true);
 
@@ -1363,6 +1363,14 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
         int grass = Mathf.Min(state.Count(WoodManager.TallGrassId), 6);
         for (int i = 0; i < grass; i++)
             Tinted(Piece(PrimitiveType.Cylinder, new Vector3(-0.3f + (i % 3) * 0.3f, bedY + 0.2f + (i / 3) * 0.05f, 0.75f - (i % 2) * 0.1f), new Vector3(80f, (i * 25f) % 60f - 30f, 0f), new Vector3(0.05f, 0.4f, 0.05f), null), new Color(0.55f, 0.55f, 0.28f));
+        // Dirt (Mike, 2026-12-27: it never showed in the cart): loose earth heaped in the bed, from a low spread for one load up to a heap over the
+        // sides at ten (a full cart: 100 kg at 10 kg a load).
+        int dirt = state.Count(DirtRules.DirtId);
+        if (dirt > 0)
+        {
+            float full = Mathf.Clamp01(dirt / (CartRules.CapacityKg / DirtRules.DirtKg));
+            EarthHeap(new Vector3(0f, bedY + 0.02f, 0.05f), 0f, new Vector3(0.86f, 0.08f + 0.36f * full, 1.44f), 1, GroundSkirt.DugEarth);
+        }
 
         // The root box is the bed and wheels only; the handles have their own collider behind it (CartHandle), so looking at the bed opens the load
         // and looking at the handles grabs the cart, and neither ray is swallowed by a box that covers both.
@@ -1425,13 +1433,14 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
         int dirt = state.Count(DirtRules.DirtId), stones = state.Count(WoodManager.StoneId);
         float s = DirtRules.HeapScale(dirt, stones);
         const float FullWidth = 2.6f, FullHeight = 1.1f;
-        Tinted(Piece(PrimitiveType.Sphere, new Vector3(0f, 0f, 0f), new Vector3(0f, (float)random.NextDouble() * 360f, 0f),
-                     new Vector3(FullWidth * s, FullHeight * s * 2f, FullWidth * s * 0.85f), null), EarthColor);
+        // Loose earth, not a dome (Mike, 2026-12-27): a lumpy heap with a ragged foot, in the soil every dug piece wears. Fresh earth's own shade.
+        EarthHeap(Vector3.zero, (float)random.NextDouble() * 360f, new Vector3(FullWidth * s, FullHeight * s, FullWidth * s * 0.85f), random.Next(DugEarthLook.HeapVariants), GroundSkirt.DugEarth);
         for (int i = 0; i < Mathf.Min(stones, 12); i++)
         {
             float a = (float)random.NextDouble() * Mathf.PI * 2f;
             float r = (float)random.NextDouble() * 0.35f * FullWidth * s;
-            float up = FullHeight * s * Mathf.Sqrt(Mathf.Max(0f, 1f - (r / (0.5f * FullWidth * s)) * (r / (0.5f * FullWidth * s))));
+            float f = r / (0.5f * FullWidth * s);
+            float up = FullHeight * s * 0.92f * Mathf.Pow(Mathf.Max(0f, 1f - f * f), 1.25f); // bedded in the heap's slumped profile (DugEarthLook)
             Stone(new Vector3(Mathf.Cos(a) * r, up, Mathf.Sin(a) * r), 0.22f, random);
         }
         box.center = new Vector3(0f, FullHeight * s * 0.5f, 0f);
@@ -1686,6 +1695,23 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
         }
         pieces.Add(stone);
         return stone;
+    }
+
+    // Bare earth: the real soil (DugEarthLook, 2026-12-27), or the flat colour without it.
+    static void Earth(GameObject piece, Color color)
+    {
+        if (!DugEarthLook.Apply(piece, color))
+            Tinted(piece, color);
+    }
+
+    // Loose earth in a heap (DugEarthLook.HeapMesh): 1 across and 1 high, its base on `position`, scaled to `size`.
+    GameObject EarthHeap(Vector3 position, float yaw, Vector3 size, int variant, Color color)
+    {
+        GameObject heap = Piece(PrimitiveType.Cube, position, new Vector3(0f, yaw, 0f), size, null);
+        heap.name = "Earth Heap";
+        heap.GetComponent<MeshFilter>().sharedMesh = DugEarthLook.HeapMesh(variant);
+        Earth(heap, color);
+        return heap;
     }
 
     static void Tinted(GameObject piece, Color color)

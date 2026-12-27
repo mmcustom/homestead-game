@@ -205,10 +205,14 @@ public class GroundSkirt : MonoBehaviour
         skirt.mesh = mesh;
         if (solid)
             piece.AddComponent<MeshCollider>().sharedMesh = mesh;
-        var block = new MaterialPropertyBlock();
-        block.SetColor("_BaseColor", color);
-        block.SetFloat("_Smoothness", 0.08f); // earth is dull: no sun glare off the ring
-        piece.GetComponent<MeshRenderer>().SetPropertyBlock(block);
+        // Bare earth wears the real soil (DugEarthLook, 2026-12-27); a sodded piece is dressed from the field below, so it keeps the plain material.
+        if (dress || !DugEarthLook.Apply(piece, color))
+        {
+            var block = new MaterialPropertyBlock();
+            block.SetColor("_BaseColor", color);
+            block.SetFloat("_Smoothness", 0.08f); // earth is dull: no sun glare off the ring
+            piece.GetComponent<MeshRenderer>().SetPropertyBlock(block);
+        }
         if (dress)
         {
             skirt.dressed = true;
