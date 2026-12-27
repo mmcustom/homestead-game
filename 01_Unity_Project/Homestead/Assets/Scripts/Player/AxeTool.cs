@@ -81,6 +81,7 @@ public class AxeTool : MonoBehaviour
     [SerializeField, Min(0.1f)] float splitLogSeconds = 4f, splitBranchesSeconds = 2f;
 
     InputAction attack;
+    InputAction alt;   // R (Player/InteractAlt): with the Shovel on open ground and nothing else in focus, heaps carried Dirt (free digging, 2026-12-27)
     float nextSwing;
 
     // The tree or pile being worked, and how far along.
@@ -124,6 +125,7 @@ public class AxeTool : MonoBehaviour
         if (player == null)
             player = GetComponent<PlayerController>();
         attack = InputSystem.actions != null ? InputSystem.actions.FindAction("Player/Attack") : null;
+        alt = InputSystem.actions != null ? InputSystem.actions.FindAction("Player/InteractAlt", false) : null;
     }
 
     void OnEnable() => Instance = this;
@@ -322,7 +324,43 @@ public class AxeTool : MonoBehaviour
         else if (bank)
             DigBank(point, dig);
         else
-            DigGround(point);
+        {
+            // Free digging (2026-12-27): not beside anything built, a tree or water (EarthworksBlockers says why).
+            string why = Earthworks.Instance != null ? EarthworksBlockers.Why(point) : null;
+            if (why != null)
+                ToolStatus.Report("Open ground - " + why);
+            else if (HeapWanted)
+                HeapGround(point);
+            else
+                DigGround(point);
+        }
+    }
+
+    // R held with the Shovel on open ground, the click not, and nothing else in focus for R to act on.
+    bool HeapWanted => alt != null && alt.IsPressed() && (attack == null || !attack.IsPressed()) && (player == null || player.Focus == null);
+
+    // R with the Shovel on open ground (free digging, 2026-12-27): one carried Dirt a blow heaps the ground there (Earthworks.TryBuild), up to 2 m.
+    // The Dirt is spent only when the ground rises.
+    void HeapGround(Vector3 point)
+    {
+        InventoryManager inventory = InventoryManager.Instance;
+        if (inventory == null || Earthworks.Instance == null)
+            return;
+        if (inventory.Player.Count(DirtRules.DirtId) <= 0)
+        {
+            ToolStatus.Report("Open ground - " + DirtRules.NeedsDirt);
+            return;
+        }
+        ToolStatus.Report("Heaping Dirt");
+        if (!Swing(point, AudioManager.Instance != null ? (System.Action<Vector3>)AudioManager.Instance.PlayDig : null, alt))
+            return;
+        if (!Earthworks.Instance.TryBuild(point))
+        {
+            ToolStatus.Flash(Earthworks.Instance.LastRefusal ?? DirtRules.AtTheLimitUp);
+            return;
+        }
+        inventory.RemoveFromPlayer(DirtRules.DirtId, 1);
+        ToolStatus.Flash("Heaped a Dirt");
     }
 
     // How far the nearest pile or building is from a point (metres; far when there are none).
@@ -350,12 +388,21 @@ public class AxeTool : MonoBehaviour
         if (inventory == null || ItemDatabase.Get(DirtRules.DirtId) == null)
             return;
         float dirtBlows = ToolRules.BlowsNeeded(DirtRules.GroundBlowsPerDirt, Equipped, ironToolBlowFactor);
-        ToolStatus.Report(blows > 0f ? "Digging up Dirt" : "Open ground - hold click to dig up Dirt", blows > 0f ? blows / dirtBlows : -1f);
+        bool carrying = inventory.Player.Count(DirtRules.DirtId) > 0;
+        ToolStatus.Report(blows > 0f ? "Digging up Dirt" : carrying ? "Open ground - hold click to dig up Dirt, hold R to heap Dirt" : "Open ground - hold click to dig up Dirt",
+                          blows > 0f ? blows / dirtBlows : -1f);
         if (!Swing(point, AudioManager.Instance != null ? (System.Action<Vector3>)AudioManager.Instance.PlayDig : null))
             return;
         blows += Efficiency;
         if (blows < dirtBlows)
             return;
+        // Free digging (2026-12-27): the Dirt comes out of the ground, which goes down with it; none once it is as deep as it may go.
+        if (Earthworks.Instance != null && !Earthworks.Instance.TryDig(point))
+        {
+            blows = 0f;
+            ToolStatus.Flash(Earthworks.Instance.LastRefusal ?? DirtRules.AtTheLimitDown);
+            return;
+        }
         ToolEvents.JobFinished();
 
         blows = 0f;
@@ -963,9 +1010,10 @@ public class AxeTool : MonoBehaviour
             audio.PlayChop(at);
     }
 
-    bool Swing(Vector3 point, System.Action<Vector3> sound = null)
+    // held: the key that drives this swing (R for heaping Dirt); the attack button by default.
+    bool Swing(Vector3 point, System.Action<Vector3> sound = null, InputAction held = null)
     {
-        if (!attack.IsPressed() || Time.time < nextSwing)
+        if (!(held ?? attack).IsPressed() || Time.time < nextSwing)
             return false;
         // A cordless tool (E3) runs off its Battery Pack: no charge, no blow; and it takes half the effort.
         string tool = Equipped;

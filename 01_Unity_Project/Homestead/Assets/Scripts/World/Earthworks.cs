@@ -23,7 +23,13 @@ public class Earthworks : MonoBehaviour, ISaveable
     public static Func<Terrain, TerrainData> DataOf = RuntimeTerrain.Data;
     public static Func<Terrain, TerrainData> OriginalOf = t => t.TryGetComponent(out RuntimeTerrain owner) && owner.Source != null ? owner.Source : t.terrainData;
 
+    // Why a point may not move (EarthworksBlockers.Protected; replaceable for tests): a dig or heap that would move one is refused whole.
+    public static Func<Vector3, string> ProtectedAt = EarthworksBlockers.Protected;
+
     public Terrain terrain;
+
+    // Why the last dig or heap was refused (DirtRules' words): the limit, or what its slump would have reached.
+    public string LastRefusal { get; private set; }
 
     // The world-space area whose ground just changed.
     public event Action<Bounds> GroundChanged;
@@ -129,7 +135,29 @@ public class Earthworks : MonoBehaviour, ISaveable
             }
         bool changed = digging ? EarthworksRules.Dig(metres, original, x - x0, z - z0) : EarthworksRules.Build(metres, original, x - x0, z - z0);
         if (!changed)
+        {
+            LastRefusal = digging ? DirtRules.AtTheLimitDown : DirtRules.AtTheLimitUp;
             return false;
+        }
+        // Every point that would move, slump and all, must be free to: nothing built on it, no trunk or water's edge beside it.
+        if (ProtectedAt != null)
+        {
+            Vector3 corner = t.transform.position;
+            float sx = data.size.x / (res - 1), sz = data.size.z / (res - 1);
+            for (int j = 0; j < h; j++)
+                for (int i = 0; i < w; i++)
+                {
+                    if (Mathf.Abs(metres[j, i] - now[j, i] * scale) < 1e-5f)
+                        continue;
+                    string why = ProtectedAt(new Vector3(corner.x + (x0 + i) * sx, corner.y + now[j, i] * scale, corner.z + (z0 + j) * sz));
+                    if (why != null)
+                    {
+                        LastRefusal = why;
+                        return false;
+                    }
+                }
+        }
+        LastRefusal = null;
         for (int j = 0; j < h; j++)
             for (int i = 0; i < w; i++)
             {
