@@ -33,11 +33,9 @@ public class HandsLookH2aTests
         StringAssert.Contains("HandsLookManager.Instance.ResetForNewGame()", game);
         string manager = Source("Scripts/Managers/HandsLookManager.cs");
         StringAssert.Contains("ISaveable.SaveKey => \"handslook\"", manager);
-        // New Game asks Male or Female now, on Medium skin (2026-12-23); the skin tone is changed in the pause menu.
+        // New Game asks Male or Female now, on Medium skin (2026-12-23). The pause menu's Arms panel was removed (Mike, 2026-12-27; player
+        // characterization comes later), so the saved look is kept as it is (DirtWellPolishTests).
         StringAssert.Contains("HandsLookManager.PendingNewGame = HomesteaderRules.NewGameLook(chosenArms);", Source("Scripts/UI/MainMenuController.cs"));
-        string pause = Source("Scripts/UI/PauseMenuController.cs");
-        StringAssert.Contains("BuildArmsButton();", pause);
-        StringAssert.Contains("HandsLookManager.Instance.Set(look)", pause);
         string hands = Source("Scripts/Player/PlayerHands.cs");
         StringAssert.Contains("RefreshLook(); // new hands H2a", hands);
         StringAssert.Contains("HandsLookRules.SkinMaterial(shownLook)", hands);
