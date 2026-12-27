@@ -45,6 +45,7 @@ public static class DirtRules
     public const string AtTheLimitDown = "as deep as you can dig here";
     public const string AtTheLimitUp = "as high as you can heap it here";
     public const string NeedsDirt = "needs Dirt: dig some up with the Shovel";
+    public const string OnTrenchLine = "can't dig on the trench line";
     public const float PileClearMetres = 1.5f;    // not right up against anything built or piled
 
     // Whether the Shovel's aim point is open ground to dig Dirt from: the terrain itself, not a bank or the water (Clay and Sand are dug there), nothing

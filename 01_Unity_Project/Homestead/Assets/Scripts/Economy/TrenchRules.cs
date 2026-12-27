@@ -27,6 +27,14 @@ public static class TrenchRules
     public const string LegTooShort = "each stretch must be at least 1 m";
     public const string TooLong = "a trench can be at most 80 m";
     public const string CrossesItself = "the trench can't cross itself";
+    // Where the staked line meets the world (Earthworks.TrenchLayoutProblem).
+    public const string SomethingBuilt = "something built is in the way";
+    public const string NearWater = "too near the water";
+    public const string TooCloseToTree = "too close to a tree";
+    public const string TooSteep = "too steep for a trench";
+    public const string CrossesATrench = "it would cross another trench";
+    public const string OnACut = "the ground there is already dug";
+    public const float LineClear = 1.6f;        // free digging and other trenches keep this far from a trench's line (its dirt apron's reach)
 
     public static float Depth(Kind kind) => kind == Kind.Pipe ? 1.0f : 0.6f;
     public static int Blows(Kind kind) => kind == Kind.Pipe ? 10 : 6;

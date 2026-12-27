@@ -9,6 +9,36 @@ public class EarthworksSaveData
     public List<int> points;    // z * resolution + x
     public List<float> change;  // metres above (+) or below (-) the untouched ground
     public List<float> fresh;   // game days outside Winter since the point last changed (its soil grasses back from 30 to 40)
+    public List<TrenchSave> trenches; // the trenches (2026-12-27): absent in an older save
+}
+
+// One trench (TrenchRules): its kind, its staked points (world x, z), and per stretch (TrenchRules.Stretches) whether it is dug and whether it is filled
+// back in, and how many days its filled ridge has been settling; the spoil bank pile holding its earth; and, reserved for the utilities rounds, what is laid in it.
+[Serializable]
+public class TrenchSave
+{
+    public int id;
+    public int kind;
+    public List<float> xs = new List<float>();
+    public List<float> zs = new List<float>();
+    public List<bool> dug = new List<bool>();
+    public List<bool> filled = new List<bool>();
+    public List<float> ridgeDays = new List<float>();
+    public int spoilPileId;
+    public string laid = "";
+
+    public TrenchRules.Kind Kind => (TrenchRules.Kind)kind;
+
+    public List<(float x, float z)> Points
+    {
+        get
+        {
+            var list = new List<(float x, float z)>();
+            for (int i = 0; i < xs.Count && i < zs.Count; i++)
+                list.Add((xs[i], zs[i]));
+            return list;
+        }
+    }
 }
 
 // Free Shovel digging (2026-12-27, docs/superpowers/specs/2026-12-27-free-digging-and-trenches-design.md): the ground the homesteader has dug down or
@@ -76,7 +106,147 @@ public class Earthworks : MonoBehaviour, ISaveable
         // A new world (a load or a new game) makes a new terrain copy: put the kept changes on it.
         Terrain t = Ground();
         if (t != null && DataOf(t) != appliedTo)
+        {
             ApplyAll();
+            cutsPending = true;
+        }
+        if (cutsPending && GroundCuts.Instance != null)
+            RefreshTrenchCuts();
+    }
+
+    // --- Trenches (2026-12-27) ---
+
+    readonly List<TrenchSave> trenches = new List<TrenchSave>();
+    int nextTrenchId = 1;
+    bool cutsPending = true;
+
+    public IReadOnlyList<TrenchSave> Trenches => trenches;
+
+    // Raised when a trench is laid out, dug, filled or taken up (its stakes, cuts and spoil bank redraw).
+    public event Action TrenchesChanged;
+
+    public TrenchSave TrenchById(int id) => trenches.Find(t => t.id == id);
+
+    // A staked line becomes a trench, nothing dug yet.
+    public TrenchSave AddTrench(TrenchRules.Kind kind, List<(float x, float z)> points)
+    {
+        int stretches = TrenchRules.Stretches(points).Count;
+        var trench = new TrenchSave { id = nextTrenchId++, kind = (int)kind };
+        foreach ((float x, float z) p in points)
+        {
+            trench.xs.Add(p.x);
+            trench.zs.Add(p.z);
+        }
+        for (int i = 0; i < stretches; i++)
+        {
+            trench.dug.Add(false);
+            trench.filled.Add(false);
+            trench.ridgeDays.Add(0f);
+        }
+        trenches.Add(trench);
+        TrenchChanged();
+        return trench;
+    }
+
+    public void RemoveTrench(int id)
+    {
+        if (trenches.RemoveAll(t => t.id == id) > 0)
+            TrenchChanged();
+    }
+
+    // Its cuts follow (GroundCuts) and its stakes, walls and spoil bank redraw.
+    public void TrenchChanged()
+    {
+        RefreshTrenchCuts();
+        TrenchesChanged?.Invoke();
+    }
+
+    // Every dug stretch not filled back in, as an outside cut of GroundCuts: hole cells, walls, its sloped ends' floor.
+    public void RefreshTrenchCuts()
+    {
+        GroundCuts cuts = GroundCuts.Instance;
+        if (cuts == null)
+        {
+            cutsPending = true;
+            return;
+        }
+        cutsPending = false;
+        Terrain t = Ground();
+        var list = new List<GroundCuts.ExternalCut>();
+        foreach (TrenchSave trench in trenches)
+        {
+            List<TrenchRules.Stretch> stretches = TrenchRules.Stretches(trench.Points);
+            TrenchRules.Kind kind = trench.Kind;
+            for (int i = 0; i < stretches.Count && i < trench.dug.Count; i++)
+            {
+                if (!trench.dug[i] || trench.filled[i])
+                    continue;
+                TrenchRules.Stretch s = stretches[i];
+                list.Add(new GroundCuts.ExternalCut
+                {
+                    origin = new Vector3(s.cx, StretchGround(t, s), s.cz),
+                    yaw = s.yaw,
+                    rects = TrenchRules.HoleRects(s),
+                    dug = new[] { TrenchRules.Dug(s) },
+                    apron = TrenchRules.Apron(s),
+                    floorY = localZ => TrenchRules.FloorY(s, kind, localZ),
+                });
+            }
+        }
+        cuts.SetExternal("trenches", list);
+    }
+
+    // The ground's height at a stretch's middle (a terrain hole keeps its heights, so this holds with the stretch open).
+    public static float StretchGround(Terrain t, TrenchRules.Stretch s) =>
+        t != null ? t.SampleHeight(new Vector3(s.cx, 0f, s.cz)) + t.transform.position.y : 0f;
+
+    // How near a point is to any trench's staked line (metres; far with none).
+    public float DistanceToTrenchLine(float x, float z, int skipId = -1)
+    {
+        float best = float.MaxValue;
+        foreach (TrenchSave trench in trenches)
+        {
+            if (trench.id == skipId)
+                continue;
+            for (int i = 1; i < trench.xs.Count; i++)
+                best = Mathf.Min(best, SegmentDistance(x, z, trench.xs[i - 1], trench.zs[i - 1], trench.xs[i], trench.zs[i]));
+        }
+        return best;
+    }
+
+    static float SegmentDistance(float px, float pz, float ax, float az, float bx, float bz)
+    {
+        float dx = bx - ax, dz = bz - az, len = dx * dx + dz * dz;
+        float t = len <= 1e-6f ? 0f : Mathf.Clamp01(((px - ax) * dx + (pz - az) * dz) / len);
+        float cx = ax + t * dx - px, cz = az + t * dz - pz;
+        return Mathf.Sqrt(cx * cx + cz * cz);
+    }
+
+    // What is wrong with laying a trench along these points (null when it may be): TrenchRules' own limits, then the ground every half metre along
+    // it (EarthworksBlockers.TrenchProblemAt: built, water, trees, dug ground, too steep) and other trenches.
+    public string TrenchLayoutProblem(TrenchRules.Kind kind, IReadOnlyList<(float x, float z)> points)
+    {
+        string problem = TrenchRules.LayoutProblem(points);
+        if (problem != null)
+            return problem;
+        Terrain t = Ground();
+        for (int i = 1; i < points.Count; i++)
+        {
+            (float x, float z) a = points[i - 1], b = points[i];
+            float length = Mathf.Sqrt((b.x - a.x) * (b.x - a.x) + (b.z - a.z) * (b.z - a.z));
+            int steps = Mathf.Max(1, Mathf.CeilToInt(length / 0.5f));
+            for (int k = 0; k <= steps; k++)
+            {
+                float f = (float)k / steps, x = Mathf.Lerp(a.x, b.x, f), z = Mathf.Lerp(a.z, b.z, f);
+                float y = t != null ? t.SampleHeight(new Vector3(x, 0f, z)) + t.transform.position.y : 0f;
+                string why = EarthworksBlockers.TrenchProblemAt(new Vector3(x, y, z), t);
+                if (why != null)
+                    return why;
+                if (DistanceToTrenchLine(x, z) < TrenchRules.LineClear)
+                    return TrenchRules.CrossesATrench;
+            }
+        }
+        return null;
     }
 
     Terrain Ground() => terrain != null ? terrain : Terrain.activeTerrain;
@@ -85,7 +255,10 @@ public class Earthworks : MonoBehaviour, ISaveable
     public void ResetEarthworks()
     {
         points.Clear();
+        trenches.Clear();
+        nextTrenchId = 1;
         ApplyAll();
+        TrenchChanged();
     }
 
     // The height point nearest a world position, and the terrain it is on; false off the terrain.
@@ -283,7 +456,7 @@ public class Earthworks : MonoBehaviour, ISaveable
 
     object ISaveable.CaptureState()
     {
-        var data = new EarthworksSaveData { resolution = resolution, points = new List<int>(), change = new List<float>(), fresh = new List<float>() };
+        var data = new EarthworksSaveData { resolution = resolution, points = new List<int>(), change = new List<float>(), fresh = new List<float>(), trenches = new List<TrenchSave>(trenches) };
         foreach (KeyValuePair<int, Point> p in points)
         {
             data.points.Add(p.Key);
@@ -303,7 +476,16 @@ public class Earthworks : MonoBehaviour, ISaveable
             for (int i = 0; i < data.points.Count; i++)
                 points[data.points[i]] = new Point { change = i < data.change.Count ? data.change[i] : 0f, fresh = i < data.fresh.Count ? data.fresh[i] : 0f };
         }
+        trenches.Clear();
+        nextTrenchId = 1;
+        if (data != null && data.trenches != null)
+            foreach (TrenchSave trench in data.trenches)
+            {
+                trenches.Add(trench);
+                nextTrenchId = Mathf.Max(nextTrenchId, trench.id + 1);
+            }
         // On whatever copy the world has now: a fresh one starts untouched; the same one (a load without a new world) has the old dig put back first.
         ApplyAll();
+        TrenchChanged();
     }
 }

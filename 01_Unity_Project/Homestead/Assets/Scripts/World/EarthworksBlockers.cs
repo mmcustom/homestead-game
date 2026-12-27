@@ -26,6 +26,35 @@ public static class EarthworksBlockers
             return DirtRules.NearWater;
         if (BuiltWithin(centre, BrushReach) || GroundCuts.Covers(centre))
             return DirtRules.UnderBuilding;
+        if (OnTrenchLine(centre))
+            return DirtRules.OnTrenchLine;
+        return null;
+    }
+
+    // Within a trench's dirt apron's reach of its staked line, dug or not (trenches, 2026-12-27).
+    static bool OnTrenchLine(Vector3 at) =>
+        Earthworks.Instance != null && Earthworks.Instance.DistanceToTrenchLine(at.x, at.z) < TrenchRules.LineClear;
+
+    // What stops a trench being laid along a point of its line (TrenchRules' words; null when nothing does): a trunk within a metre, water, anything
+    // built, ground already dug out, or a slope steeper than TrenchRules.MaxSlopeDegrees.
+    public static string TrenchProblemAt(Vector3 world, Terrain terrain = null)
+    {
+        Terrain t = terrain != null ? terrain : Terrain.activeTerrain;
+        if (t != null && TreeWithin(t, world, TrenchRules.TreeClear))
+            return TrenchRules.TooCloseToTree;
+        if (WaterWithin(world, PointReach))
+            return TrenchRules.NearWater;
+        if (BuiltWithin(world, 0.6f))
+            return TrenchRules.SomethingBuilt;
+        if (GroundCuts.Covers(world))
+            return TrenchRules.OnACut;
+        if (t != null && t.terrainData != null)
+        {
+            TerrainData d = t.terrainData;
+            Vector3 local = world - t.transform.position;
+            if (d.GetSteepness(local.x / d.size.x, local.z / d.size.z) > TrenchRules.MaxSlopeDegrees)
+                return TrenchRules.TooSteep;
+        }
         return null;
     }
 
@@ -39,6 +68,8 @@ public static class EarthworksBlockers
             return DirtRules.NearWater;
         if (BuiltWithin(world, PointReach) || GroundCuts.Covers(world))
             return DirtRules.UnderBuilding;
+        if (OnTrenchLine(world))
+            return DirtRules.OnTrenchLine;
         return null;
     }
 
