@@ -29,6 +29,11 @@ public static class StructureVisuals
     // How tall the invisible guard rail round an open pit is: above the homesteader's knees, so a step off the rim is stopped.
     public const float GuardHeight = 0.9f;
 
+    // The built well's stone lining (the well's shaft, 2026-12-26): its top a hand under the rim, so the sodded ring lies over it; stone grey to
+    // match the ring of stones at the top.
+    const float WellLiningBelowRim = 0.03f;
+    static readonly Color WellLiningColor = new Color(0.42f, 0.4f, 0.36f);
+
     // Sunken pits (2026-12-26, docs/superpowers/specs/2026-12-26-sunken-saw-pit-and-vat-design.md): once its first Shovel blow lands, a Saw Pit's trench
     // and a Tanning Vat's pit lie open in the ground (GroundCuts opens the terrain's hole cells): the dirt ring over the hole's edge, earth walls down to
     // the dug depth (a finished one's full depth), the pit's floor, and round an open hole a guard rail nobody walks through. Drawn after the art or the
@@ -39,10 +44,12 @@ public static class StructureVisuals
         if (state == null || pieces == null)
             return;
         string shape = GroundCuts.ShapeOf(state.kind);
-        if (shape != GroundCutRules.SawPitShape && shape != GroundCutRules.TanningVatShape)
+        if (shape != GroundCutRules.SawPitShape && shape != GroundCutRules.TanningVatShape && shape != GroundCutRules.WellShape)
             return;
         bool site = GroundCuts.IsDigSite(state.kind);
-        float depth = site ? GroundCutRules.DepthAt(state.digProgress, GroundCutRules.FullDepth(shape)) : GroundCutRules.FullDepth(shape);
+        // A well goes down to its own depth to water (the well's shaft, 2026-12-26); the pits each have one depth.
+        float full = GroundCutRules.FullDepth(shape, state.depthToWater);
+        float depth = site ? GroundCutRules.DepthAt(state.digProgress, full) : full;
         if (depth <= 0.001f)
             return; // marked out, not dug yet: the site's outline on the grass
         CutRect d = GroundCutRules.DugRects(shape)[0];
@@ -50,17 +57,36 @@ public static class StructureVisuals
         const float wall = 0.2f;
         // The dirt ring over the terrain hole's edge; a finished pit's is sodded like the field round it.
         GroundSkirt.Ring(parent, pieces, GroundCutRules.RingStrips(shape), GroundSkirt.DugEarth, false, !site);
-        // The earth walls, from the floor up to the ground beside them: the long sides run over the corners.
-        EarthWall(parent, pieces, new CutRect(d.minX - wall, d.maxX + wall, d.minZ - wall, d.minZ), -depth, pit);
-        EarthWall(parent, pieces, new CutRect(d.minX - wall, d.maxX + wall, d.maxZ, d.maxZ + wall), -depth, pit);
-        EarthWall(parent, pieces, new CutRect(d.minX - wall, d.minX, d.minZ, d.maxZ), -depth, pit);
-        EarthWall(parent, pieces, new CutRect(d.maxX, d.maxX + wall, d.minZ, d.maxZ), -depth, pit);
+        if (!site && shape == GroundCutRules.WellShape)
+        {
+            // A built well is lined with stone from just under its sodded rim down to the water: four stone faces on the shaft's sides (play check,
+            // 2026-12-26: an octagon left the square hole's corners open, and earth walls up to the ground showed as a dirt frame round the stone ring).
+            // The rim and Mike's ring of stones cover their tops.
+            foreach (CutRect side in new[] { new CutRect(d.minX - wall, d.maxX + wall, d.minZ - wall, d.minZ), new CutRect(d.minX - wall, d.maxX + wall, d.maxZ, d.maxZ + wall),
+                                             new CutRect(d.minX - wall, d.minX, d.minZ, d.maxZ), new CutRect(d.maxX, d.maxX + wall, d.minZ, d.maxZ) })
+            {
+                // Under the lowest ground along that side, so on a slope it never stands up through the rim.
+                float top = Mathf.Min(Mathf.Min(GroundSkirt.LocalGround(parent, side.minX, side.minZ), GroundSkirt.LocalGround(parent, side.maxX, side.minZ)),
+                                      Mathf.Min(GroundSkirt.LocalGround(parent, side.minX, side.maxZ), GroundSkirt.LocalGround(parent, side.maxX, side.maxZ))) - WellLiningBelowRim;
+                GameObject slab = Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3((side.minX + side.maxX) / 2f, (top - depth) / 2f, (side.minZ + side.maxZ) / 2f), Vector3.zero,
+                                               new Vector3(side.maxX - side.minX, top + depth, side.maxZ - side.minZ), null), WellLiningColor);
+                slab.name = "WellLining";
+            }
+        }
+        else
+        {
+            // The earth walls, from the floor up to the ground beside them: the long sides run over the corners.
+            EarthWall(parent, pieces, new CutRect(d.minX - wall, d.maxX + wall, d.minZ - wall, d.minZ), -depth, pit);
+            EarthWall(parent, pieces, new CutRect(d.minX - wall, d.maxX + wall, d.maxZ, d.maxZ + wall), -depth, pit);
+            EarthWall(parent, pieces, new CutRect(d.minX - wall, d.minX, d.minZ, d.maxZ), -depth, pit);
+            EarthWall(parent, pieces, new CutRect(d.maxX, d.maxX + wall, d.minZ, d.maxZ), -depth, pit);
+        }
         // The floor.
         Tinted(Solid(Piece(parent, pieces, PrimitiveType.Cube, new Vector3((d.minX + d.maxX) / 2f, -depth - 0.04f, (d.minZ + d.maxZ) / 2f), Vector3.zero,
                            new Vector3(d.maxX - d.minX, 0.1f, d.maxZ - d.minZ), null)), pit * 0.85f);
         // The guard rail: invisible boxes on the rim, solid to the homesteader and to what walks, on Ignore Raycast so the Shovel, the saw and the prompt
         // aim past them. A built Tanning Vat's trough fills its pit, so it has none (its rim is the logs).
-        if (!site && shape == GroundCutRules.TanningVatShape)
+        if (!site && (shape == GroundCutRules.TanningVatShape || shape == GroundCutRules.WellShape))
             return;
         foreach (CutRect g in GroundCutRules.GuardRects(shape))
         {
@@ -79,7 +105,7 @@ public static class StructureVisuals
     static bool SunkenFloorBox(WoodPileState state, out Vector3 boxCenter, out Vector3 boxSize)
     {
         string shape = GroundCuts.ShapeOf(state.kind);
-        float depth = GroundCutRules.DepthAt(state.digProgress, GroundCutRules.FullDepth(shape));
+        float depth = GroundCutRules.DepthAt(state.digProgress, GroundCutRules.FullDepth(shape, state.depthToWater));
         boxCenter = Vector3.zero;
         boxSize = Vector3.zero;
         if (shape == null || depth <= 0.001f)
@@ -205,13 +231,15 @@ public static class StructureVisuals
         foreach (Vector2 corner in new[] { new Vector2(-1f, -1f), new Vector2(1f, -1f), new Vector2(-1f, 1f), new Vector2(1f, 1f) })
             Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(corner.x, 0.25f, corner.y), Vector3.zero, new Vector3(0.04f, 0.25f, 0.04f), bark);
 
-        if (state.digProgress > 0f)
+        // A Well Site's shaft opens in the ground once dug (DrawSunkenPit, the well's shaft, 2026-12-26) and its earth goes on its Dirt Heap; any other
+        // site drawn here keeps its dark patch and spoil.
+        bool shaft = state.kind == PileKind.WellSite;
+        if (state.digProgress > 0f && !shaft)
         {
             float r = 0.35f + 0.3f * Mathf.Clamp01(state.digProgress);
             Tinted(Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(0f, 0.012f, 0f), Vector3.zero, new Vector3(r * 2f, 0.01f, r * 2f), null), SoilColor);
         }
-        // Spoil heap beside the shaft, growing with the dig.
-        int heap = Mathf.CeilToInt(state.digProgress * 6f);
+        int heap = shaft ? 0 : Mathf.CeilToInt(state.digProgress * 6f);
         for (int i = 0; i < heap; i++)
             Tinted(Piece(parent, pieces, PrimitiveType.Sphere, new Vector3(1.2f + (i % 3) * 0.18f, 0.08f + (i / 3) * 0.1f, -0.2f + (i % 2) * 0.2f), Vector3.zero,
                          new Vector3(0.3f, 0.16f, 0.3f), null), SoilColor);
@@ -220,7 +248,8 @@ public static class StructureVisuals
         for (int i = 0; i < stones; i++)
         {
             float a = i / 12f * Mathf.PI * 2f;
-            Stone(parent, pieces, new Vector3(Mathf.Cos(a) * 0.62f, 0.1f, Mathf.Sin(a) * 0.62f), 0.26f, random);
+            float ring = shaft && state.digProgress > 0f ? 0.95f : 0.62f; // round an open shaft, out past its square edge and guard (play check, 2026-12-26)
+            Stone(parent, pieces, new Vector3(Mathf.Cos(a) * ring, 0.1f, Mathf.Sin(a) * ring), 0.26f, random);
         }
         int logs = Mathf.Min(state.Count(WoodManager.LogsId), 4);
         for (int i = 0; i < logs; i++)
@@ -230,8 +259,11 @@ public static class StructureVisuals
             Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(-1.2f + (float)random.NextDouble() * 0.3f, 0.05f + i * 0.035f, 0.6f + (float)random.NextDouble() * 0.3f),
                   new Vector3(90f, (float)random.NextDouble() * 40f - 20f, 0f), new Vector3(0.09f, 0.75f, 0.09f), bark);
 
-        boxCenter = new Vector3(0f, 0.3f, 0f);
-        boxSize = new Vector3(2.4f, 0.7f, 2.4f);
+        if (!shaft || !SunkenFloorBox(state, out boxCenter, out boxSize))
+        {
+            boxCenter = new Vector3(0f, 0.3f, 0f);
+            boxSize = new Vector3(2.4f, 0.7f, 2.4f);
+        }
     }
 
     // A marked-out plot for the shack, or for a barrel or cache (half = half the plot's side): four stakes round a square of bare earth,
@@ -1437,7 +1469,8 @@ public static class StructureVisuals
         float fill = Mathf.Clamp01(state.litres / (float)Mathf.Max(1, buffer));
         float contaminated = state.contaminatedHours > 0f ? 1f : 0f;
         Color water = Color.Lerp(WaterColor, new Color(0.3f, 0.22f, 0.12f), contaminated);
-        Tinted(Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(0f, 0.04f + 0.14f * fill, 0f), Vector3.zero, new Vector3(1f, 0.01f, 1f), null), water);
+        // Down at the well's own depth to water since the shaft was sunk (2026-12-26), a little higher as it fills.
+        Tinted(Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(0f, -GroundCutRules.FullDepth(GroundCutRules.WellShape, state.depthToWater) + 0.3f * fill, 0f), Vector3.zero, new Vector3(1f, 0.01f, 1f), null), water);
 
         boxCenter = new Vector3(0f, 0.6f, 0f);
         boxSize = new Vector3(1.9f, 1.2f, 1.7f);
@@ -1671,7 +1704,7 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
         // The Workshop keeps its interaction box (the bench) and also has solid posts, back wall and roof. The Root Cellar's pit is walked down into: its
         // floor, walls, ramp and dirt ring stand in for the terrain's collider, which has a hole there (GroundCuts).
         if (!kitchen && state.kind != PileKind.Workshop && state.kind != PileKind.PotterShed && state.kind != PileKind.Smithy && state.kind != PileKind.RootCellarSite
-            && GroundCuts.ShapeOf(state.kind) != GroundCutRules.SawPitShape && GroundCuts.ShapeOf(state.kind) != GroundCutRules.TanningVatShape
+            && GroundCuts.ShapeOf(state.kind) != GroundCutRules.SawPitShape && GroundCuts.ShapeOf(state.kind) != GroundCutRules.TanningVatShape && GroundCuts.ShapeOf(state.kind) != GroundCutRules.WellShape
             && !WoodManager.IsWalkIn(state.kind))
             return;
         foreach (GameObject piece in pieces)

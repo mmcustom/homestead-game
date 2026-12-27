@@ -9,7 +9,7 @@ public class SunkenPitTests
 {
     static string Placed => File.ReadAllText("Assets/Scripts/World/PlacedStructure.cs").Replace("\r\n", "\n");
 
-    static string Body(string src, string signature, int length = 4000)
+    static string Body(string src, string signature, int length = 6500)
     {
         int at = src.IndexOf(signature);
         Assert.That(at, Is.GreaterThan(0), signature);
@@ -30,7 +30,7 @@ public class SunkenPitTests
     public void TheTrenchGoesDown()
     {
         string draw = Body(Placed, "internal static void DrawSunkenPit(");
-        Assert.That(draw, Does.Contain("GroundCutRules.DepthAt(state.digProgress, GroundCutRules.FullDepth(shape))"));
+        Assert.That(draw, Does.Contain("float depth = site ? GroundCutRules.DepthAt(state.digProgress, full) : full;"), "dug down with the progress to the full depth");
         Assert.That(draw, Does.Contain("GroundSkirt.Ring(parent, pieces, GroundCutRules.RingStrips(shape), GroundSkirt.DugEarth, false, !site);"), "a finished pit's rim sodded");
         Assert.That(draw, Does.Contain("EarthWall("));
         Assert.That(Placed, Does.Not.Contain("new Vector3(2f * hl, 0.012f, 1.0f)"), "the old flat trench patch is gone");
@@ -76,7 +76,7 @@ public class SunkenPitTests
     public void OnlyTheVatSiteIsGuarded()
     {
         string draw = Body(Placed, "internal static void DrawSunkenPit(");
-        Assert.That(draw, Does.Contain("if (!site && shape == GroundCutRules.TanningVatShape)\n            return;"));
+        Assert.That(draw, Does.Contain("if (!site && (shape == GroundCutRules.TanningVatShape || shape == GroundCutRules.WellShape))\n            return;"), "the built vat (and the built well since the well shaft) has none");
     }
 
     // The game says where the earth went: on a Dirt Heap beside the hole, there to take and use or sell.
@@ -130,5 +130,28 @@ public class SunkenPitTests
     {
         string draw = Body(Placed, "internal static void DrawSunkenPit(");
         Assert.That(draw, Does.Contain("if (state == null || pieces == null)\n            return;"));
+    }
+
+    // --- The well's shaft (2026-12-26, docs/superpowers/specs/2026-12-26-well-shaft-design.md) ---
+
+    [Test]
+    public void TheWellShaftGoesDown()
+    {
+        string draw = Body(Placed, "internal static void DrawSunkenPit(");
+        Assert.That(draw, Does.Contain("GroundCutRules.FullDepth(shape, state.depthToWater)"), "a well to its own depth");
+        Assert.That(draw, Does.Contain("\"WellLining\""), "the built well's stone lining");
+        string well = Body(Placed, "static void BuildWell(", 2600);
+        Assert.That(well, Does.Contain("-GroundCutRules.FullDepth(GroundCutRules.WellShape, state.depthToWater) + 0.3f * fill"), "the water at its real depth");
+        string site = Body(Placed, "static void BuildSite(", 3600);
+        Assert.That(site, Does.Contain("SunkenFloorBox(state, out boxCenter, out boxSize)"));
+        Assert.That(Body(Placed, "static bool SunkenFloorBox(", 900), Does.Contain("GroundCutRules.FullDepth(shape, state.depthToWater)"));
+    }
+
+    [Test]
+    public void OnlyTheWellSiteIsGuarded()
+    {
+        string draw = Body(Placed, "internal static void DrawSunkenPit(");
+        Assert.That(draw, Does.Contain("if (!site && (shape == GroundCutRules.TanningVatShape || shape == GroundCutRules.WellShape))\n            return;"),
+                    "the built well's solid box covers its top, as the vat's trough does");
     }
 }
