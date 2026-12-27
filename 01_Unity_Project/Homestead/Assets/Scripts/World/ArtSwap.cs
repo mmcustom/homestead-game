@@ -209,7 +209,7 @@ public static class ArtSwap
             expectedSize = new Vector3(4.11f, 0.54f, 2.57f),           // Mike's ComfyUI log frame (2026-12-24), sunk 0.14 m, in one smooth earth bank over the November pit and sawdust
             boxCenter = new Vector3(0f, 0.45f, 0f),
             boxSize = new Vector3(3.2f, 0.9f, 1.8f),
-            staticPieces = 9,                                        // the trench, two sills, two cross logs, the sawdust, three log stops
+            staticPieces = 8,                                        // two sills, two cross logs, the sawdust, three log stops (the trench is the ground's since 2026-12-26)
             contentAnchors = new[] { AnchorStock },
         },
         // Tanning_Hides_and_Furs.md 3 (slice T2): the Hide Frame. The hide laced in it and its lacing stay primitives on the stock anchor. Mike's A-frame model

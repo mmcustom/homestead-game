@@ -18,10 +18,78 @@ public static class StructureVisuals
             if (state != null && state.kind == PileKind.Countertop)
                 Dairy.Draw(parent, state, pieces); // the churn and a dairy batch on the counter's art (L2c)
             ContentDressing.Dress(parent, bark);
+            DrawSunkenPit(parent, state, pieces);
             return;
         }
         BuildPrimitive(parent, state, bark, pieces, out boxCenter, out boxSize);
         ContentDressing.Dress(parent, bark); // the Logs, Firewood, Stone and Lumber shown as their item models (2026-12-04)
+        DrawSunkenPit(parent, state, pieces);
+    }
+
+    // How tall the invisible guard rail round an open pit is: above the homesteader's knees, so a step off the rim is stopped.
+    public const float GuardHeight = 0.9f;
+
+    // Sunken pits (2026-12-26, docs/superpowers/specs/2026-12-26-sunken-saw-pit-and-vat-design.md): once its first Shovel blow lands, a Saw Pit's trench
+    // and a Tanning Vat's pit lie open in the ground (GroundCuts opens the terrain's hole cells): the dirt ring over the hole's edge, earth walls down to
+    // the dug depth (a finished one's full depth), the pit's floor, and round an open hole a guard rail nobody walks through. Drawn after the art or the
+    // primitives, in the building's own space, so it is the same with or without a prefab. The Root Cellar draws its own (BuildRootCellarSite).
+    internal static void DrawSunkenPit(Transform parent, WoodPileState state, List<GameObject> pieces)
+    {
+        if (state == null)
+            return;
+        string shape = GroundCuts.ShapeOf(state.kind);
+        if (shape != GroundCutRules.SawPitShape && shape != GroundCutRules.TanningVatShape)
+            return;
+        bool site = GroundCuts.IsDigSite(state.kind);
+        float depth = site ? GroundCutRules.DepthAt(state.digProgress, GroundCutRules.FullDepth(shape)) : GroundCutRules.FullDepth(shape);
+        if (depth <= 0.001f)
+            return; // marked out, not dug yet: the site's outline on the grass
+        CutRect d = GroundCutRules.DugRects(shape)[0];
+        Color pit = GroundSkirt.DugEarth * 0.8f;
+        const float wall = 0.2f;
+        // The dirt ring over the terrain hole's edge; a finished pit's is sodded like the field round it.
+        GroundSkirt.Ring(parent, pieces, GroundCutRules.RingStrips(shape), GroundSkirt.DugEarth, false, !site);
+        // The earth walls, from the floor up to the ground beside them: the long sides run over the corners.
+        EarthWall(parent, pieces, new CutRect(d.minX - wall, d.maxX + wall, d.minZ - wall, d.minZ), -depth, pit);
+        EarthWall(parent, pieces, new CutRect(d.minX - wall, d.maxX + wall, d.maxZ, d.maxZ + wall), -depth, pit);
+        EarthWall(parent, pieces, new CutRect(d.minX - wall, d.minX, d.minZ, d.maxZ), -depth, pit);
+        EarthWall(parent, pieces, new CutRect(d.maxX, d.maxX + wall, d.minZ, d.maxZ), -depth, pit);
+        // The floor.
+        Tinted(Solid(Piece(parent, pieces, PrimitiveType.Cube, new Vector3((d.minX + d.maxX) / 2f, -depth - 0.04f, (d.minZ + d.maxZ) / 2f), Vector3.zero,
+                           new Vector3(d.maxX - d.minX, 0.1f, d.maxZ - d.minZ), null)), pit * 0.85f);
+        // The guard rail: invisible boxes on the rim, solid to the homesteader and to what walks, on Ignore Raycast so the Shovel, the saw and the prompt
+        // aim past them. A built Tanning Vat's trough fills its pit, so it has none (its rim is the logs).
+        if (!site && shape == GroundCutRules.TanningVatShape)
+            return;
+        foreach (CutRect g in GroundCutRules.GuardRects(shape))
+        {
+            float ground = GroundSkirt.HighestGround(parent, g);
+            GameObject guard = Solid(Piece(parent, pieces, PrimitiveType.Cube, new Vector3((g.minX + g.maxX) / 2f, ground + GuardHeight / 2f, (g.minZ + g.maxZ) / 2f), Vector3.zero,
+                                           new Vector3(g.maxX - g.minX, GuardHeight, g.maxZ - g.minZ), null));
+            guard.name = "Solid Guard";
+            guard.layer = 2;
+            Renderer shown = guard.GetComponent<Renderer>();
+            if (shown != null)
+                shown.enabled = false;
+        }
+    }
+
+    // A dug pit site's interaction box: the open pit, aimed at from the rim. False while it is not dug yet.
+    static bool SunkenFloorBox(WoodPileState state, out Vector3 boxCenter, out Vector3 boxSize)
+    {
+        string shape = GroundCuts.ShapeOf(state.kind);
+        float depth = GroundCutRules.DepthAt(state.digProgress, GroundCutRules.FullDepth(shape));
+        boxCenter = Vector3.zero;
+        boxSize = Vector3.zero;
+        if (shape == null || depth <= 0.001f)
+            return false;
+        // From the floor up to just under the rim (play check, 2026-12-26: a floor-only box 1.8 m down was barely in sight from behind the guard, past
+        // the earth wall's top), so the Shovel and the Hammer find it from the rim; low enough that it is no lid to walk on.
+        CutRect d = GroundCutRules.DugRects(shape)[0];
+        float bottom = -depth - 0.1f, top = -Mathf.Min(0.3f, depth * 0.5f);
+        boxCenter = new Vector3((d.minX + d.maxX) / 2f, (bottom + top) / 2f, (d.minZ + d.maxZ) / 2f);
+        boxSize = new Vector3(d.maxX - d.minX, top - bottom, d.maxZ - d.minZ);
+        return true;
     }
 
     // The primitive version of every kind: the default, and what the changing contents of a prefab structure are copied from (ArtSwap).
@@ -837,39 +905,43 @@ public static class StructureVisuals
         float hl = SawPitRules.HalfLength, hw = SawPitRules.HalfWidth;
         foreach (Vector2 corner in new[] { new Vector2(-hl, -hw), new Vector2(hl, -hw), new Vector2(-hl, hw), new Vector2(hl, hw) })
             Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(corner.x, 0.25f, corner.y), Vector3.zero, new Vector3(0.04f, 0.25f, 0.04f), bark);
-        float dug = Mathf.Clamp01(state.digProgress);
-        Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.012f, 0f), Vector3.zero, new Vector3(2f * hl * (0.4f + 0.6f * dug), 0.01f, 1.0f * (0.4f + 0.6f * dug)), null),
-               dug > 0f ? Color.Lerp(SoilColor, SootColor, 0.6f * dug) : SoilColor);
-        int heap = Mathf.CeilToInt(dug * 6f);
-        for (int i = 0; i < heap; i++)
-            Tinted(Piece(parent, pieces, PrimitiveType.Sphere, new Vector3(-1.2f + i * 0.48f, 0.12f, -hw - 0.45f), Vector3.zero, new Vector3(0.55f, 0.3f, 0.45f), null), SoilColor);
+        // Marked out, not dug yet: the trench's outline in bare earth on the grass. Once dug it lies open (DrawSunkenPit) and its earth goes on the
+        // site's Dirt Heap beside it (WellsAndOuthouses.AddDigYield).
+        if (state.digProgress <= 0f)
+            Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.012f, 0f), Vector3.zero, new Vector3(2f * hl, 0.01f, 1.1f), null), SoilColor);
+        float end = 2.2f; // on the rim at the ends, past the trench's earth walls
         int logs = Mathf.Min(state.Count(SawPitRules.LogsId), SawPitRules.SiteLogs);
         for (int i = 0; i < logs; i++)
-            Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(hl + 0.4f + (i % 2) * 0.32f, 0.16f + (i / 2) * 0.3f, 0f), new Vector3(90f, 0f, 0f), new Vector3(0.3f, 1.1f, 0.3f), bark);
+        {
+            float x = end + (i % 2) * 0.32f;
+            Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(x, GroundSkirt.LocalGround(parent, x, 0f) + 0.16f + (i / 2) * 0.3f, 0f), new Vector3(90f, 0f, 0f), new Vector3(0.3f, 1.1f, 0.3f), bark);
+        }
         int branches = Mathf.Min(state.Count(SawPitRules.BranchesId), SawPitRules.SiteBranches);
         for (int i = 0; i < branches; i++)
-            Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(-hl - 0.4f, 0.06f + i * 0.1f, 0f), new Vector3(90f, i * 12f, 0f), new Vector3(0.09f, 0.9f, 0.09f), bark);
-        boxCenter = new Vector3(0f, 0.3f, 0f);
-        boxSize = new Vector3(2f * hl + 0.4f, 0.7f, 2f * hw + 0.4f);
+            Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(-end, GroundSkirt.LocalGround(parent, -end, 0f) + 0.06f + i * 0.1f, 0f), new Vector3(90f, i * 12f, 0f), new Vector3(0.09f, 0.9f, 0.09f), bark);
+        if (!SunkenFloorBox(state, out boxCenter, out boxSize))
+        {
+            boxCenter = new Vector3(0f, 0.3f, 0f);
+            boxSize = new Vector3(2f * hl + 0.4f, 0.7f, 2f * hw + 0.4f);
+        }
     }
 
     static readonly Color SawdustColor = new Color(0.78f, 0.64f, 0.42f);
     static readonly Color SawnLogColor = new Color(0.66f, 0.5f, 0.3f);
 
     // The finished Saw Pit: a dark trench 3 m long, two sill logs along its edges and a cross log at each end, a log laid along it on the cross logs when
-    // there are Logs to saw (its cut end pale), sawdust under it, and the Lumber stacked at the front. 9 static pieces: the trench, two sills, two cross
-    // logs, the sawdust, and three stakes for the log stops.
+    // there are Logs to saw (its cut end pale), sawdust under it, and the Lumber stacked at the front. 8 static pieces: two sills, two cross logs, the
+    // sawdust down on the trench floor, and three stakes for the log stops. The trench itself is the ground's (DrawSunkenPit, 2026-12-26).
     static void BuildSawPit(Transform parent, WoodPileState state, Material bark, List<GameObject> pieces, out Vector3 boxCenter, out Vector3 boxSize)
     {
         float hl = SawPitRules.HalfLength, hw = SawPitRules.HalfWidth;
-        Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.012f, 0f), Vector3.zero, new Vector3(2f * hl, 0.012f, 1.0f), null), SootColor);
         foreach (float side in new[] { -1f, 1f })
             Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(0f, 0.14f, side * 0.62f), new Vector3(0f, 0f, 90f), new Vector3(0.26f, hl + 0.1f, 0.26f), bark);
         foreach (float end in new[] { -1f, 1f })
             Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(end * (hl - 0.25f), 0.3f, 0f), new Vector3(90f, 0f, 0f), new Vector3(0.22f, 0.8f, 0.22f), bark);
-        Tinted(Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(0f, 0.025f, 0f), Vector3.zero, new Vector3(1.3f, 0.01f, 0.7f), null), SawdustColor);
+        Tinted(Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(0f, -SawPitRules.PitDepth + 0.025f, 0f), Vector3.zero, new Vector3(1.3f, 0.01f, 0.7f), null), SawdustColor);
         for (int i = 0; i < 3; i++)
-            Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(-0.6f + i * 0.6f, 0.35f, -0.45f), Vector3.zero, new Vector3(0.05f, 0.35f, 0.05f), bark);
+            Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(-0.6f + i * 0.6f, 0.35f, -0.8f), Vector3.zero, new Vector3(0.05f, 0.35f, 0.05f), bark);
         // The log being sawn, when there are Logs, and the rest piled at the back end.
         int logs = state.Count(SawPitRules.LogsId) + state.Count(SawPitRules.PeeledLogId);
         if (logs > 0)
@@ -1004,20 +1076,26 @@ public static class StructureVisuals
         const float hl = 0.8f, hw = 0.45f;
         foreach (Vector2 corner in new[] { new Vector2(-hl, -hw), new Vector2(hl, -hw), new Vector2(-hl, hw), new Vector2(hl, hw) })
             Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(corner.x, 0.2f, corner.y), Vector3.zero, new Vector3(0.04f, 0.2f, 0.04f), bark);
-        float dug = Mathf.Clamp01(state.digProgress);
-        Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.012f, 0f), Vector3.zero, new Vector3(2f * hl * (0.4f + 0.6f * dug), 0.01f, 2f * hw * (0.4f + 0.6f * dug)), null),
-               dug > 0f ? Color.Lerp(SoilColor, SootColor, 0.6f * dug) : SoilColor);
-        int heap = Mathf.CeilToInt(dug * 3f);
-        for (int i = 0; i < heap; i++)
-            Tinted(Piece(parent, pieces, PrimitiveType.Sphere, new Vector3(-0.5f + i * 0.5f, 0.1f, hw + 0.45f), Vector3.zero, new Vector3(0.5f, 0.25f, 0.4f), null), SoilColor);
+        // Marked out, not dug yet: the pit's outline in bare earth. Once dug it lies open (DrawSunkenPit), its earth on the site's Dirt Heap.
+        if (state.digProgress <= 0f)
+            Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.012f, 0f), Vector3.zero, new Vector3(2f * hl, 0.01f, 2f * hw), null), SoilColor);
         int logs = Mathf.Min(state.Count(TanningVatRules.LogsId), TanningVatRules.Logs);
         for (int i = 0; i < logs; i++)
-            Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(0f, 0.12f + (i / 2) * 0.22f, -hw - 0.4f - (i % 2) * 0.24f), new Vector3(0f, 0f, 90f), new Vector3(0.22f, hl + 0.1f, 0.22f), bark);
+        {
+            float z = -hw - 0.75f - (i % 2) * 0.24f; // on the rim behind it, past the earth wall and the guard
+            Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(0f, GroundSkirt.LocalGround(parent, 0f, z) + 0.12f + (i / 2) * 0.22f, z), new Vector3(0f, 0f, 90f), new Vector3(0.22f, hl + 0.1f, 0.22f), bark);
+        }
         int clay = Mathf.Min(state.Count(TanningVatRules.ClayId), TanningVatRules.Clay);
         for (int i = 0; i < clay; i++)
-            Tinted(Piece(parent, pieces, PrimitiveType.Sphere, new Vector3(hl + 0.4f, 0.1f, -0.2f + i * 0.4f), Vector3.zero, new Vector3(0.35f, 0.22f, 0.35f), null), ClaySiteColor);
-        boxCenter = new Vector3(0f, 0.25f, 0f);
-        boxSize = new Vector3(2f * hl + 0.4f, 0.5f, 2f * hw + 0.4f);
+        {
+            float x = hl + 0.75f;
+            Tinted(Piece(parent, pieces, PrimitiveType.Sphere, new Vector3(x, GroundSkirt.LocalGround(parent, x, -0.2f + i * 0.4f) + 0.1f, -0.2f + i * 0.4f), Vector3.zero, new Vector3(0.35f, 0.22f, 0.35f), null), ClaySiteColor);
+        }
+        if (!SunkenFloorBox(state, out boxCenter, out boxSize))
+        {
+            boxCenter = new Vector3(0f, 0.25f, 0f);
+            boxSize = new Vector3(2f * hl + 0.4f, 0.5f, 2f * hw + 0.4f);
+        }
     }
 
     static readonly Color ClaySiteColor = new Color(0.55f, 0.38f, 0.26f);
@@ -1588,6 +1666,7 @@ public class PlacedStructure : MonoBehaviour, IInteractable, ISecondaryInteracta
         // The Workshop keeps its interaction box (the bench) and also has solid posts, back wall and roof. The Root Cellar's pit is walked down into: its
         // floor, walls, ramp and dirt ring stand in for the terrain's collider, which has a hole there (GroundCuts).
         if (!kitchen && state.kind != PileKind.Workshop && state.kind != PileKind.PotterShed && state.kind != PileKind.Smithy && state.kind != PileKind.RootCellarSite
+            && GroundCuts.ShapeOf(state.kind) != GroundCutRules.SawPitShape && GroundCuts.ShapeOf(state.kind) != GroundCutRules.TanningVatShape
             && !WoodManager.IsWalkIn(state.kind))
             return;
         foreach (GameObject piece in pieces)
