@@ -3,7 +3,7 @@ using UnityEngine;
 
 // What a laid-out trench looks like (2026-12-27): a stake at each staked point (art swap point Resources/Art/trench_stake, a plain post until
 // then) and a string between them a hand above the ground. Rebuilt whenever the trenches change (Earthworks.TrenchesChanged) or the ground moves.
-// The dug stretches' walls, floor and ramps are drawn by the trench digging (T8), through GroundCuts' outside cuts.
+// A dug stretch shows its walls, floor and sloped ends (GroundCuts opens the terrain under it through its outside cuts); a filled one its ridge.
 public class TrenchVisuals : MonoBehaviour
 {
     public const string StakeArt = "Art/trench_stake";
@@ -46,7 +46,11 @@ public class TrenchVisuals : MonoBehaviour
         Clear();
     }
 
-    void MarkDirty() => dirty = true;
+    void MarkDirty()
+    {
+        dirty = true;
+        spoilsPending = true;
+    }
     void OnGround(Bounds _) => dirty = true;
 
     void Clear()
@@ -81,7 +85,99 @@ public class TrenchVisuals : MonoBehaviour
             lr.positionCount = line.Count;
             lr.SetPositions(line.ToArray());
             lr.sharedMaterial = StringMaterial();
+            DrawStretches(root.transform, t, trench);
         }
+        if (spoilsPending)
+        {
+            spoilsPending = false;
+            RedrawSpoilBanks(works);
+        }
+    }
+
+    bool spoilsPending = true;
+
+    // The spoil banks lie along their trenches' open stretches, so they redraw when a trench changes.
+    static void RedrawSpoilBanks(Earthworks works)
+    {
+        WoodManager wood = WoodManager.Instance;
+        if (wood == null)
+            return;
+        foreach (TrenchSave trench in works.Trenches)
+            if (trench.spoilPileId > 0)
+                foreach (WoodPileState p in wood.Piles)
+                    if (p.id == trench.spoilPileId)
+                    {
+                        wood.NotifyChanged(p);
+                        break;
+                    }
+    }
+
+    // Each dug, open stretch: earth walls and a floor (its sloped ends walkable), an end wall where the next stretch is not open, and the dirt apron
+    // over the terrain hole's edge (GroundSkirt.Ring). A filled stretch: a low ridge of earth, settling over TrenchRules.RidgeSettleDays.
+    static void DrawStretches(Transform root, Terrain t, TrenchSave trench)
+    {
+        List<TrenchRules.Stretch> stretches = TrenchRules.Stretches(trench.Points);
+        TrenchRules.Kind kind = trench.Kind;
+        for (int i = 0; i < stretches.Count && i < trench.dug.Count; i++)
+        {
+            if (!trench.dug[i])
+                continue;
+            TrenchRules.Stretch s = stretches[i];
+            var frame = new GameObject(trench.filled[i] ? $"Filled Stretch {i}" : $"Stretch {i}").transform;
+            frame.SetParent(root, false);
+            frame.SetPositionAndRotation(new Vector3(s.cx, Earthworks.StretchGround(t, s), s.cz), Quaternion.Euler(0f, s.yaw, 0f));
+            if (trench.filled[i])
+            {
+                float settled = Mathf.Clamp01(trench.ridgeDays[i] / TrenchRules.RidgeSettleDays);
+                float h = TrenchRules.RidgeHeight * (1f - settled);
+                if (h > 0.005f)
+                {
+                    GameObject ridge = Box(frame, new Vector3(0f, -0.02f, 0f), new Vector3(TrenchRules.Width * 1.6f, h + 0.02f, s.length), false);
+                    ridge.GetComponent<MeshFilter>().sharedMesh = DugEarthLook.HeapMesh(i % DugEarthLook.HeapVariants);
+                    ridge.transform.localScale = new Vector3(TrenchRules.Width * 1.6f, h + 0.02f, s.length);
+                }
+                continue;
+            }
+            bool openBefore = Open(trench, stretches, i, i - 1), openAfter = Open(trench, stretches, i, i + 1);
+            float half = TrenchRules.Width / 2f, len = s.length;
+            float depth = TrenchRules.Depth(kind);
+            const float Wall = 0.06f, Slice = 0.25f;
+            // The sides, from below the floor to just over the ground.
+            foreach (float side in new[] { -1f, 1f })
+                Box(frame, new Vector3(side * (half + Wall / 2f), -depth / 2f + 0.03f, 0f), new Vector3(Wall, depth + 0.1f, len), true);
+            // The floor, in slices following the ramps.
+            int n = Mathf.Max(1, Mathf.CeilToInt(len / Slice));
+            for (int k = 0; k < n; k++)
+            {
+                float z0 = -len / 2f + len * k / n, z1 = -len / 2f + len * (k + 1) / n;
+                float y = TrenchRules.FloorY(s, kind, (z0 + z1) / 2f);
+                Box(frame, new Vector3(0f, y - 0.03f, (z0 + z1) / 2f), new Vector3(TrenchRules.Width + 2f * Wall, 0.06f, z1 - z0), true);
+            }
+            // End walls where the trench stops short (not at its sloped start and end).
+            if (!openBefore && !s.startEnd)
+                Box(frame, new Vector3(0f, -depth / 2f + 0.03f, -len / 2f - Wall / 2f), new Vector3(TrenchRules.Width + 2f * Wall, depth + 0.1f, Wall), true);
+            if (!openAfter && !s.finishEnd)
+                Box(frame, new Vector3(0f, -depth / 2f + 0.03f, len / 2f + Wall / 2f), new Vector3(TrenchRules.Width + 2f * Wall, depth + 0.1f, Wall), true);
+            GroundSkirt.Ring(frame, new List<GameObject>(), TrenchRules.RingStrips(s, openBefore, openAfter), GroundSkirt.DugEarth);
+        }
+    }
+
+    // A neighbouring stretch on the same leg, dug and open.
+    static bool Open(TrenchSave trench, List<TrenchRules.Stretch> stretches, int i, int j) =>
+        j >= 0 && j < stretches.Count && j < trench.dug.Count && stretches[j].leg == stretches[i].leg && trench.dug[j] && !trench.filled[j];
+
+    static GameObject Box(Transform frame, Vector3 local, Vector3 size, bool solid)
+    {
+        GameObject piece = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        piece.name = "Trench Earth";
+        piece.transform.SetParent(frame, false);
+        piece.transform.localPosition = local;
+        piece.transform.localScale = size;
+        if (!solid)
+            Destroy(piece.GetComponent<Collider>());
+        if (!DugEarthLook.Apply(piece, GroundSkirt.DugEarth))
+            piece.GetComponent<Renderer>().material.color = GroundSkirt.DugEarth;
+        return piece;
     }
 
     static Vector3 Ground(Terrain t, float x, float z) =>

@@ -252,6 +252,7 @@ public class AxeTool : MonoBehaviour
         bool bank = false, ground = false;
         PotteryRules.Dig dig = PotteryRules.Dig.None;
         Vector3 point = Vector3.zero;
+        trenchHere = (-1, -1);
         if (player.AimRaycast(reach, out RaycastHit hit))
         {
             point = hit.point;
@@ -275,24 +276,34 @@ public class AxeTool : MonoBehaviour
                         target = stump;
                         break;
                     }
+            // A staked trench (2026-12-27): its stretch on the line, or the open stretch the homesteader is down in, before anything else on the ground.
+            if (!pick && target == null && Earthworks.Instance != null && Earthworks.Instance.TrenchAt(hit.point, out int tId, out int tStretch))
+            {
+                trenchHere = (tId, tStretch);
+                ground = false;
+            }
+            else
+                trenchHere = (-1, -1);
             // The bank and the shallows (PotteryRules.DigFor): Clay at a patch, at the wet bank and on the bed in shallow water; Sand up the bank.
-            if (!pick && target == null)
+            if (!pick && target == null && trenchHere.id < 0)
             {
                 dig = DigAt(hit.point, hit.collider.GetComponentInParent<ClayBank>() != null);
                 bank = PotteryRules.CanDig(dig);
             }
             // Plain open ground, last of all (terrain digging, 2026-12-24): Dirt, now and then with a Stone.
-            if (!pick && target == null && !bank)
+            if (!pick && target == null && !bank && trenchHere.id < 0)
                 ground = DirtRules.IsOpenGround(hit.collider is TerrainCollider, dig != PotteryRules.Dig.None, NearestPileMetres(hit.point), GroundCuts.Blocks(hit.point));
         }
 
-        bool changed = target != otherTarget || bank != diggingBank || dig != diggingKind || ground != diggingGround;
-        if (changed && (target != null || bank || ground))
+        bool trench = trenchHere.id >= 0;
+        bool changed = target != otherTarget || bank != diggingBank || dig != diggingKind || ground != diggingGround || trenchHere != diggingTrench;
+        if (changed && (target != null || bank || ground || trench))
         {
             otherTarget = target;
             diggingBank = bank;
             diggingKind = dig;
             diggingGround = ground;
+            diggingTrench = trenchHere;
             blows = 0f;
         }
         else if (changed && Time.time - lastBlowTime > 4f)
@@ -301,7 +312,17 @@ public class AxeTool : MonoBehaviour
             diggingBank = false;
             diggingKind = PotteryRules.Dig.None;
             diggingGround = false;
+            diggingTrench = (-1, -1);
             blows = 0f;
+        }
+
+        if (trench)
+        {
+            if (HeapWanted)
+                FillTrench(trenchHere.id, trenchHere.stretch, point);
+            else
+                DigTrench(trenchHere.id, trenchHere.stretch, point);
+            return;
         }
 
         if (target == null && !bank && !ground)
@@ -334,6 +355,58 @@ public class AxeTool : MonoBehaviour
             else
                 DigGround(point);
         }
+    }
+
+    (int id, int stretch) trenchHere = (-1, -1), diggingTrench = (-1, -1);
+
+    // The Shovel on a staked trench (2026-12-27): TrenchRules.Blows a stretch (the iron Shovel's factor applies), then its earth goes onto the spoil bank.
+    void DigTrench(int id, int stretch, Vector3 point)
+    {
+        Earthworks works = Earthworks.Instance;
+        TrenchSave trench = works != null ? works.TrenchById(id) : null;
+        if (trench == null)
+            return;
+        float total = TrenchRules.Length(trench.Points);
+        string head = trench.Kind == TrenchRules.Kind.Pipe ? "Trench (pipe)" : "Trench (cable)";
+        if (trench.dug[stretch])
+        {
+            ToolStatus.Report(trench.filled[stretch] ? $"{head} - filled here, settling" : $"{head} - dug here; hold R to fill it back in");
+            return;
+        }
+        float needed = ToolRules.BlowsNeeded(TrenchRules.Blows(trench.Kind), Equipped, ironToolBlowFactor);
+        ToolStatus.Report($"Digging trench - {works.DugMetres(trench):0} of {total:0} m", blows > 0f ? blows / needed : -1f);
+        if (!Swing(point, AudioManager.Instance != null ? (System.Action<Vector3>)AudioManager.Instance.PlayDig : null))
+            return;
+        blows += Efficiency;
+        if (blows < needed)
+            return;
+        blows = 0f;
+        if (works.DigStretch(id, stretch))
+        {
+            ToolEvents.JobFinished();
+            ToolStatus.Flash($"Dug a metre of trench ({works.DugMetres(trench):0} of {total:0} m)");
+        }
+    }
+
+    // R with the Shovel on a dug stretch: filled back in at once from its spoil bank, then the pack.
+    void FillTrench(int id, int stretch, Vector3 point)
+    {
+        Earthworks works = Earthworks.Instance;
+        TrenchSave trench = works != null ? works.TrenchById(id) : null;
+        if (trench == null)
+            return;
+        if (!trench.dug[stretch] || trench.filled[stretch])
+        {
+            ToolStatus.Report(trench.filled[stretch] ? "Trench - filled here, settling" : "Trench - not dug here yet");
+            return;
+        }
+        ToolStatus.Report("Filling the trench");
+        if (!Swing(point, AudioManager.Instance != null ? (System.Action<Vector3>)AudioManager.Instance.PlayDig : null, alt))
+            return;
+        if (works.FillStretch(id, stretch, out string why))
+            ToolStatus.Flash("Filled a metre of trench back in");
+        else if (why != null)
+            ToolStatus.Flash("Trench - " + why);
     }
 
     // R held with the Shovel on open ground, the click not, and nothing else in focus for R to act on.

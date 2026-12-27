@@ -150,7 +150,237 @@ public class Earthworks : MonoBehaviour, ISaveable
 
     public void RemoveTrench(int id)
     {
-        if (trenches.RemoveAll(t => t.id == id) > 0)
+        TrenchSave trench = TrenchById(id);
+        if (trench == null)
+            return;
+        trenches.Remove(trench);
+        if (trench.spoilPileId > 0)
+            SpoilRetire?.Invoke(trench.spoilPileId);
+        TrenchChanged();
+    }
+
+    // --- The world a trench's digging touches (T8), replaceable for tests: its spoil bank pile (by id), the pack, the homesteader. ---
+
+    public static Func<Vector3, float, int> MakeSpoil = (at, yaw) =>
+        WoodManager.Instance != null ? WoodManager.Instance.PlaceByCrew(PileKind.TrenchSpoil, at, yaw).id : 0;
+    public static Func<int, string, int> SpoilCount = (id, item) => SpoilState(id)?.Count(item) ?? 0;
+    public static Action<int, string, int> SpoilAdd = (id, item, n) =>
+    {
+        WoodPileState p = SpoilState(id);
+        if (p == null)
+            return;
+        p.Add(item, n);
+        WoodManager.Instance.NotifyChanged(p);
+    };
+    public static Func<int, string, int, int> SpoilTake = (id, item, n) =>
+    {
+        WoodPileState p = SpoilState(id);
+        if (p == null)
+            return 0;
+        int taken = 0;
+        foreach (WoodStack s in p.Take(item, n))
+            taken += s.count;
+        WoodManager.Instance.NotifyChanged(p);
+        return taken;
+    };
+    // Its trench is gone: an empty bank goes with it, one with earth or Stone left stays where it is as an ordinary Dirt Heap.
+    public static Action<int> SpoilRetire = id =>
+    {
+        WoodPileState p = SpoilState(id);
+        if (p == null)
+            return;
+        if (p.IsEmpty)
+            WoodManager.Instance.RemovePile(p);
+        else
+        {
+            p.kind = PileKind.DirtHeap;
+            WoodManager.Instance.NotifyChanged(p); // its view rebuilds as the kind it now is
+        }
+    };
+    public static Func<string, int> PackCount = item => InventoryManager.Instance != null ? InventoryManager.Instance.Player.Count(item) : 0;
+    public static Func<string, int, int> PackTake = (item, n) => InventoryManager.Instance != null ? InventoryManager.Instance.RemoveFromPlayer(item, n) : 0;
+    public static Func<Vector3?> PlayerAt = () =>
+    {
+        PlayerController p = FindFirstObjectByType<PlayerController>();
+        return p != null ? p.transform.position : (Vector3?)null;
+    };
+    public static Action<Vector3> MovePlayer = to =>
+    {
+        PlayerController p = FindFirstObjectByType<PlayerController>();
+        if (p != null)
+            p.Teleport(to, p.transform.eulerAngles.y);
+    };
+
+    static WoodPileState SpoilState(int id)
+    {
+        WoodManager wood = WoodManager.Instance;
+        if (wood == null || id <= 0)
+            return null;
+        foreach (WoodPileState p in wood.Piles)
+            if (p.id == id)
+                return p;
+        return null;
+    }
+
+    // --- Digging and filling a trench (T8) ---
+
+    public const float OnLineReach = 0.6f;   // the Shovel finds a trench's stretch this near its staked line
+
+    // The trench stretch at a point: on the staked line (within OnLineReach) or down in an open stretch.
+    public bool TrenchAt(Vector3 world, out int trenchId, out int stretch)
+    {
+        trenchId = stretch = -1;
+        float best = OnLineReach;
+        foreach (TrenchSave trench in trenches)
+        {
+            List<TrenchRules.Stretch> stretches = TrenchRules.Stretches(trench.Points);
+            for (int i = 0; i < stretches.Count; i++)
+            {
+                Vector2 local = Local(stretches[i], world);
+                float along = Mathf.Max(0f, Mathf.Abs(local.y) - stretches[i].length / 2f);
+                float d = Mathf.Sqrt(local.x * local.x + along * along);
+                if (d < best)
+                {
+                    best = d;
+                    trenchId = trench.id;
+                    stretch = i;
+                }
+            }
+        }
+        return trenchId >= 0;
+    }
+
+    // A world point in a stretch's own frame: x across it, y (z) along it from its middle.
+    static Vector2 Local(TrenchRules.Stretch s, Vector3 world)
+    {
+        Vector3 d = Quaternion.Euler(0f, -s.yaw, 0f) * new Vector3(world.x - s.cx, 0f, world.z - s.cz);
+        return new Vector2(d.x, d.z);
+    }
+
+    public int DugMetres(TrenchSave trench)
+    {
+        float m = 0f;
+        List<TrenchRules.Stretch> stretches = TrenchRules.Stretches(trench.Points);
+        for (int i = 0; i < stretches.Count && i < trench.dug.Count; i++)
+            if (trench.dug[i])
+                m += stretches[i].length;
+        return Mathf.RoundToInt(m);
+    }
+
+    // One stretch dug out: its earth (and the Stone turned up with it) onto the trench's spoil bank, made beside the trench's start, on its left,
+    // with the first stretch dug.
+    public bool DigStretch(int trenchId, int stretch)
+    {
+        TrenchSave trench = TrenchById(trenchId);
+        if (trench == null || stretch < 0 || stretch >= trench.dug.Count || trench.dug[stretch])
+            return false;
+        List<TrenchRules.Stretch> stretches = TrenchRules.Stretches(trench.Points);
+        if (stretch >= stretches.Count)
+            return false;
+        if (trench.spoilPileId <= 0)
+        {
+            TrenchRules.Stretch first = stretches[0];
+            Vector3 left = Quaternion.Euler(0f, first.yaw, 0f) * Vector3.left;
+            Vector3 at = new Vector3(trench.xs[0], 0f, trench.zs[0]) + left * SpoilOffset + Quaternion.Euler(0f, first.yaw, 0f) * Vector3.forward * 0.6f;
+            trench.spoilPileId = MakeSpoil != null ? MakeSpoil(at, first.yaw) : 0;
+        }
+        int before = 0;
+        for (int i = 0; i < stretches.Count && i < trench.dug.Count; i++)
+            if (trench.dug[i])
+                before += TrenchRules.DirtFor(stretches[i], trench.Kind);
+        int dirt = TrenchRules.DirtFor(stretches[stretch], trench.Kind), stone = 0;
+        for (int k = 1; k <= dirt; k++)
+            if (TrenchRules.StoneFor(before + k, trench.id * 7919))
+                stone++;
+        trench.dug[stretch] = true;
+        if (trench.spoilPileId > 0)
+        {
+            SpoilAdd?.Invoke(trench.spoilPileId, DirtRules.DirtId, dirt);
+            if (stone > 0)
+                SpoilAdd?.Invoke(trench.spoilPileId, WoodManager.StoneId, stone);
+        }
+        TrenchChanged();
+        return true;
+    }
+
+    public const float SpoilOffset = 1.1f;    // the spoil bank's ridges lie this far left of the trench's line
+
+    // A dug stretch filled back in, from its spoil bank first and then the pack: its cut closes, a low ridge starts settling, and anyone standing
+    // down in it comes back up onto the ground. why: "needs N Dirt" when there is not enough between the two.
+    public bool FillStretch(int trenchId, int stretch, out string why)
+    {
+        why = null;
+        TrenchSave trench = TrenchById(trenchId);
+        if (trench == null || stretch < 0 || stretch >= trench.dug.Count || !trench.dug[stretch] || trench.filled[stretch])
+            return false;
+        List<TrenchRules.Stretch> stretches = TrenchRules.Stretches(trench.Points);
+        TrenchRules.Stretch s = stretches[stretch];
+        int need = TrenchRules.DirtFor(s, trench.Kind);
+        int bank = trench.spoilPileId > 0 && SpoilCount != null ? SpoilCount(trench.spoilPileId, DirtRules.DirtId) : 0;
+        int carried = PackCount != null ? PackCount(DirtRules.DirtId) : 0;
+        if (bank + carried < need)
+        {
+            why = $"needs {need} Dirt";
+            return false;
+        }
+        int fromBank = Mathf.Min(bank, need);
+        if (fromBank > 0)
+            SpoilTake(trench.spoilPileId, DirtRules.DirtId, fromBank);
+        if (need - fromBank > 0)
+            PackTake(DirtRules.DirtId, need - fromBank);
+        trench.filled[stretch] = true;
+        trench.ridgeDays[stretch] = 0f;
+        LiftOutOf(s);
+        TrenchChanged();
+        return true;
+    }
+
+    // The homesteader down in a stretch just filled is put back on the ground over it.
+    void LiftOutOf(TrenchRules.Stretch s)
+    {
+        Vector3? at = PlayerAt?.Invoke();
+        if (!at.HasValue)
+            return;
+        Vector2 local = Local(s, at.Value);
+        if (Mathf.Abs(local.x) > TrenchRules.Width / 2f + 0.4f || Mathf.Abs(local.y) > s.length / 2f + 0.4f)
+            return;
+        Terrain t = Ground();
+        float ground = t != null ? t.SampleHeight(at.Value) + t.transform.position.y : 0f;
+        // As GroundCuts' own lift: anyone more than 0.3 m under the ground comes up onto it.
+        if (GroundCuts.LiftOut(at.Value, ground - 0.3f, false) != at.Value)
+            MovePlayer?.Invoke(new Vector3(at.Value.x, ground + 0.05f, at.Value.z));
+    }
+
+    // A day for the filled ridges: each settles over TrenchRules.RidgeSettleDays; a trench dug and wholly filled and settled is gone.
+    void SettleRidges()
+    {
+        bool changed = false;
+        for (int t = trenches.Count - 1; t >= 0; t--)
+        {
+            TrenchSave trench = trenches[t];
+            bool anyDug = false, allDone = true;
+            for (int i = 0; i < trench.dug.Count; i++)
+            {
+                if (!trench.dug[i])
+                    continue;
+                anyDug = true;
+                if (trench.filled[i] && trench.ridgeDays[i] < TrenchRules.RidgeSettleDays)
+                {
+                    trench.ridgeDays[i] += 1f;
+                    changed = true;
+                }
+                if (!trench.filled[i] || trench.ridgeDays[i] < TrenchRules.RidgeSettleDays)
+                    allDone = false;
+            }
+            if (anyDug && allDone)
+            {
+                trenches.RemoveAt(t);
+                if (trench.spoilPileId > 0)
+                    SpoilRetire?.Invoke(trench.spoilPileId);
+                changed = true;
+            }
+        }
+        if (changed)
             TrenchChanged();
     }
 
@@ -394,7 +624,10 @@ public class Earthworks : MonoBehaviour, ISaveable
     // A game day passes: outside Winter every changed point's soil ages a day; a point back where it started whose soil has grassed over is forgotten.
     public void AdvanceDay(bool winter)
     {
-        if (winter || points.Count == 0)
+        if (winter)
+            return;
+        SettleRidges();
+        if (points.Count == 0)
             return;
         var keys = new List<int>(points.Keys);
         foreach (int key in keys)

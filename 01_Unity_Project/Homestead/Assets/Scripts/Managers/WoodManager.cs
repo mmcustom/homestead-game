@@ -323,7 +323,8 @@ public class WoodPileState
         switch (kind)
         {
             case PileKind.RockStorage: return itemId == WoodManager.StoneId;
-            case PileKind.DirtHeap: return itemId == DirtRules.DirtId; // terrain digging: R heaps Dirt back on; its Stone only ever comes off
+            case PileKind.DirtHeap: // terrain digging: R heaps Dirt back on; its Stone only ever comes off
+            case PileKind.TrenchSpoil: return itemId == DirtRules.DirtId; // a trench's spoil bank (2026-12-27) the same
             case PileKind.WaterBarrel:
             case PileKind.RainBarrel: return WoodManager.IsWater(itemId);
             case PileKind.FoodCache: return WoodManager.IsStorableFood(itemId);
@@ -3215,6 +3216,7 @@ public class WoodManager : MonoBehaviour, ISaveable
             case PileKind.BedStore: return FurnitureRules.NameOf(SetUpItemOf(kind));
             case PileKind.RockStorage: return "Rock Pile";
             case PileKind.DirtHeap: return "Dirt Heap";
+            case PileKind.TrenchSpoil: return "Spoil Bank";
             case PileKind.WaterBarrel: return "Water Barrel";
             case PileKind.RainBarrel: return "Rain Barrel";
             case PileKind.FoodCache: return "Food Cache";
