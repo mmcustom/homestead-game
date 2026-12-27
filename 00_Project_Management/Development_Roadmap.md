@@ -304,7 +304,7 @@ Claude's suggestion: carry on with the art as the main thread (Wave 2, Kiln firs
 
 ## Next (Mike's chosen order)
 
-1. **More digging on the same ground-cut system:** the saw pit and tanning vat now sink into the ground (built 2026-12-26 on branch sunken-pits: a 1.8 m trench under the saw pit and a 0.8 m pit the vat sits in, a guard rail round each open hole, the earth heaped beside on a Dirt Heap; waiting for Mike's playtest). Next, the well's shaft. After that, free Shovel digging that shows (holes, trenches, ponds, building mounds), and a mine entrance later.
+1. **More digging on the same ground-cut system:** the saw pit and tanning vat now sink into the ground (a 1.8 m trench under the saw pit and a 0.8 m pit the vat sits in, a guard rail round each open hole, the earth heaped beside on a Dirt Heap; played and approved by Mike 2026-12-26, merged and pushed). The well's shaft is built too (2026-12-26, branch well-shaft, waiting for Mike's playtest): dug down to each well's own depth to water (4.5 m for an old well), stone-lined once built, the water at its real depth. After that, free Shovel digging that shows (holes, trenches, ponds, building mounds), and a mine entrance later.
 2. **Goats:** buy Red Deer's Goat Family pack and swap all three goats, batched with any other Asset Store purchase.
 
 ## Parked (Mike's ideas, not scheduled)

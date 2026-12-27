@@ -154,4 +154,12 @@ public class SunkenPitTests
         Assert.That(draw, Does.Contain("if (!site && (shape == GroundCutRules.TanningVatShape || shape == GroundCutRules.WellShape))\n            return;"),
                     "the built well's solid box covers its top, as the vat's trough does");
     }
+
+    // The well's shaft (2026-12-26): its "dug" banner says where the earth went.
+    [Test]
+    public void TheWellBannerTellsOfTheDirt()
+    {
+        string axe = File.ReadAllText("Assets/Scripts/Player/AxeTool.cs");
+        Assert.That(axe, Does.Contain("The shaft is dug, its earth on the Dirt Heap beside it"));
+    }
 }

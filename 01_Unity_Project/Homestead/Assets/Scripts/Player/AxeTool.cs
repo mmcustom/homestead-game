@@ -603,7 +603,7 @@ public class AxeTool : MonoBehaviour
         if (finished)
         {
             ToolEvents.JobFinished();
-            ToolStatus.Banner(cellar ? RootCellarRules.DugBanner : sawPit ? SawPitRules.DugBanner : raised ? GardenRules.RaisedFilledBanner : bed ? GardenRules.DugBanner : vat ? TanningVatRules.DugBanner : "The shaft is dug - line it with Stone (R stores Stone you carry).", 6f);
+            ToolStatus.Banner(cellar ? RootCellarRules.DugBanner : sawPit ? SawPitRules.DugBanner : raised ? GardenRules.RaisedFilledBanner : bed ? GardenRules.DugBanner : vat ? TanningVatRules.DugBanner : "The shaft is dug, its earth on the Dirt Heap beside it - line it with Stone (R stores Stone you carry).", 6f);
             WoodManager.Instance.NotifyChanged(state);
         }
         else if (before <= 0f || Mathf.FloorToInt(state.digProgress * 10f) != Mathf.FloorToInt(before * 10f))
