@@ -38,6 +38,7 @@ public class StoveRulesTests
     {
         string wood = File.ReadAllText(Path.Combine(Application.dataPath, "Scripts/Managers/WoodManager.cs"));
         StringAssert.Contains("RoughStool, Chair, Table, EndTable, BedRough, BedMattress, BedStore, CabinWoodStove, CabinFireplace, WallToolRack, DirtHeap,", wood);
-        StringAssert.Contains("CabinShutters, CabinFlowerBoxes, CabinPorch }", wood);   // the cabin add-ons came last (2026-12-26)
+        StringAssert.Contains("CabinShutters, CabinFlowerBoxes, CabinPorch,", wood);   // the cabin add-ons (2026-12-26)
+        StringAssert.Contains("TrenchSpoil }", wood);   // a trench's Spoil Bank came last (2026-12-27)
     }
 }
