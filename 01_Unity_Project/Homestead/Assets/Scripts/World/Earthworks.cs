@@ -31,7 +31,8 @@ public class Earthworks : MonoBehaviour, ISaveable
     // Why the last dig or heap was refused (DirtRules' words): the limit, or what its slump would have reached.
     public string LastRefusal { get; private set; }
 
-    // The world-space area whose ground just changed.
+    // The world-space area whose ground is about to change (what rests on it notes how high above the ground it is), then has changed.
+    public event Action<Bounds> GroundChanging;
     public event Action<Bounds> GroundChanged;
     // Raised once a game day when the soil has aged (for the painting).
     public event Action SoilAged;
@@ -158,6 +159,8 @@ public class Earthworks : MonoBehaviour, ISaveable
                 }
         }
         LastRefusal = null;
+        Bounds area = WorldBounds(t, data, x0, z0, x1, z1);
+        GroundChanging?.Invoke(area);
         for (int j = 0; j < h; j++)
             for (int i = 0; i < w; i++)
             {
@@ -169,7 +172,7 @@ public class Earthworks : MonoBehaviour, ISaveable
                 now[j, i] = metres[j, i] / scale;
             }
         data.SetHeights(x0, z0, now);
-        GroundChanged?.Invoke(WorldBounds(t, data, x0, z0, x1, z1));
+        GroundChanged?.Invoke(area);
         return true;
     }
 
@@ -190,6 +193,13 @@ public class Earthworks : MonoBehaviour, ISaveable
         b.SetMinMax(min, max);
         return b;
     }
+
+    // How bare the dug soil is at a height point (EarthworksRules.SoilWeight; 0 where the ground is untouched or grassed back).
+    public float SoilAtPoint(int x, int z) =>
+        resolution > 0 && points.TryGetValue(z * resolution + x, out Point p) ? EarthworksRules.SoilWeight(p.fresh) : 0f;
+
+    // The same at the height point nearest a world position.
+    public float SoilAt(Vector3 world) => PointAt(world, out _, out _, out int x, out int z) ? SoilAtPoint(x, z) : 0f;
 
     // The change at a height point (metres), 0 where the ground is untouched.
     public float ChangeAt(int x, int z) => points.TryGetValue(z * resolution + x, out Point p) ? p.change : 0f;
@@ -253,6 +263,7 @@ public class Earthworks : MonoBehaviour, ISaveable
         }
         int w = x1 - x0 + 1, h = z1 - z0 + 1;
         float scale = data.size.y;
+        GroundChanging?.Invoke(WorldBounds(t, data, x0, z0, x1, z1));
         float[,] heights = data.GetHeights(x0, z0, w, h);
         float[,] was = OriginalOf(t).GetHeights(x0, z0, w, h);
         foreach (int key in touched)

@@ -703,6 +703,10 @@ public class WoodManager : MonoBehaviour, ISaveable
             gameObject.AddComponent<GroundCuts>(); // terrain digging: the holes dug buildings cut, kept beside the piles they come from
         if (!TryGetComponent(out Earthworks _))
             gameObject.AddComponent<Earthworks>(); // free Shovel digging (2026-12-27): the ground dug down and heaped up
+        if (!TryGetComponent(out GroundFollowers _))
+            gameObject.AddComponent<GroundFollowers>(); // ...and what lies on it following
+        if (!TryGetComponent(out EarthworksPaint _))
+            gameObject.AddComponent<EarthworksPaint>(); // ...and the dug soil painted on it
     }
 
     void Start()

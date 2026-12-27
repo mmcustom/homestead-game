@@ -100,6 +100,26 @@ public static class EarthworksRules
     // Ground back within RestoredWithin of where it started: as it was, so its change is not kept.
     public static bool IsRestored(float height, float original) => Math.Abs(height - original) <= RestoredWithin + Hair;
 
+    // --- The look: one dug-soil terrain layer, painted over the field's own painting ---
+
+    // Whether the dug-soil layer can join a terrain that already has terrainLayers (its own and the creek banks'), leaving room for the seasons' two
+    // (snow and leaf litter) within the terrain's limit. The property: 3 of its own and 2 bank layers, so the soil fits exactly.
+    public static bool CanAddSoilLayer(int terrainLayers) =>
+        terrainLayers + 1 + GroundCoverRules.SeasonalLayers <= GroundCoverRules.MaxTerrainLayers;
+
+    // A painting texel's layer weights with the dug soil laid over them: the field's own weights scaled by (1 - soil), and the soil layer given the
+    // rest; the weights still sum to 1. soil 0 gives the field's own painting back.
+    public static float[] BlendSoil(float[] field, int soilLayer, float soil)
+    {
+        soil = Math.Max(0f, Math.Min(1f, soil));
+        var blended = new float[field.Length];
+        for (int i = 0; i < field.Length; i++)
+            blended[i] = field[i] * (1f - soil);
+        if (soilLayer >= 0 && soilLayer < blended.Length)
+            blended[soilLayer] += soil;
+        return blended;
+    }
+
     // How bare a changed point's soil is (1 bare, 0 grassed over) after freshDays of game time outside Winter since it was last changed.
     public static float SoilWeight(float freshDays)
     {
