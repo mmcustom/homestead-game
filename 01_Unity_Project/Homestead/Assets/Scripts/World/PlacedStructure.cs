@@ -1043,12 +1043,14 @@ public static class StructureVisuals
     static void BuildTanningVat(Transform parent, WoodPileState state, Material bark, List<GameObject> pieces, out Vector3 boxCenter, out Vector3 boxSize)
     {
         const float hl = 0.8f, hw = 0.45f;
+        // Sunk in its pit (2026-12-26): every piece of the trough, and what is in it, is let down by the same amount (ArtSwap moves the art the same).
+        float sink = TanningVatRules.SinkOffset;
         foreach (float side in new[] { -1f, 1f })
             for (int row = 0; row < 2; row++)
-                Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(0f, 0.12f + row * 0.2f, side * hw), new Vector3(0f, 0f, 90f), new Vector3(0.2f, hl + 0.1f, 0.2f), bark);
+                Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(0f, sink + 0.12f + row * 0.2f, side * hw), new Vector3(0f, 0f, 90f), new Vector3(0.2f, hl + 0.1f, 0.2f), bark);
         foreach (float end in new[] { -1f, 1f })
-            Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(end * hl, 0.22f, 0f), new Vector3(90f, 0f, 0f), new Vector3(0.22f, hw + 0.05f, 0.22f), bark);
-        Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.25f, -hw - 0.35f), new Vector3(-70f, 0f, 0f), new Vector3(2f * hl, 0.05f, 0.7f), null), BenchWoodColor);
+            Piece(parent, pieces, PrimitiveType.Cylinder, new Vector3(end * hl, sink + 0.22f, 0f), new Vector3(90f, 0f, 0f), new Vector3(0.22f, hw + 0.05f, 0.22f), bark);
+        Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, sink + 0.25f, -hw - 0.35f), new Vector3(-70f, 0f, 0f), new Vector3(2f * hl, 0.05f, 0.7f), null), BenchWoodColor);
 
         int hides = VatHides(state), water = state.Count(TanningVatRules.WaterId), tanbark = state.Count(TanningVatRules.TanbarkId), leather = VatLeather(state);
         bool soaking = state.jobItem == TanningVatRules.SoakMarker;
@@ -1056,16 +1058,18 @@ public static class StructureVisuals
         float liquorFill = Mathf.Clamp01(water / (float)(TanningVatRules.HidesCap * TanningVatRules.WaterPerHide));
         if (soaking)
             liquorFill = Mathf.Max(liquorFill, 0.6f);
-        float liquorY = 0.18f + 0.16f * liquorFill;
+        float liquorY = sink + 0.18f + 0.16f * liquorFill;
         if (water > 0 || soaking)
             Liquid(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, liquorY, 0f), Vector3.zero, new Vector3(2f * hl - 0.15f, 0.02f, 2f * hw - 0.15f), null), TanWaterColor);
         for (int i = 0; i < Mathf.Min(hides, TanningVatRules.HidesCap); i++)
-            Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(-0.45f + i * 0.3f, 0.4f, 0.05f * (i % 2)), new Vector3(0f, 0f, 20f), new Vector3(0.25f, 0.02f, 0.5f), null), RawhideColor);
+            Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(-0.45f + i * 0.3f, sink + 0.4f, 0.05f * (i % 2)), new Vector3(0f, 0f, 20f), new Vector3(0.25f, 0.02f, 0.5f), null), RawhideColor);
         for (int i = 0; i < Mathf.Min(leather, TanningVatRules.HidesCap); i++)
-            Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, 0.32f + i * 0.03f, -hw - 0.4f), new Vector3(-70f, 0f, 0f), new Vector3(0.7f, 0.025f, 0.45f), null), LeatherColor);
+            Tinted(Piece(parent, pieces, PrimitiveType.Cube, new Vector3(0f, sink + 0.32f + i * 0.03f, -hw - 0.4f), new Vector3(-70f, 0f, 0f), new Vector3(0.7f, 0.025f, 0.45f), null), LeatherColor);
+        // The Tanbark heaped beside it, on the rim past the pit's earth wall, so on the ground (not sunk; and not GroundSkirt.LocalGround: with art, the
+        // contents are drawn in a scratch object at the world's origin, ArtSwap.BuildContents).
         if (tanbark > 0)
-            Tinted(Piece(parent, pieces, PrimitiveType.Sphere, new Vector3(hl + 0.35f, 0.08f, 0.2f), Vector3.zero, new Vector3(0.35f, 0.12f + Mathf.Min(tanbark, 16) * 0.01f, 0.35f), null), TanbarkColor);
-        boxCenter = new Vector3(0f, 0.25f, 0f);
+            Tinted(Piece(parent, pieces, PrimitiveType.Sphere, new Vector3(hl + 0.45f, 0.08f, 0.2f), Vector3.zero, new Vector3(0.35f, 0.12f + Mathf.Min(tanbark, 16) * 0.01f, 0.35f), null), TanbarkColor);
+        boxCenter = new Vector3(0f, sink + 0.25f, 0f);
         boxSize = new Vector3(1.9f, 0.5f, 1.2f);                // the logs' length and width plus a little room; ArtSwap's spec matches it exactly
     }
 

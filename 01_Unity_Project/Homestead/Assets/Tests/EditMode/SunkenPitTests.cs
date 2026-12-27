@@ -54,4 +54,27 @@ public class SunkenPitTests
             Assert.That(body, Does.Contain("SunkenFloorBox(state, out boxCenter, out boxSize)"), site);
         }
     }
+
+    // The Tanning Vat (2026-12-26): its trough sits down in its 0.8 m pit with the rim a hand (0.1 m) above the grass; the art and the primitives alike,
+    // the bark water, hides and Leather going down with it. Its site is guarded like the saw pit's; the finished trough fills its hole, so it is not.
+    [Test]
+    public void TheTroughSitsInItsPit()
+    {
+        Assert.That(TanningVatRules.TroughHeight, Is.EqualTo(0.37f), "the art's rim, front and ends");
+        Assert.That(TanningVatRules.SinkOffset, Is.EqualTo(0.1f - TanningVatRules.TroughHeight).Within(1e-5f));
+        string vat = Body(Placed, "static void BuildTanningVat(", 3000);
+        Assert.That(vat, Does.Contain("float sink = TanningVatRules.SinkOffset;"));
+        Assert.That(vat, Does.Contain("float liquorY = sink + 0.18f + 0.16f * liquorFill;"), "the water goes down with the trough");
+        string art = File.ReadAllText("Assets/Scripts/World/ArtSwap.cs").Replace("\r\n", "\n");
+        Assert.That(Body(art, "id = \"structure_tanningvat\"", 900), Does.Contain("artOffset = new Vector3(0f, TanningVatRules.SinkOffset, 0f),"));
+        Assert.That(art, Does.Contain("instance.transform.localPosition = spec.artOffset;"));
+        Assert.That(art, Does.Contain("Vector3 local = piece.transform.localPosition - rule - spec.artOffset;"), "contents are sunk once, not twice");
+    }
+
+    [Test]
+    public void OnlyTheVatSiteIsGuarded()
+    {
+        string draw = Body(Placed, "internal static void DrawSunkenPit(");
+        Assert.That(draw, Does.Contain("if (!site && shape == GroundCutRules.TanningVatShape)\n            return;"));
+    }
 }

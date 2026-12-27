@@ -56,6 +56,10 @@ public static class TanningVatRules
     // Sunken (2026-12-26): the trough sits in a 0.8 m pit, and its reach is the pit's dirt rim's half-diagonal (GroundCutRules.ApronRect), so nothing is
     // built or grows on the rim.
     public const float PitDepth = 0.8f;
+    // The trough's rim above its own foot (Mike's ComfyUI vat: 0.37 m at the front and the ends), and how far the whole trough is let down into its pit
+    // so the rim stands a hand, 0.1 m, above the grass. Its foot hangs above the pit's floor; the pit's earth walls close round it.
+    public const float TroughHeight = 0.37f;
+    public const float SinkOffset = 0.1f - TroughHeight;
     public const float ReachMetres = 2.84f;
     public static readonly string DugBanner = $"The vat pit is dug - now deliver {Logs} Logs and {Clay} Clay with R, in any order.";
     public const string BuiltMessage = "Tanning Vat built - load Rawhide, Tanbark and water (R), then start the soak (E).";

@@ -61,6 +61,7 @@ public static class ArtSwap
         public Func<WoodPileState, string> stateOf;
         public Func<WoodPileState, string[]> flagsOf;
         public Func<WoodPileState, bool> smokeOn;
+        public Vector3 artOffset;         // where the prefab sits in the structure's space (zero; the sunken Tanning Vat's is let down into its pit)
 
         public AnchorSpec Anchor(string anchorName)
         {
@@ -236,7 +237,8 @@ public static class ArtSwap
             states = new string[0],
             flags = new string[0],
             expectedSize = new Vector3(1.83f, 0.87f, 1.19f),           // Mike's ComfyUI vat (2026-12-24): log trough, lid propped open at the back
-            boxCenter = new Vector3(0f, 0.25f, 0f),
+            artOffset = new Vector3(0f, TanningVatRules.SinkOffset, 0f), // sunk in its pit, the rim 0.1 m above the grass (2026-12-26)
+            boxCenter = new Vector3(0f, 0.25f + TanningVatRules.SinkOffset, 0f),
             boxSize = new Vector3(1.9f, 0.5f, 1.2f),
             staticPieces = 7,                                        // four side logs, two end logs, the lid
             contentAnchors = new[] { AnchorStock },
@@ -465,7 +467,7 @@ public static class ArtSwap
         GameObject instance = UnityEngine.Object.Instantiate(prefab, parent, false);
         instance.name = spec.id;
         instance.SetActive(true);
-        instance.transform.localPosition = Vector3.zero;
+        instance.transform.localPosition = spec.artOffset;
         instance.transform.localRotation = Quaternion.identity;
 
         foreach (Collider collider in instance.GetComponentsInChildren<Collider>(true))
@@ -850,7 +852,7 @@ public static class ArtSwap
             string anchorName = spec.contentAnchors[slot];
             Transform anchor = AnchorOf(art, spec, anchorName);
             Vector3 rule = spec.Anchor(anchorName).fallback;
-            Vector3 local = piece.transform.localPosition - rule;
+            Vector3 local = piece.transform.localPosition - rule - spec.artOffset;
             piece.transform.SetParent(anchor, false);
             piece.transform.localPosition = local;
             pieces?.Add(piece);
