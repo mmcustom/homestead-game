@@ -125,10 +125,54 @@ public class GroundCutsTests
         Assert.That(Shape("SawPit"), Is.EqualTo("saw_pit"));
         Assert.That(Shape("TanningVatSite"), Is.EqualTo("tanning_vat"));
         Assert.That(Shape("TanningVat"), Is.EqualTo("tanning_vat"));
-        Assert.That(Shape("Well"), Is.Null);
-        Reconcile(Pile(1, "WellSite", Vector3.zero, 0f, 0.5f), Pile(3, "GardenBed", new Vector3(-8f, 0f, 8f), 0f, 1f));
-        Assert.That(Solid(Vector3.zero), Is.True);
+        Assert.That(Shape("WellSite"), Is.EqualTo("well"), "the well's shaft since 2026-12-26");
+        Assert.That(Shape("Well"), Is.EqualTo("well"));
+        Assert.That(Shape("DrilledWell"), Is.Null);
+        Reconcile(Pile(1, "WellSite", Vector3.zero, 0f, 0f), Pile(3, "GardenBed", new Vector3(-8f, 0f, 8f), 0f, 1f));
+        Assert.That(Solid(Vector3.zero), Is.True, "a well marked out, not dug yet");
         Assert.That(Solid(new Vector3(-8f, 0f, 8f)), Is.True);
+    }
+
+    // The well's shaft (2026-12-26): it goes down to that well's own depth to water, an old well's to 4.5 m.
+    static object Well(int id, string kind, Vector3 at, float dig, float depthToWater)
+    {
+        object p = Pile(id, kind, at, 0f, dig);
+        PileState.GetField("depthToWater").SetValue(p, depthToWater);
+        return p;
+    }
+
+    [Test]
+    public void AWellDigsToItsOwnDepth()
+    {
+        Reconcile(Well(1, "WellSite", Vector3.zero, 0.5f, 6f));
+        Assert.That(Solid(Vector3.zero), Is.False);
+        Assert.That((float)Cuts.GetMethod("GroundY").Invoke(cuts, new object[] { Vector3.zero }), Is.EqualTo(-3f).Within(0.01f));
+    }
+
+    [Test]
+    public void ABuiltOldWellOpensAt4Point5()
+    {
+        object well = Well(1, "Well", Vector3.zero, 0f, 0f);
+        PileState.GetField("litres").SetValue(well, 80);
+        PileState.GetField("contaminatedHours").SetValue(well, 2f);
+        Reconcile(well);
+        Assert.That(Solid(Vector3.zero), Is.False);
+        Assert.That((float)Cuts.GetMethod("GroundY").Invoke(cuts, new object[] { Vector3.zero }), Is.EqualTo(-4.5f).Within(0.01f));
+        Assert.That(Convert.ToSingle(PileState.GetField("litres").GetValue(well)), Is.EqualTo(80f), "its water stays");
+        Assert.That(Convert.ToSingle(PileState.GetField("contaminatedHours").GetValue(well)), Is.EqualTo(2f));
+    }
+
+    [Test]
+    public void TakingDownAWellSiteClosesTheGround()
+    {
+        object site = Well(5, "WellSite", Vector3.zero, 0.5f, 3f), heap = Pile(6, "DirtHeap", new Vector3(5f, 0f, 0f), 0f, 0f);
+        PileState.GetField("jobCount").SetValue(heap, 5);
+        Reconcile(site, heap);
+        Assert.That(Solid(Vector3.zero), Is.False);
+        Reconcile(heap);
+        TerrainData d = copy;
+        foreach (bool solid in d.GetHoles(0, 0, d.holesResolution, d.holesResolution))
+            Assert.That(solid, Is.True);
     }
 
     [Test]

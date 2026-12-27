@@ -12,16 +12,17 @@ public class GroundCuts : MonoBehaviour
     public static GroundCuts Instance { get; private set; }
 
     // The kinds that dig into the ground, and their cut's shape. Only the cellar this round (the saw pit, tanning vat and well come later).
-    public static readonly int[] DugKinds = { (int)PileKind.RootCellarSite, (int)PileKind.RootCellar, (int)PileKind.SawPitSite, (int)PileKind.SawPit, (int)PileKind.TanningVatSite, (int)PileKind.TanningVat };
+    public static readonly int[] DugKinds = { (int)PileKind.RootCellarSite, (int)PileKind.RootCellar, (int)PileKind.SawPitSite, (int)PileKind.SawPit, (int)PileKind.TanningVatSite, (int)PileKind.TanningVat, (int)PileKind.WellSite, (int)PileKind.Well };
 
     public static string ShapeOf(PileKind kind) =>
         kind == PileKind.RootCellarSite || kind == PileKind.RootCellar ? GroundCutRules.RootCellarShape
         : kind == PileKind.SawPitSite || kind == PileKind.SawPit ? GroundCutRules.SawPitShape
         : kind == PileKind.TanningVatSite || kind == PileKind.TanningVat ? GroundCutRules.TanningVatShape
+        : kind == PileKind.WellSite || kind == PileKind.Well ? GroundCutRules.WellShape // the well's shaft (2026-12-26); never the Drilled Well
         : null;
 
     // A site still being dug (its floor at its dig depth), not a finished building.
-    public static bool IsDigSite(PileKind kind) => kind == PileKind.RootCellarSite || kind == PileKind.SawPitSite || kind == PileKind.TanningVatSite;
+    public static bool IsDigSite(PileKind kind) => kind == PileKind.RootCellarSite || kind == PileKind.SawPitSite || kind == PileKind.TanningVatSite || kind == PileKind.WellSite;
 
     // The play-time terrain data the holes go on (tests give their own copy).
     public static Func<Terrain, TerrainData> DataOf = RuntimeTerrain.Data;
@@ -40,6 +41,7 @@ public class GroundCuts : MonoBehaviour
         public string shape;
         public bool site;       // a site being dug: its floor is at its dig depth; a finished cellar's is its steps and room
         public float progress;
+        public float fullDepth; // how deep it goes when done: one depth per shape, a well's its own depth to water (GroundCutRules.FullDepth)
         public CutRect[] rects; // the hole's (grown by the margin)
         public CutRect[] dug;   // the dug-out's own (what is inside the cut)
         public CutRect apron;   // what the building covers on the ground (the dirt ring and all inside it)
@@ -159,7 +161,7 @@ public class GroundCuts : MonoBehaviour
                 bool site = IsDigSite(pile.kind);
                 if (site && pile.digProgress <= 0f)
                     continue; // marked out, not dug yet
-                cuts.Add(new Cut { pileId = pile.id, origin = pile.position, yaw = pile.yaw, shape = shape, site = site, progress = site ? pile.digProgress : 1f,
+                cuts.Add(new Cut { pileId = pile.id, origin = pile.position, yaw = pile.yaw, shape = shape, site = site, progress = site ? pile.digProgress : 1f, fullDepth = GroundCutRules.FullDepth(shape, pile.depthToWater),
                                    rects = GroundCutRules.HoleRects(shape), dug = GroundCutRules.DugRects(shape), apron = GroundCutRules.ApronRect(shape) });
             }
         HideWhatLivesInCuts();
@@ -291,8 +293,8 @@ public class GroundCuts : MonoBehaviour
         foreach (Cut c in cuts)
             if (Inside(c, world, out _, out float localZ))
                 return c.site
-                    ? c.origin.y - GroundCutRules.DepthAt(c.progress, GroundCutRules.FullDepth(c.shape))
-                    : c.shape == GroundCutRules.RootCellarShape ? c.origin.y + RootCellarRules.FloorYAt(localZ) : c.origin.y - GroundCutRules.FullDepth(c.shape);
+                    ? c.origin.y - GroundCutRules.DepthAt(c.progress, c.fullDepth)
+                    : c.shape == GroundCutRules.RootCellarShape ? c.origin.y + RootCellarRules.FloorYAt(localZ) : c.origin.y - c.fullDepth;
         Terrain t = terrain != null ? terrain : Terrain.activeTerrain;
         return t != null ? t.SampleHeight(world) + t.transform.position.y : world.y;
     }

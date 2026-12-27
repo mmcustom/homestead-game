@@ -113,7 +113,7 @@ public class DirtRulesTests
     public void DigYieldFollowsTheSite()
     {
         Type wells = Find("WellsAndOuthouses"), kind = Find("PileKind");
-        System.Reflection.MethodInfo of = wells.GetMethod("DigYieldOf");
+        System.Reflection.MethodInfo of = wells.GetMethod("DigYieldOf", new[] { kind });
         (int, int) Of(string k) => ((int, int))of.Invoke(null, new[] { Enum.Parse(kind, k) });
         Assert.That(Of("RootCellarSite"), Is.EqualTo((60, 10)));
         Assert.That(Of("SawPitSite"), Is.EqualTo((20, 3)));
@@ -127,7 +127,7 @@ public class DirtRulesTests
     {
         System.Reflection.MethodInfo spot = Find("WellsAndOuthouses").GetMethod("HeapSpot", new[] { typeof(Vector3), typeof(float), typeof(string), typeof(Func<Vector3, bool>) });
         var origin = new Vector3(3f, 1f, -4f);
-        foreach (string shape in new[] { GroundCutRules.RootCellarShape, GroundCutRules.SawPitShape, GroundCutRules.TanningVatShape })
+        foreach (string shape in new[] { GroundCutRules.RootCellarShape, GroundCutRules.SawPitShape, GroundCutRules.TanningVatShape, GroundCutRules.WellShape })
             foreach (float yaw in new[] { 0f, 30f, 90f })
             {
                 CutRect apron = GroundCutRules.ApronRect(shape);
@@ -137,5 +137,27 @@ public class DirtRulesTests
                 Assert.That(apron.Contains(lx, lz), Is.False, $"{shape} yaw {yaw}");
                 Assert.That(Mathf.Min(Mathf.Abs(lx - apron.minX), Mathf.Abs(lx - apron.maxX), Mathf.Abs(lz - apron.minZ), Mathf.Abs(lz - apron.maxZ)), Is.GreaterThanOrEqualTo(1.5f), $"{shape}: a full heap's half-width past the rim");
             }
+    }
+
+    // The well's shaft (2026-12-26): its earth heaps by how deep it is - Shallow 10 Dirt and 2 Stone, Medium (and an old well) 20 and 4, Deep 30 and 6.
+    [Test]
+    public void WellDigYieldFollowsItsTier()
+    {
+        Type wells = Find("WellsAndOuthouses"), kind = Find("PileKind"), pile = Find("WoodPileState");
+        System.Reflection.MethodInfo of = wells.GetMethod("DigYieldOf", new[] { pile });
+        (int, int) Of(float depth)
+        {
+            object p = Activator.CreateInstance(pile);
+            pile.GetField("kind").SetValue(p, Enum.Parse(kind, "WellSite"));
+            pile.GetField("depthToWater").SetValue(p, depth);
+            return ((int, int))of.Invoke(null, new[] { p });
+        }
+        Assert.That(Of(2f), Is.EqualTo((10, 2)));
+        Assert.That(Of(4.5f), Is.EqualTo((20, 4)));
+        Assert.That(Of(7f), Is.EqualTo((30, 6)));
+        Assert.That(Of(0f), Is.EqualTo((20, 4)), "an old well counts as Medium");
+        object saw = Activator.CreateInstance(pile);
+        pile.GetField("kind").SetValue(saw, Enum.Parse(kind, "SawPitSite"));
+        Assert.That(((int, int))of.Invoke(null, new[] { saw }), Is.EqualTo((20, 3)), "any other site as before");
     }
 }

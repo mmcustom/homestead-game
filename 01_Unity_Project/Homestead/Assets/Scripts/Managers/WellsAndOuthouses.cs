@@ -2028,6 +2028,19 @@ public class WellsAndOuthouses : MonoBehaviour
         : (0, 0);
     public const int SawPitDigDirt = 20, SawPitDigStone = 3, VatDigDirt = 10, VatDigStone = 2;
 
+    // A site's whole dig for that pile (the well's shaft, 2026-12-26): a Well Site's by how deep it is - Shallow 10 Dirt and 2 Stone, Deep 30 and 6,
+    // Medium and an old well 20 and 4; any other site as DigYieldOf(kind).
+    public static (int dirt, int stone) DigYieldOf(WoodPileState site)
+    {
+        if (site == null)
+            return (0, 0);
+        if (site.kind != PileKind.WellSite)
+            return DigYieldOf(site.kind);
+        WellTier tier = WellNumbers(site).tier;
+        return tier == WellTier.Shallow ? (WellShallowDigDirt, WellShallowDigStone) : tier == WellTier.Deep ? (WellDeepDigDirt, WellDeepDigStone) : (WellDigDirt, WellDigStone);
+    }
+    public const int WellShallowDigDirt = 10, WellShallowDigStone = 2, WellDigDirt = 20, WellDigStone = 4, WellDeepDigDirt = 30, WellDeepDigStone = 6;
+
     public const int CellarDigDirt = 60, CellarDigStone = 10; // a whole Root Cellar dig: half the Dirt goes back over its roof (RootCellarRules.SiteDirt)
 
     // Heaps what a blow dug out of a Root Cellar Site (from its dig progress before the blow to after it) on the site's Dirt Heap, made beside the hole
@@ -2035,7 +2048,7 @@ public class WellsAndOuthouses : MonoBehaviour
     // The heap is the site's through its jobCount (no new saved field); taken away and emptied, a new one starts on the next blow.
     public void AddDigYield(WoodPileState site, float before, float after)
     {
-        (int full, int fullStone) = site != null ? DigYieldOf(site.kind) : (0, 0);
+        (int full, int fullStone) = DigYieldOf(site);
         if (full <= 0 && fullStone <= 0)
             return;
         WoodManager wood = WoodManager.Instance;
@@ -2073,7 +2086,7 @@ public class WellsAndOuthouses : MonoBehaviour
     {
         const float Gap = 1.6f; // half a full heap, and a little
         CutRect apron = GroundCutRules.ApronRect(shape);
-        var spots = shape == GroundCutRules.SawPitShape || shape == GroundCutRules.TanningVatShape
+        var spots = shape == GroundCutRules.SawPitShape || shape == GroundCutRules.TanningVatShape || shape == GroundCutRules.WellShape
             ? new[]
             {
                 new Vector2(apron.maxX + Gap, 0f),

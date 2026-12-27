@@ -59,7 +59,7 @@ public class DigYieldTests
         string src = File.ReadAllText("Assets/Scripts/Managers/WellsAndOuthouses.cs");
         int at = src.IndexOf("public void AddDigYield(");
         Assert.That(at, Is.GreaterThan(0));
-        Assert.That(src.Substring(at, 400), Does.Contain("(int full, int fullStone) = site != null ? DigYieldOf(site.kind) : (0, 0);"), "the cellar, saw pit and vat sites (sunken pits, 2026-12-26)");
+        Assert.That(src.Substring(at, 400), Does.Contain("(int full, int fullStone) = DigYieldOf(site);"), "the cellar, saw pit, vat and well sites (sunken pits and the well shaft, 2026-12-26)");
     }
 
     [Test]
