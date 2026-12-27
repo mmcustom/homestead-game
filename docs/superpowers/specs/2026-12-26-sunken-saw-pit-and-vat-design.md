@@ -39,7 +39,7 @@ Builds on `docs/superpowers/specs/2026-12-24-terrain-digging-design.md` (the gro
 ## 5. How it plays
 
 - **Saw Pit Site:** mark out as today. The first Shovel blow opens a shallow trench and starts a Dirt Heap beside it; each blow takes it deeper, to 1.8 m at 20 blows. Stock 6 Logs and 4 Branches, hammer it up as today. The finished pit: the log frame (sills and cross pieces) spanning the open trench, the log on top, the earth banks along both sides and a rail or log at each end, so you cannot step in. Sawing unchanged.
-- **Tanning Vat Site:** the same, 10 blows to about 0.9 m. Built, the trough stands down in the pit, its rim a hand's width above the grass, a dirt apron round it; the bark water and lid as today.
+- **Tanning Vat Site:** the same, 10 blows to about 0.8 m. Built, the trough stands down in the pit, its rim a hand's width above the grass, a dirt apron round it; the bark water and lid as today.
 - **Heaps:** E takes Stone then Dirt, R puts Dirt back, empty heaps vanish - exactly the cellar's heap.
 
 ## 6. Left to the builder
