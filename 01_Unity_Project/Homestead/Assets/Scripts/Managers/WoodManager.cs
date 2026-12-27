@@ -3751,6 +3751,12 @@ public class WoodManager : MonoBehaviour, ISaveable
         // The Sawmill (Saw_Pit_Sawmill_and_Salt_Barrel.md 2): on the creek bank, within reach of the water but out of the channel (the same call).
         if ((kind == PileKind.RootCellarSite || kind == PileKind.SawPitSite || kind == PileKind.SawmillSite) && WellsAndOuthouses.Instance != null && !WellsAndOuthouses.Instance.CanPlace(kind, spot.point, null, out reason))
             return false;
+        // The sunken Tanning Vat (final review, 2026-12-26): no trunk may stand in its open pit or on its rim. Only this; its other rules are unchanged.
+        if (kind == PileKind.TanningVatSite && FindTree(spot.point, TanningVatRules.ReachMetres) >= 0)
+        {
+            reason = "Clear the trees off the vat site first.";
+            return false;
+        }
         // The Kiln's clearance holds both ways (Pottery P2): a Kiln or its site that stands already keeps everything built later (a Cabin, Workshop, Potter's Shed, Kitchen and the rest) its
         // 3 m of clear air away, as it keeps itself clear of them. A parked Hand Cart is exempt, as it is from the 2 m spacing, so it can stand beside the site it feeds.
         if (!IsKiln(kind) && !IsHandCart(kind) && !IsCharcoalPit(kind) && !IsBloomery(kind) && !IsSmokehouse(kind) && WellsAndOuthouses.Instance != null &&
@@ -3811,6 +3817,8 @@ public class WoodManager : MonoBehaviour, ISaveable
                     // room that two things do not overlap, and still the full cabin clearance next to a cabin or a cabin site.
                     ? (cabin || otherIsCabin ? cabinGap : CartRules.SpacingMetres)
                     : Mathf.Max(spacing, otherIsCabin ? cabinGap : minSpacing);
+            // A sunken pit keeps its dirt rim clear of its neighbours, and theirs off it (final review, 2026-12-26).
+            clearance = Mathf.Max(clearance, GroundCutRules.Spacing(GroundCuts.ShapeOf(kind), GroundCuts.ShapeOf(other.kind), minSpacing / 2f));
             if (Vector3.Distance(other.position, spot.point) < clearance)
             {
                 reason = cabin ? "Too close to another pile or building." : "Too close to another pile.";

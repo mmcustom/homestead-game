@@ -60,6 +60,8 @@ public static class TanningVatRules
     // so the rim stands a hand, 0.1 m, above the grass. Its foot hangs above the pit's floor; the pit's earth walls close round it.
     public const float TroughHeight = 0.37f;
     public const float SinkOffset = 0.1f - TroughHeight;
+    // The finished vat's solid box runs from its sunk foot up to here (local metres): above the homesteader's 0.4 m step, so nobody walks onto the water.
+    public const float BoxTop = 0.5f;
     public const float ReachMetres = 2.84f;
     public static readonly string DugBanner = $"The vat pit is dug, its earth on the Dirt Heap beside it - now deliver {Logs} Logs and {Clay} Clay with R, in any order.";
     public const string BuiltMessage = "Tanning Vat built - load Rawhide, Tanbark and water (R), then start the soak (E).";

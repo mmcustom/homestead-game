@@ -238,8 +238,8 @@ public static class ArtSwap
             flags = new string[0],
             expectedSize = new Vector3(1.83f, 0.87f, 1.19f),           // Mike's ComfyUI vat (2026-12-24): log trough, lid propped open at the back
             artOffset = new Vector3(0f, TanningVatRules.SinkOffset, 0f), // sunk in its pit, the rim 0.1 m above the grass (2026-12-26)
-            boxCenter = new Vector3(0f, 0.25f + TanningVatRules.SinkOffset, 0f),
-            boxSize = new Vector3(1.9f, 0.5f, 1.2f),
+            boxCenter = new Vector3(0f, (TanningVatRules.SinkOffset + TanningVatRules.BoxTop) / 2f, 0f),
+            boxSize = new Vector3(1.9f, TanningVatRules.BoxTop - TanningVatRules.SinkOffset, 1.2f),
             staticPieces = 7,                                        // four side logs, two end logs, the lid
             contentAnchors = new[] { AnchorStock },
         },

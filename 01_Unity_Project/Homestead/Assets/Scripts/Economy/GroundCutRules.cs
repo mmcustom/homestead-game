@@ -97,6 +97,28 @@ public static class GroundCutRules
         };
     }
 
+    // How far a dug shape reaches from its origin: the cellar's own reach, a pit's dirt rim's farthest corner; nothing for a pile that digs nothing.
+    public static float ReachOf(string shape)
+    {
+        if (shape == null)
+            return 0f;
+        if (shape == RootCellarShape)
+            return RootCellarRules.ReachMetres;
+        CutRect a = ApronRect(shape);
+        float x = Math.Max(-a.minX, a.maxX), z = Math.Max(-a.minZ, a.maxZ);
+        return (float)Math.Sqrt(x * x + z * z) + 0.001f;
+    }
+
+    // How far apart two piles must stand when either is a sunken pit (final review, 2026-12-26): their two reaches, a pile that digs nothing counting
+    // plainHalf (half the ordinary spacing), so a pit's dirt rim never runs under or over its neighbour. 0 when neither is a pit: the ordinary rules hold.
+    public static float Spacing(string shapeA, string shapeB, float plainHalf)
+    {
+        bool pitA = shapeA == SawPitShape || shapeA == TanningVatShape, pitB = shapeB == SawPitShape || shapeB == TanningVatShape;
+        if (!pitA && !pitB)
+            return 0f;
+        return (shapeA != null ? ReachOf(shapeA) : plainHalf) + (shapeB != null ? ReachOf(shapeB) : plainHalf);
+    }
+
     // How deep a shape is dug when its site is done.
     public static float FullDepth(string shape) =>
         shape == SawPitShape ? SawPitRules.PitDepth : shape == TanningVatShape ? TanningVatRules.PitDepth : RootCellarRules.FloorDepth;

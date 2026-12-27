@@ -35,7 +35,8 @@ public static class StructureVisuals
     // primitives, in the building's own space, so it is the same with or without a prefab. The Root Cellar draws its own (BuildRootCellarSite).
     internal static void DrawSunkenPit(Transform parent, WoodPileState state, List<GameObject> pieces)
     {
-        if (state == null)
+        // The placement ghost passes no pieces list: it shows the site marked out, not a pit drawn against the ground at the world's origin (final review).
+        if (state == null || pieces == null)
             return;
         string shape = GroundCuts.ShapeOf(state.kind);
         if (shape != GroundCutRules.SawPitShape && shape != GroundCutRules.TanningVatShape)
@@ -1069,8 +1070,8 @@ public static class StructureVisuals
         // contents are drawn in a scratch object at the world's origin, ArtSwap.BuildContents).
         if (tanbark > 0)
             Tinted(Piece(parent, pieces, PrimitiveType.Sphere, new Vector3(hl + 0.45f, 0.08f, 0.2f), Vector3.zero, new Vector3(0.35f, 0.12f + Mathf.Min(tanbark, 16) * 0.01f, 0.35f), null), TanbarkColor);
-        boxCenter = new Vector3(0f, sink + 0.25f, 0f);
-        boxSize = new Vector3(1.9f, 0.5f, 1.2f);                // the logs' length and width plus a little room; ArtSwap's spec matches it exactly
+        boxCenter = new Vector3(0f, (sink + TanningVatRules.BoxTop) / 2f, 0f);
+        boxSize = new Vector3(1.9f, TanningVatRules.BoxTop - sink, 1.2f);                // the logs' length and width plus a little room; ArtSwap's spec matches it exactly
     }
 
     // The Tanning Vat's site: four stakes at the trough's corners, the pit darkening and widening as it is dug with its spoil heaped beside, and the Logs

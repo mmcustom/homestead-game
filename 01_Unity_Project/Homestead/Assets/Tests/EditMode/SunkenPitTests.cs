@@ -1,5 +1,6 @@
 using System.IO;
 using NUnit.Framework;
+using UnityEngine;
 
 // Sunken pits (2026-12-26, docs/superpowers/specs/2026-12-26-sunken-saw-pit-and-vat-design.md): once its first Shovel blow lands, a Saw Pit's trench and a
 // Tanning Vat's pit lie open in the ground, with earth walls down to their dug depth, a dirt rim over the terrain hole's edge and a guard rail you cannot
@@ -85,5 +86,49 @@ public class SunkenPitTests
         Assert.That(TanningVatRules.SiteHelp, Does.Contain("Dirt"));
         Assert.That(TanningVatRules.DugBanner, Does.Contain("Dirt"));
         Assert.That(SawPitRules.DugBanner, Does.Contain("Dirt"));
+    }
+
+    // --- Final review fixes (2026-12-26) ---
+
+    // A pit keeps everything else off its rim: two pits, or a pit and a cellar, stand at least their two reaches apart, so their dirt rims never meet; any
+    // other pile keeps the pit's reach plus half the ordinary spacing. Two plain piles are left to the ordinary spacing (0 here).
+    [Test]
+    public void PitsKeepOthersOffTheirRims()
+    {
+        float saw = GroundCutRules.ReachOf(GroundCutRules.SawPitShape), vat = GroundCutRules.ReachOf(GroundCutRules.TanningVatShape);
+        foreach (string shape in new[] { GroundCutRules.SawPitShape, GroundCutRules.TanningVatShape })
+        {
+            CutRect a = GroundCutRules.ApronRect(shape);
+            Assert.That(GroundCutRules.ReachOf(shape), Is.GreaterThanOrEqualTo(Mathf.Sqrt(a.maxX * a.maxX + a.maxZ * a.maxZ) - 0.001f), shape);
+        }
+        Assert.That(GroundCutRules.ReachOf(GroundCutRules.RootCellarShape), Is.EqualTo(RootCellarRules.ReachMetres));
+        Assert.That(GroundCutRules.ReachOf(null), Is.EqualTo(0f));
+        Assert.That(GroundCutRules.Spacing(GroundCutRules.SawPitShape, GroundCutRules.TanningVatShape, 1.5f), Is.EqualTo(saw + vat).Within(1e-4f));
+        Assert.That(GroundCutRules.Spacing(GroundCutRules.TanningVatShape, null, 1.5f), Is.EqualTo(vat + 1.5f).Within(1e-4f));
+        Assert.That(GroundCutRules.Spacing(GroundCutRules.RootCellarShape, GroundCutRules.SawPitShape, 1.5f), Is.EqualTo(RootCellarRules.ReachMetres + saw).Within(1e-4f));
+        Assert.That(GroundCutRules.Spacing(GroundCutRules.RootCellarShape, null, 1.5f), Is.EqualTo(0f), "the cellar keeps its own spacing rules");
+        Assert.That(GroundCutRules.Spacing(null, null, 1.5f), Is.EqualTo(0f));
+        string wood = File.ReadAllText("Assets/Scripts/Managers/WoodManager.cs").Replace("\r\n", "\n");
+        Assert.That(wood, Does.Contain("clearance = Mathf.Max(clearance, GroundCutRules.Spacing(GroundCuts.ShapeOf(kind), GroundCuts.ShapeOf(other.kind), minSpacing / 2f));"));
+        Assert.That(wood, Does.Contain("if (kind == PileKind.TanningVatSite && FindTree(spot.point, TanningVatRules.ReachMetres) >= 0)"), "no trunk in the vat's pit");
+    }
+
+    // The finished vat's solid box still stands above a step (the controller steps 0.4 m), so nobody walks up onto the bark water.
+    [Test]
+    public void NobodyStepsOntoTheVat()
+    {
+        Assert.That(TanningVatRules.BoxTop, Is.GreaterThanOrEqualTo(0.45f));
+        string vat = Body(Placed, "static void BuildTanningVat(", 3400);
+        Assert.That(vat, Does.Contain("boxCenter = new Vector3(0f, (sink + TanningVatRules.BoxTop) / 2f, 0f);"));
+        string art = File.ReadAllText("Assets/Scripts/World/ArtSwap.cs").Replace("\r\n", "\n");
+        Assert.That(art, Does.Contain("boxCenter = new Vector3(0f, (TanningVatRules.SinkOffset + TanningVatRules.BoxTop) / 2f, 0f),"));
+    }
+
+    // The placement ghost (no pieces list) shows the site as marked out, not a sunken pit drawn against the ground at the world's origin.
+    [Test]
+    public void TheGhostIsNotSunk()
+    {
+        string draw = Body(Placed, "internal static void DrawSunkenPit(");
+        Assert.That(draw, Does.Contain("if (state == null || pieces == null)\n            return;"));
     }
 }
