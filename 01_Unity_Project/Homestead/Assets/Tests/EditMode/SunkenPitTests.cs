@@ -77,4 +77,13 @@ public class SunkenPitTests
         string draw = Body(Placed, "internal static void DrawSunkenPit(");
         Assert.That(draw, Does.Contain("if (!site && shape == GroundCutRules.TanningVatShape)\n            return;"));
     }
+
+    // The game says where the earth went: on a Dirt Heap beside the hole, there to take and use or sell.
+    [Test]
+    public void TheHelpTellsOfTheDirt()
+    {
+        Assert.That(TanningVatRules.SiteHelp, Does.Contain("Dirt"));
+        Assert.That(TanningVatRules.DugBanner, Does.Contain("Dirt"));
+        Assert.That(SawPitRules.DugBanner, Does.Contain("Dirt"));
+    }
 }

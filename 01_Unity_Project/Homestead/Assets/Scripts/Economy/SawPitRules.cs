@@ -73,7 +73,7 @@ public static class SawPitRules
 
     public static string CostText => $"{SiteLogs} Logs and {SiteBranches} Branches";
 
-    public static string DugBanner => $"The saw pit is dug - now deliver {CostText} with R, in any order.";
+    public static string DugBanner => $"The saw pit is dug, its earth on the Dirt Heap beside it - now deliver {CostText} with R, in any order.";
 
     public static string BuiltMessage =>
         $"Saw Pit built. Put the Hammer away and press R to lay Logs across it (up to {LogsCap}), then hold click with the Wood Saw: every {LogsPerPair} Logs make {LumberPerPair} Lumber.";

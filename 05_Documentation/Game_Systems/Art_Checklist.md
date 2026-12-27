@@ -120,6 +120,10 @@ The cabin add-ons, from your models (branch cabin-addons):
 - [x] **Flower Boxes** (mod_window_flowerbox): under each window, with violets from your Violets model made into cut-out cards (the full mesh broke apart when cut down). Flowers in spring and summer, faded in the fall, bare soil in winter.
 - [x] **Porch**: three deck sections, four log posts, a roof in three sections that laps onto the cabin roof just above the eave (the eave is too low to tuck under), railings and steps at the door that take over from the front steps. Each model was straightened (they came out of ComfyUI tilted), cut down to a game budget and weathered toward the logs. The deck's little rail and the roof's own posts were cut off; the steps are the top half of your stairs with the handrail mirrored to both sides.
 
+The sunken saw pit and tanning vat (branch sunken-pits):
+- [x] **structure_sawpit**, refit: the flat patch of pit and sawdust under the frame, and the strip of earth bank over the trench, were cut out of your model, so the frame now stands over a real 1.8 m trench. Nothing else changed.
+- [x] **structure_tanningvat**: no change to the model; the whole vat is let down 0.27 m so its rim is a hand above the grass.
+
 Caught up from earlier work that was still listed as needed.
 - [x] **structure_sawpit**, **structure_tanningvat** (and the leach barrel): your ComfyUI models, in the game and approved by you 2026-12-24. The saw pit has one low earth bank round its frame; the vat's bark water rises with the litres in it.
 - [x] **structure_rootcellar_hillside**: done another way. The Root Cellar is now sunk 1.8 m into the ground with steps down (terrain digging, 2026-12-24), under your earth-mound model with the timber front. The old mound art is backed up in `Art/AI_Models/_backups/structure_rootcellar_nov_handbuilt/`.

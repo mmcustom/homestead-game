@@ -61,7 +61,7 @@ public static class TanningVatRules
     public const float TroughHeight = 0.37f;
     public const float SinkOffset = 0.1f - TroughHeight;
     public const float ReachMetres = 2.84f;
-    public static readonly string DugBanner = $"The vat pit is dug - now deliver {Logs} Logs and {Clay} Clay with R, in any order.";
+    public static readonly string DugBanner = $"The vat pit is dug, its earth on the Dirt Heap beside it - now deliver {Logs} Logs and {Clay} Clay with R, in any order.";
     public const string BuiltMessage = "Tanning Vat built - load Rawhide, Tanbark and water (R), then start the soak (E).";
 
     // --- The soak ---
@@ -186,5 +186,5 @@ public static class TanningVatRules
     public static string Stripped(int logs) => logs == 1 ? $"Stripped the bark from 1 Log: {TanbarkPerLog} Tanbark and a Peeled Log" : $"Stripped the bark from {logs} Logs: {logs * TanbarkPerLog} Tanbark and {logs} Peeled Logs";
     public const string NeedsDrawKnife = "Strip bark at the Saw Pit: lay Logs on it, equip the Draw Knife (Smithy or Trading Post) and hold click";
     public const string Help = "a sunken log trough that tans Rawhide into Leather. Load Rawhide, Tanbark and water (R): 4 Tanbark and 20 litres for each hide, up to 4. Start the soak (E) and in 7 days the hides are Leather.";
-    public static readonly string SiteHelp = $"a sunken log trough that tans Rawhide into Leather with Tanbark and water. Mark the site out (free, no Hammer), dig the pit with the Shovel (hold click), deliver {Logs} Logs and {Clay} Clay with R in any order, then equip the Hammer and hold click on the site until it is built.";
+    public static readonly string SiteHelp = $"a sunken log trough that tans Rawhide into Leather with Tanbark and water. Mark the site out (free, no Hammer), dig the pit with the Shovel (hold click; the earth heaps up beside it as Dirt), deliver {Logs} Logs and {Clay} Clay with R in any order, then equip the Hammer and hold click on the site until it is built.";
 }
