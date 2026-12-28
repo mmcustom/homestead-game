@@ -52,7 +52,16 @@ public class PanelSwitch : MonoBehaviour, IInteractable
         return main ? $"Breaker for the {target}: {state}" : $"{target} main breaker: {state}";
     }
 
-    public string InteractionPrompt => PromptFor(mainPanel ? "main" : "building", TargetName, CanPull(), IsOn());
+    // Auto-routed conduit trenches (2026-12-28): a building's panel with no run yet (none laid, none from an older save) stakes a trench to it instead.
+    public static string StakePrompt(string target) => $"Stake a trench to the {target}";
+
+    bool NoRunYet()
+    {
+        PowerManager power = PowerManager.Instance;
+        return !mainPanel && Trench() == null && power != null && !PowerManager.HasRunIn(power.State, buildingId);
+    }
+
+    public string InteractionPrompt => NoRunYet() ? StakePrompt(TargetName) : PromptFor(mainPanel ? "main" : "building", TargetName, CanPull(), IsOn());
 
     public bool CanInteract(PlayerController player) => PowerManager.Instance != null;
 
@@ -61,6 +70,11 @@ public class PanelSwitch : MonoBehaviour, IInteractable
         PowerManager power = PowerManager.Instance;
         if (power == null)
             return;
+        if (NoRunYet())
+        {
+            TrenchStaking.Begin(buildingId);
+            return;
+        }
         TrenchSave t = Trench();
         if (t != null && !t.wired)
         {
