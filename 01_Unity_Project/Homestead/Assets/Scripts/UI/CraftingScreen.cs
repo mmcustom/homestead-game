@@ -896,6 +896,39 @@ public class CraftingScreen : GameScreen
                 entries.Add(t);
             }
 
+        // Buried utilities (2026-12-27): a building's panel, inside or out, and the Drilled Well's disconnect, fitted with the Hammer from the pack.
+        if (PowerManager.Instance != null)
+            foreach (UtilityRules.Mount mount in new[] { UtilityRules.Mount.Indoor, UtilityRules.Mount.Outdoor, UtilityRules.Mount.Disconnect })
+            {
+                UtilityRules.Mount chosen = mount;
+                string item = UtilityRules.MountItem(mount);
+                int carried = inventory != null ? inventory.Player.Count(item) : 0;
+                bool hammer = inventory != null && inventory.Player.Has(WoodManager.HammerId);
+                var p = new Entry
+                {
+                    key = "panel_" + item,
+                    name = UtilityRules.MountName(mount),
+                    category = BuildCategories[6],
+                    help = mount == UtilityRules.Mount.Indoor ? "A building's electrical panel on an inside wall (cabins, barns, the Workshop, Potter Shed and Smithy). " + PanelHelp
+                         : mount == UtilityRules.Mount.Outdoor ? "A weatherproof panel on a building's outside wall, for any building that can be powered. " + PanelHelp
+                         : "The Drilled Well's pump is fed through a fused disconnect on a post by the well. " + PanelHelp,
+                    info = "Aim at the building's wall: a ghost shows where it goes.",
+                    cost = $"1 {ItemName(item)}",
+                    actionLabel = "Fit",
+                    failHeading = "Can't fit it yet",
+                    can = carried > 0 && hammer,
+                    reason = carried <= 0 ? $"Buy a {ItemName(item)} at the Trading Post." : !hammer ? "Carry the Hammer to fit it." : null,
+                };
+                p.sets.Add(new List<MaterialLine> { new MaterialLine(ItemName(item), carried, 1) });
+                p.act = () =>
+                {
+                    banner.Hide();
+                    Close();
+                    PanelFitting.Begin(chosen);
+                };
+                entries.Add(p);
+            }
+
         if (fires != null)
         {
             var e = new Entry
@@ -1154,6 +1187,8 @@ public class CraftingScreen : GameScreen
 
     // --- Descriptions ---
 
+    public const string PanelHelp = "Everything powered in the building runs off it. Then dig a cable trench from the Power Shed to within 3 m of it, lay " +
+                                    "conduit in it (R on the dug trench) and fill it in: the building is powered once the trench is filled.";
     public const string TrenchHelp = "Click its start, each bend (up to 8) and its end, up to 80 m; E finishes. Then dig it a metre at a time: Shovel, hold " +
                                      "click on the line. Its earth heaps on a spoil bank beside it (E takes Dirt from it), and R with the Shovel fills a " +
                                      "stretch back in. Walk in and out at its sloped ends. The Hammer takes up a trench not yet dug.";

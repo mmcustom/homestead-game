@@ -711,6 +711,8 @@ public class WoodManager : MonoBehaviour, ISaveable
             gameObject.AddComponent<EarthworksPaint>(); // ...and the dug soil painted on it
         if (!TryGetComponent(out TrenchVisuals _))
             gameObject.AddComponent<TrenchVisuals>(); // ...and the trenches staked out on it
+        if (!TryGetComponent(out PanelViews _))
+            gameObject.AddComponent<PanelViews>(); // the buildings' electrical panels (buried utilities, 2026-12-27)
     }
 
     void Start()
