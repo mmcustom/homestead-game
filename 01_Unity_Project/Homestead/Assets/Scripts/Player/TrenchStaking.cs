@@ -13,15 +13,17 @@ public class TrenchStaking : MonoBehaviour
 {
     const float Lift = 0.06f;
     public const string Keys = "Left click: stake it    Q: next source    Esc / Right click: cancel";
+    // From a source (Mike, 2026-12-28: "from panel A to panel B"): R on a powered panel or at the Power Shed; Q picks the building to run to.
+    public const string KeysFrom = "Left click: stake it    Q: next building    Esc / Right click: cancel";
 
     static TrenchStaking instance;
 
     public static bool Active => instance != null && (instance.staking || Time.frameCount <= instance.endedFrame + 1);
 
-    bool staking;
+    bool staking, fromSource;
     int beganFrame = -10, endedFrame = -10;
-    int targetId, sourceAt;
-    List<int> sources = new List<int>();
+    int at;
+    List<(int source, int target)> pairs = new List<(int source, int target)>();
     List<(float x, float z)> route;
     string problem;
     LineRenderer line;
@@ -77,6 +79,39 @@ public class TrenchStaking : MonoBehaviour
         return list;
     }
 
+    // The buildings a source can run to, nearest first: those with their panel fitted, no trench run yet (an old straight run gives way) and no trench
+    // staked to them, not the source itself.
+    public static List<int> TargetsFor(int sourceId, IEnumerable<(int id, bool hasPanel, bool hasTrenchRun, bool staked, float distance)> candidates)
+    {
+        var list = new List<(int id, float distance)>();
+        foreach (var c in candidates)
+            if (c.id != sourceId && c.hasPanel && !c.hasTrenchRun && !c.staked)
+                list.Add((c.id, c.distance));
+        list.Sort((a, b) => a.distance.CompareTo(b.distance));
+        return list.ConvertAll(c => c.id);
+    }
+
+    static List<(int id, bool hasPanel, bool hasTrenchRun, bool staked, float distance)> TargetCandidates(int sourceId)
+    {
+        var list = new List<(int, bool, bool, bool, float)>();
+        WoodManager wood = WoodManager.Instance;
+        PowerManager power = PowerManager.Instance;
+        Earthworks works = Earthworks.Instance;
+        if (wood == null || power == null || works == null)
+            return list;
+        var source = PowerManager.BoxOf(sourceId);
+        foreach (WoodPileState p in wood.Piles)
+        {
+            if (!PowerManager.Wireable(p.kind) && p.kind != PileKind.DrilledWell)
+                continue;
+            var box = PowerManager.BoxOf(p.id);
+            float d = Vector2.Distance(new Vector2(box.centre.x, box.centre.z), new Vector2(source.centre.x, source.centre.z));
+            list.Add((p.id, power.PanelOf(p.id) != null, PowerManager.HasTrenchRunIn(power.State, p.id), works.TrenchStakedTo(p.id) != null, d));
+        }
+        return list;
+    }
+
+    // E on a building's panel: a run to it, from the nearest source (Q the next).
     public static void Begin(int targetId)
     {
         Earthworks works = Earthworks.Instance;
@@ -85,22 +120,48 @@ public class TrenchStaking : MonoBehaviour
             return;
         string name = NameOf(targetId);
         List<int> found = SourcesFor(targetId, Candidates(targetId));
-        string why = BlockedReason(power.PanelOf(targetId) != null, PowerManager.HasRunIn(power.State, targetId), works.TrenchStakedTo(targetId) != null,
+        string why = BlockedReason(power.PanelOf(targetId) != null, PowerManager.HasTrenchRunIn(power.State, targetId), works.TrenchStakedTo(targetId) != null,
                                    found.Count, name);
         if (why != null)
         {
             ToolStatus.Flash(why, 3f);
             return;
         }
+        Start(found.ConvertAll(s => (s, targetId)), false);
+    }
+
+    // R on a powered building's panel or at the Power Shed: a run from it, to the nearest building with its panel fitted (Q the next). False when there
+    // is no such building (the caller says how to wire one).
+    public static bool BeginFrom(int sourceId)
+    {
+        Earthworks works = Earthworks.Instance;
+        PowerManager power = PowerManager.Instance;
+        if (works == null || power == null)
+            return false;
+        bool shed = Earthworks.IsShed != null && Earthworks.IsShed(sourceId);
+        if (!shed && !(PowerManager.HasRunIn(power.State, sourceId) && (Earthworks.CanFeed == null || Earthworks.CanFeed(sourceId))))
+        {
+            ToolStatus.Flash($"the {NameOf(sourceId)} has no power to pass on yet", 3f);
+            return true;
+        }
+        List<int> targets = TargetsFor(sourceId, TargetCandidates(sourceId));
+        if (targets.Count == 0)
+            return false;
+        Start(targets.ConvertAll(t => (sourceId, t)), true);
+        return true;
+    }
+
+    static void Start(List<(int source, int target)> pairs, bool fromSource)
+    {
         if (instance == null)
         {
             var go = new GameObject("Trench Staking") { hideFlags = HideFlags.DontSave };
             DontDestroyOnLoad(go);
             instance = go.AddComponent<TrenchStaking>();
         }
-        instance.targetId = targetId;
-        instance.sources = found;
-        instance.sourceAt = 0;
+        instance.pairs = pairs;
+        instance.fromSource = fromSource;
+        instance.at = 0;
         instance.staking = true;
         instance.beganFrame = Time.frameCount;
         instance.MakeLine();
@@ -109,7 +170,7 @@ public class TrenchStaking : MonoBehaviour
 
     void Reroute()
     {
-        route = Earthworks.Instance.RouteBetween(sources[sourceAt], targetId, out problem);
+        route = Earthworks.Instance.RouteBetween(pairs[at].source, pairs[at].target, out problem);
         Draw();
     }
 
@@ -147,8 +208,8 @@ public class TrenchStaking : MonoBehaviour
         List<(float x, float z)> along = route;
         if (along == null)
         {
-            var a = PowerManager.BoxOf(sources[sourceAt]);
-            var b = PowerManager.BoxOf(targetId);
+            var a = PowerManager.BoxOf(pairs[at].source);
+            var b = PowerManager.BoxOf(pairs[at].target);
             along = new List<(float x, float z)> { (a.centre.x, a.centre.z), (b.centre.x, b.centre.z) };
         }
         Terrain t = Terrain.activeTerrain;
@@ -217,18 +278,18 @@ public class TrenchStaking : MonoBehaviour
             End("Cancelled - no trench staked.");
             return;
         }
-        if (settled && keyboard != null && keyboard.qKey.wasPressedThisFrame && sources.Count > 1)
+        if (settled && keyboard != null && keyboard.qKey.wasPressedThisFrame && pairs.Count > 1)
         {
-            sourceAt = (sourceAt + 1) % sources.Count;
+            at = (at + 1) % pairs.Count;
             Reroute();
         }
 
-        string from = NameOf(sources[sourceAt]), to = NameOf(targetId);
+        string from = NameOf(pairs[at].source), to = NameOf(pairs[at].target);
         int bends = route != null ? Mathf.Max(0, route.Count - 2) : 0;
         string head = route != null
             ? $"Trench from the {from} to the {to}: {TrenchRules.Length(route):0.0} m, {bends} bend{(bends == 1 ? "" : "s")}"
             : $"Trench from the {from} to the {to} - {problem}";
-        ToolStatus.Report(head + "\n" + Keys, -1f, true, true);
+        ToolStatus.Report(head + "\n" + (fromSource ? KeysFrom : Keys), -1f, true, true);
 
         if (!settled || mouse == null || !mouse.leftButton.wasPressedThisFrame)
             return;
@@ -237,7 +298,7 @@ public class TrenchStaking : MonoBehaviour
             ToolStatus.Flash(problem, 2.5f);
             return;
         }
-        Earthworks.Instance.AddRoutedTrench(TrenchRules.Kind.Cable, new List<(float x, float z)>(route), sources[sourceAt], targetId);
+        Earthworks.Instance.AddRoutedTrench(TrenchRules.Kind.Cable, new List<(float x, float z)>(route), pairs[at].source, pairs[at].target);
         End($"Trench staked out ({TrenchRules.Length(route):0} m) - dig it a metre at a time: Shovel, hold click on the line.");
     }
 }

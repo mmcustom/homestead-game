@@ -72,6 +72,7 @@ public class TrenchConduitTests
         Swap("ShedNear", (Func<Vector3, float, int>)((at, reach) => Mathf.Abs(at.x - 10f) < 0.5f ? Shed : 0));
         Swap("FedNear", (Func<Vector3, float, int>)((at, reach) => Mathf.Abs(at.x - 20f) < 0.5f ? fed : 0));
         Swap("HasRunTo", (Func<int, bool>)(id => barnHasRun));
+        Swap("TrenchRunTo", (Func<int, bool>)(id => barnHasRun));
         Swap("CanFeed", (Func<int, bool>)(id => true));
         Swap("NameOf", (Func<int, string>)(id => "Pole Barn"));
 
@@ -164,6 +165,17 @@ public class TrenchConduitTests
         fed = Barn;
         barnHasRun = true;
         Assert.That(LayProblem(t), Is.EqualTo(UtilityRules.AlreadyFed("Pole Barn")));
+    }
+
+    // Mike, 2026-12-28: an old straight run (no trench) to the barn doesn't stop its new trench run; only a trench run does.
+    [Test]
+    public void AStraightRunDoesntCountAsFed()
+    {
+        int t = TenMetres();
+        DigAll(t);
+        Swap("HasRunTo", (Func<int, bool>)(id => true));     // it has power by its old straight run
+        Swap("TrenchRunTo", (Func<int, bool>)(id => false)); // but no trench run
+        Assert.That(LayProblem(t), Is.Not.EqualTo(UtilityRules.AlreadyFed("Pole Barn")));
     }
 
     [Test]
@@ -291,6 +303,7 @@ public class TrenchConduitTests
         Swap("ShedNear", (Func<Vector3, float, int>)((at, reach) => 0));
         Swap("FedNear", (Func<Vector3, float, int>)((at, reach) => Mathf.Abs(at.x - 10f) < 0.5f ? Cabin : Mathf.Abs(at.x - 20f) < 0.5f ? Barn : 0));
         Swap("HasRunTo", hasRun);
+        Swap("TrenchRunTo", hasRun);   // their runs are trench runs here (an old straight run wouldn't count as fed; Mike, 2026-12-28)
     }
 
     [Test]

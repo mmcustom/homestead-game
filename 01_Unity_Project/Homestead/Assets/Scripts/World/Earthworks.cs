@@ -278,6 +278,8 @@ public class Earthworks : MonoBehaviour, ISaveable
         return PowerManager.Instance != null && PowerManager.Instance.PanelOf(id) != null ? id : -id;
     };
     public static Func<int, bool> HasRunTo = id => PowerManager.Instance != null && PowerManager.HasRunIn(PowerManager.Instance.State, id);
+    // Fed already, for laying a new run: by a trench run only (Mike, 2026-12-28: an old straight run gives way to one in a trench).
+    public static Func<int, bool> TrenchRunTo = id => PowerManager.Instance != null && PowerManager.HasTrenchRunIn(PowerManager.Instance.State, id);
     public static Func<int, string> NameOf = id =>
     {
         WoodPileState p = PileState(id);
@@ -430,7 +432,7 @@ public class Earthworks : MonoBehaviour, ISaveable
             return BuildingToBuilding(t) ? UtilityRules.NoSource : UtilityRules.NoEnds;
         if (target < 0)
             return UtilityRules.NoPanel(NameOf(-target));
-        if (HasRunTo != null && HasRunTo(target))
+        if (TrenchRunTo != null && TrenchRunTo(target))
             return UtilityRules.AlreadyFed(NameOf(target));
         UtilityRules.RunParts need = PartsOf(t);
         return UtilityRules.Missing(need, Count(UtilityRules.ConduitId), Count(UtilityRules.SweepId), need.wireFeet);

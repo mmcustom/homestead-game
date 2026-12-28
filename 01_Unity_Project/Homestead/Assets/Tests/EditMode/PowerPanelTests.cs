@@ -144,6 +144,26 @@ public class PowerPanelTests
         StringAssert.DoesNotContain("TryWire(", pm);
         StringAssert.DoesNotContain("StartWiring(", pm);
         StringAssert.Contains("PowerRules.DigToWire", Source(PowerStructuresPath));
-        StringAssert.Contains("dig a trench", PowerRules.DigToWire.ToLowerInvariant());
+        StringAssert.Contains("lays out a trench", PowerRules.DigToWire.ToLowerInvariant(), "the shed's help names the auto layout (2026-12-28)");
+        StringAssert.Contains("panel", PowerRules.DigToWire.ToLowerInvariant());
+    }
+
+    // Mike, 2026-12-28 ("i'm trying to complete a new run and panel in the barn from the cabin"; old saves needn't be kept): a straight run with no
+    // trench doesn't stop a building taking a trench run, and the trench run replaces it when laid.
+    [Test]
+    public void AnOldStraightRunGivesWayToATrenchRun()
+    {
+        PowerState s = WithRuns(new WireRun { shedId = 1, targetId = 10, metres = 20f }, new WireRun { shedId = 1, targetId = 11, metres = 30f });
+        Assert.That(Call("HasTrenchRunIn", s, 10), Is.EqualTo(false), "a straight run is no trench run");
+        Call("AddTrenchRunTo", s, 11, 10, 25f, 7);
+        Assert.That(s.wires.FindAll(w => w.targetId == 10).Count, Is.EqualTo(1), "the straight run to it is gone");
+        WireRun run = s.wires.Find(w => w.targetId == 10);
+        Assert.That(run.trenchId, Is.EqualTo(7));
+        Assert.That(run.shedId, Is.EqualTo(11), "fed from the other building now");
+        Assert.That(run.feederOff, Is.True, "its breaker starts off");
+        Assert.That(Call("HasTrenchRunIn", s, 10), Is.EqualTo(true));
+        Assert.That(s.wires.Exists(w => w.targetId == 11 && w.trenchId == 0), Is.True, "the source keeps its own run");
+        Call("AddTrenchRunTo", s, 11, 10, 25f, 7);
+        Assert.That(s.wires.FindAll(w => w.targetId == 10).Count, Is.EqualTo(1), "the same trench twice adds nothing");
     }
 }

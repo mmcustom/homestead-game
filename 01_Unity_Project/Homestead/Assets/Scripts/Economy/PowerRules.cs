@@ -131,7 +131,8 @@ public static class PowerRules
     public static string Overload(float watts) => $"Overloaded ({watts:0} W, the inverter gives {InverterWatts} W) - unplug something";
     public static string Percent(float chargeWh, int batteries) => batteries <= 0 ? "no batteries" : $"{100f * chargeWh / CapacityWh(batteries):0}%";
     public static string Kwh(float wh) => $"{wh / 1000f:0.0} kWh";
-    public const string DigToWire = "To wire a building: fit its panel (Build tab, Power), dig a trench from the shed to it, lay conduit in it and fill it";
+    public const string DigToWire = "To wire a building: fit its panel (Build tab, Power), then R here or E on its panel lays out a trench to it. Dig it, " +
+                                    "lay the conduit, pull the wire, fill it and turn on both breakers";
     public static string CableNeeded(int feet) => $"{feet} ft of Building Wire";   // the Buried Cable item, renamed for conduit (2026-12-27)
 
     static float Clamp01(float v) => v < 0f ? 0f : v > 1f ? 1f : v;

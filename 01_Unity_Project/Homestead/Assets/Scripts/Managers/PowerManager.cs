@@ -253,12 +253,25 @@ public class PowerManager : MonoBehaviour, ISaveable
     // A run laid in a trench (Earthworks): from the shed to the building, live once the trench is filled.
     public void AddTrenchRun(int shedId, int targetId, float metres, int trenchId)
     {
-        if (state.wires.Exists(w => w.trenchId == trenchId && trenchId != 0))
+        if (!AddTrenchRunTo(state, shedId, targetId, metres, trenchId))
             return;
-        state.wires.Add(new WireRun { shedId = shedId, targetId = targetId, metres = metres, trenchId = trenchId, feederOff = true });   // its breaker starts off (Mike)
         RefreshLights();
         Changed?.Invoke();
     }
+
+    // The run into the power state (false when that trench has its run already). It takes the place of an old straight run (no trench) to the same
+    // building (Mike, 2026-12-28: "a new run and panel in the barn from the cabin"; old saves needn't be kept).
+    public static bool AddTrenchRunTo(PowerState s, int shedId, int targetId, float metres, int trenchId)
+    {
+        if (s.wires.Exists(w => w.trenchId == trenchId && trenchId != 0))
+            return false;
+        s.wires.RemoveAll(w => w.targetId == targetId && w.trenchId == 0);
+        s.wires.Add(new WireRun { shedId = shedId, targetId = targetId, metres = metres, trenchId = trenchId, feederOff = true });   // its breaker starts off (Mike)
+        return true;
+    }
+
+    // Whether a run in a trench is laid to it (an old straight run doesn't count: a trench run replaces it).
+    public static bool HasTrenchRunIn(PowerState s, int targetId) => s != null && s.wires != null && s.wires.Exists(w => w.targetId == targetId && w.trenchId != 0);
 
     // A trench filled or emptied: the lights and the panel words follow.
     public void RunsChanged()

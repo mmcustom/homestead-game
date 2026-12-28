@@ -4,7 +4,7 @@ using UnityEngine;
 // click on the either panel to pull in the wire"); after that E flips the panel's breaker (a plain switch for now: "power shouldn't come on until you
 // turn both breakers (or switches for now) on at each panel"). Two kinds: a building's own panel (its main breaker), and the Power Shed's main panel
 // where a run comes in (that run's breaker), drawn by TrenchVisuals at the top of the run's riser.
-public class PanelSwitch : MonoBehaviour, IInteractable
+public class PanelSwitch : MonoBehaviour, IInteractable, ISecondaryInteractable
 {
     public bool mainPanel;   // the shed's main panel (by trenchId); else a building's panel (by buildingId)
     public int buildingId;
@@ -58,7 +58,28 @@ public class PanelSwitch : MonoBehaviour, IInteractable
     bool NoRunYet()
     {
         PowerManager power = PowerManager.Instance;
-        return !mainPanel && Trench() == null && power != null && !PowerManager.HasRunIn(power.State, buildingId);
+        // An old straight run (no trench) gives way to a trench run (Mike, 2026-12-28), so only a trench run stops it.
+        return !mainPanel && Trench() == null && power != null && !PowerManager.HasTrenchRunIn(power.State, buildingId);
+    }
+
+    // R on a building's panel with power (Mike, 2026-12-28: "from panel A to panel B"; "a new run and panel in the barn from the cabin"): lays out a run
+    // from this building to the nearest other building with its panel fitted (Q the next).
+    public const string RunFromPrompt = "Run power from here to another building";
+
+    bool CanFeedFromHere()
+    {
+        PowerManager power = PowerManager.Instance;
+        return !mainPanel && power != null && PowerManager.HasRunIn(power.State, buildingId) && (Earthworks.CanFeed == null || Earthworks.CanFeed(buildingId));
+    }
+
+    public string SecondaryPrompt => CanFeedFromHere() ? RunFromPrompt : "";
+
+    public void SecondaryInteract(PlayerController player)
+    {
+        if (!CanFeedFromHere())
+            return;
+        if (!TrenchStaking.BeginFrom(buildingId))
+            ToolStatus.Flash("no other building has its panel fitted and needs a run - fit one (Build tab, Power)", 3f);
     }
 
     // Review I4: while a trench to it is staked or being dug, the panel says what comes next.

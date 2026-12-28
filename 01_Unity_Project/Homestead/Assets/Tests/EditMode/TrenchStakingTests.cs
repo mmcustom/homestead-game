@@ -75,6 +75,37 @@ public class TrenchStakingTests
         StringAssert.Contains("TrenchStakedTo(", Source("Scripts/World/PanelSwitch.cs"));
     }
 
+    // Mike, 2026-12-28 ("from panel A to panel B"; "a new run and panel in the barn from the cabin"): R on a powered building's panel, or at the Power
+    // Shed, lays out a run from there; Q picks the next building with a panel and no trench run, nearest first.
+    static List<int> Targets(int source, params (int id, bool hasPanel, bool hasTrenchRun, bool staked, float distance)[] candidates)
+    {
+        Assert.That(S, Is.Not.Null, "TrenchStaking");
+        MethodInfo m = S.GetMethod("TargetsFor", Any);
+        Assert.That(m, Is.Not.Null, "TargetsFor");
+        return (List<int>)m.Invoke(null, new object[] { source, new List<(int, bool, bool, bool, float)>(candidates) });
+    }
+
+    [Test]
+    public void TargetsAreBuildingsWithAPanelAndNoTrenchRunNearestFirst()
+    {
+        List<int> t = Targets(5, (2, true, false, false, 30f), (3, true, false, false, 10f), (4, false, false, false, 5f), (6, true, true, false, 4f),
+                              (7, true, false, true, 3f), (5, true, false, false, 0f));
+        Assert.That(t, Is.EqualTo(new List<int> { 3, 2 }), "not one without a panel, one with its trench run, one staked to, or itself");
+    }
+
+    [Test]
+    public void RunsStartFromThePanelOrTheShed()
+    {
+        string sw = Source("Scripts/World/PanelSwitch.cs");
+        StringAssert.Contains("ISecondaryInteractable", sw);
+        StringAssert.Contains("TrenchStaking.BeginFrom(", sw);
+        StringAssert.Contains("TrenchStaking.BeginFrom(", Source("Scripts/World/PowerStructures.cs"));
+        StringAssert.Contains("HasTrenchRunIn(", sw, "a straight run doesn't stop the panel offering a trench");
+        Type pswitch = Type.GetType("PanelSwitch, Assembly-CSharp");
+        Assert.That(pswitch.GetField("RunFromPrompt", Any)?.GetValue(null), Is.EqualTo("Run power from here to another building"));
+        StringAssert.Contains("Left click: stake it    Q: next building    Esc / Right click: cancel", Source("Scripts/Player/TrenchStaking.cs"));
+    }
+
     [Test]
     public void ThePromptOnAPanelWithoutARunOffersToStake()
     {
