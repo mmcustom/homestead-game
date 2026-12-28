@@ -195,7 +195,7 @@ public class LightFitting : MonoBehaviour
                     problem = LightRules.AimAtWall;
                 else if (kind == LightRules.Kind.Outdoor && !outside)
                     problem = LightRules.AimOutside;
-                else if (kind == LightRules.Kind.Switch && outside)
+                else if (LightRules.IsSwitch(kind) && outside)
                     problem = LightRules.AimInside;
             }
         }
@@ -235,8 +235,8 @@ public class LightFitting : MonoBehaviour
             return;
         }
         PowerManager.Instance.Mount(new LightFit { buildingId = building.id, kind = (int)kind, x = at.x, y = at.y, z = at.z, yaw = yaw });
-        string after = kind == LightRules.Kind.Outdoor ? " It comes on at dusk." : kind == LightRules.Kind.Switch ? " E on it turns the lights on and off." :
-                       PowerManager.WiredIn(PowerManager.Instance.State, building.id) ? "" : " It lights once the building has power.";
+        string after = LightRules.IsSwitch(kind) ? " Wire it to its lights and to the panel (Build, Power: Wire lights and switches)."
+                     : " Wire it to a switch to light it (Build, Power: Wire lights and switches).";
         End($"Mounted the {name} in the {WoodManager.PileName(building.kind)}.{after}");
     }
 }

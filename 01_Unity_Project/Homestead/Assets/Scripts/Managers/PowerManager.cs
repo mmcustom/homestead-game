@@ -161,8 +161,7 @@ public class PowerManager : MonoBehaviour, ISaveable
             s.panels = new List<PanelFit>();
         if (s.fixtures == null)
             s.fixtures = new List<LightFit>();
-        if (s.lightsOff == null)
-            s.lightsOff = new List<int>();
+        LightWiring.EnsureIds(s);
     }
 
     // Runs to or from something gone are dead and dropped, and so is the panel of a building that is gone, and its light fixtures (2026-12-28).
@@ -172,7 +171,6 @@ public class PowerManager : MonoBehaviour, ISaveable
         s.pipes.RemoveAll(w => !exists(w.targetId) || !exists(w.shedId));
         s.panels.RemoveAll(p => !exists(p.buildingId));
         s.fixtures?.RemoveAll(f => !exists(f.buildingId));
-        s.lightsOff?.RemoveAll(id => !exists(id));
     }
 
     // An old save: every building fed by a run from before trenches gets its panel (outdoor; a disconnect for a well), on its wall facing the shed.
@@ -292,24 +290,12 @@ public class PowerManager : MonoBehaviour, ISaveable
     }
 
     // --- Light fixtures (2026-12-28; Mike: "just because a building has electric to it, doesn't mean there are lights in the building") ---
+    // Since light switch wiring (2026-12-28; Mike: "lights should come from either a single pole or 3-way switch, which should get wired to the panel")
+    // a light lights only through a switch wired back to the panel (LightWiring).
 
-    // Whether a building's indoor lights are switched on (on unless switched off).
-    public static bool SwitchOn(PowerState s, int buildingId) => s == null || s.lightsOff == null || !s.lightsOff.Contains(buildingId);
-
-    // Flips a building's light switch; returns whether its lights are now on.
-    public static bool ToggleLights(PowerState s, int buildingId)
-    {
-        if (s.lightsOff == null)
-            s.lightsOff = new List<int>();
-        if (s.lightsOff.Remove(buildingId))
-            return true;
-        s.lightsOff.Add(buildingId);
-        return false;
-    }
-
-    // Whether a fixture would light with power: its building wired, and on (overhead) or dark (outdoor).
+    // Whether a fixture would light with power: its building wired, its switch fed and closed, and (outdoor) dark.
     static bool Wants(PowerState s, LightFit f, bool dark) =>
-        f != null && WiredIn(s, f.buildingId) && LightRules.Lit(f.Kind, SwitchOn(s, f.buildingId), true, dark);
+        f != null && WiredIn(s, f.buildingId) && LightRules.Lit(f.Kind, LightWiring.Live(s, f), true, dark);
 
     // Whether a fixture is giving light now: as Wants, with the batteries up.
     public static bool FixtureLit(PowerState s, LightFit f, bool dark) => s != null && s.powered && Wants(s, f, dark);
@@ -329,44 +315,72 @@ public class PowerManager : MonoBehaviour, ISaveable
     {
         if (s.fixtures == null)
             s.fixtures = new List<LightFit>();
+        f.id = 0;
         s.fixtures.Add(f);
+        LightWiring.EnsureIds(s);
     }
 
-    public static bool RemoveFixture(PowerState s, LightFit f) => s.fixtures != null && s.fixtures.Remove(f);
-
-    // A building taken down takes its fixtures and switch state with it.
-    public static void DropFixturesOf(PowerState s, int buildingId)
+    public static bool RemoveFixture(PowerState s, LightFit f)
     {
-        s.fixtures?.RemoveAll(f => f.buildingId == buildingId);
-        s.lightsOff?.Remove(buildingId);
-    }
-
-    // The instance side: mount, take down and switch, then redraw and recount.
-    public void Mount(LightFit f)
-    {
-        AddFixture(state, f);
-        RefreshLights();
-        Changed?.Invoke();
-    }
-
-    public bool TakeDown(LightFit f)
-    {
-        if (!RemoveFixture(state, f))
+        if (s.fixtures == null || !s.fixtures.Contains(f))
             return false;
-        RefreshLights();
-        Changed?.Invoke();
+        LightWiring.Remove(s, f);
         return true;
     }
 
-    public bool FlipLights(int buildingId)
+    // A building taken down takes its fixtures with it.
+    public static void DropFixturesOf(PowerState s, int buildingId) => s.fixtures?.RemoveAll(f => f.buildingId == buildingId);
+
+    // The instance side: mount, wire, take down and switch, then redraw and recount.
+    public void Mount(LightFit f)
     {
-        bool on = ToggleLights(state, buildingId);
-        RefreshLights();
-        Changed?.Invoke();
-        return on;
+        AddFixture(state, f);
+        Redraw();
     }
 
-    public bool LightsOnIn(int buildingId) => SwitchOn(state, buildingId);
+    // Takes a part down; the cable joined to it comes back as feet of 14/2 and 14/3.
+    public bool TakeDown(LightFit f, out int feet2, out int feet3)
+    {
+        feet2 = feet3 = 0;
+        if (state.fixtures == null || !state.fixtures.Contains(f))
+            return false;
+        (feet2, feet3) = LightWiring.Remove(state, f);
+        Redraw();
+        return true;
+    }
+
+    public void Wire(LightFit a, LightFit b, int feet)
+    {
+        LightWiring.Connect(state, a, b, feet);
+        Redraw();
+    }
+
+    public void WirePanel(LightFit sw, int feet)
+    {
+        LightWiring.ConnectPanel(sw, feet);
+        Redraw();
+    }
+
+    // Flips a switch; returns whether its lights' circuit is now closed.
+    public bool Flip(LightFit sw)
+    {
+        bool closed = LightWiring.Flip(state, sw);
+        Redraw();
+        return closed;
+    }
+
+    void Redraw()
+    {
+        RefreshLights();
+        Changed?.Invoke();
+    }
+
+    // The height cable runs at in a building (its light height), from the building's floor.
+    public static float CeilingY(int buildingId)
+    {
+        WoodPileState p = Pile(buildingId);
+        return p == null ? 0f : p.position.y + LightHeight(p.kind);
+    }
 
     public float SolarWhNow()
     {

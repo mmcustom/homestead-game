@@ -37,7 +37,7 @@ public class PlacementMode : MonoBehaviour
 
     // True while placing, and for one frame after it ends, so the click or Esc that ended it can't also do its usual job.
     // Laying out a trench (TrenchLayout, 2026-12-27) counts too: the click, E and Esc are its own then.
-    public static bool Active => (instance != null && (instance.placing || Time.frameCount <= instance.endedFrame + 1)) || TrenchLayout.Active || PanelFitting.Active || TrenchStaking.Active || LightFitting.Active;
+    public static bool Active => (instance != null && (instance.placing || Time.frameCount <= instance.endedFrame + 1)) || TrenchLayout.Active || PanelFitting.Active || TrenchStaking.Active || LightFitting.Active || WireLinking.Active;
 
     bool placing;
     int beganFrame = -10, endedFrame = -10;

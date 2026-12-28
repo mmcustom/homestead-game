@@ -932,7 +932,7 @@ public class CraftingScreen : GameScreen
         // Light fixtures (2026-12-28; Mike: "just because a building has electric to it, doesn't mean there are lights in the building"): a building
         // with power is dark until these are mounted, with the Hammer, the part from the pack (then the barns).
         if (PowerManager.Instance != null)
-            foreach (LightRules.Kind kind in new[] { LightRules.Kind.Ceiling, LightRules.Kind.Shop, LightRules.Kind.Outdoor, LightRules.Kind.Switch })
+            foreach (LightRules.Kind kind in new[] { LightRules.Kind.Ceiling, LightRules.Kind.Shop, LightRules.Kind.Outdoor, LightRules.Kind.Switch, LightRules.Kind.ThreeWay })
             {
                 LightRules.Kind chosen = kind;
                 string item = LightRules.ItemOf(kind);
@@ -946,7 +946,8 @@ public class CraftingScreen : GameScreen
                     help = kind == LightRules.Kind.Ceiling ? "An LED ceiling light, 15 W. Stand inside a building and aim up where it goes. " + LightHelp
                          : kind == LightRules.Kind.Shop ? "A 4 ft LED shop light, 40 W, bright enough for a barn or a shop. Stand inside and aim up. " + LightHelp
                          : kind == LightRules.Kind.Outdoor ? "A wall light for an outside wall, 15 W. It comes on at dusk and goes off at dawn by itself. " + LightHelp
-                         : "Mount it on an inside wall by the door: E on it turns the building's lights on and off. " + LightHelp,
+                         : kind == LightRules.Kind.Switch ? "Mount it on an inside wall by the door: E on it turns the lights wired to it on and off. " + LightHelp
+                         : "Mount one at each door and wire the two together with 14/3: either one flips the lights wired to them. " + LightHelp,
                     info = LightRules.Overhead(kind) ? "Inside the building, aim up: a ghost shows where it goes." : "Aim at the building's wall: a ghost shows where it goes.",
                     cost = $"1 {LightRules.NameOf(kind)}",
                     actionLabel = "Mount",
@@ -963,6 +964,33 @@ public class CraftingScreen : GameScreen
                 };
                 entries.Add(l);
             }
+
+        // Light switch wiring (2026-12-28; Mike: "lights should come from either a single pole or 3-way switch, which should get wired to the panel").
+        if (PowerManager.Instance != null)
+        {
+            int two = WoodManager.Have(LightWiring.Cable2Id), three = WoodManager.Have(LightWiring.Cable3Id);
+            var w = new Entry
+            {
+                key = "light_wiring",
+                name = "Wire lights and switches",
+                category = BuildCategories[6],
+                help = WireHelp,
+                info = "Click a light or a switch, then what it goes to.",
+                cost = "14/2 or 14/3 Cable by the foot",
+                actionLabel = "Wire",
+                failHeading = "Can't wire yet",
+                can = two + three > 0,
+                reason = two + three > 0 ? null : "Buy 14/2 Cable (and 14/3 for 3-way switches) at the Trading Post.",
+            };
+            w.sets.Add(new List<MaterialLine> { new MaterialLine(LightWiring.Cable2Name, two, 1), new MaterialLine(LightWiring.Cable3Name, three, 0) });
+            w.act = () =>
+            {
+                banner.Hide();
+                Close();
+                WireLinking.Begin();
+            };
+            entries.Add(w);
+        }
 
         if (fires != null)
         {
@@ -1224,8 +1252,11 @@ public class CraftingScreen : GameScreen
 
     public const string PanelHelp = "Everything powered in the building runs off it. Then E on the panel (or R at the Power Shed, or on a powered building's " +
                                     "panel) lays out a trench to it: dig it, lay the conduit, pull the wire, fill it and turn on both breakers. Mount lights to light it.";
-    // Light fixtures (2026-12-28): joined to the building's panel by themselves.
-    public const string LightHelp = "It joins the building's panel by itself and lights once the building has power. R with the Hammer takes it down.";
+    // Light fixtures (2026-12-28), wired through a switch to the panel since light switch wiring (2026-12-28).
+    public const string LightHelp = "Then wire it (Wire lights and switches): a light to a switch, the switch to the panel. R with the Hammer takes it down.";
+    public const string WireHelp = "Click one thing, then the other: a light and a switch (14/2 Cable), a switch and its building's panel (14/2), or two 3-Way " +
+                                   "Switches (14/3), so either one flips the lights. The cable runs up to the ceiling, across and down; its length comes from " +
+                                   "your pack, then the barns. A light lights only through a switch wired to the panel.";
     public const string TrenchHelp = "Click its start, each bend (up to 8) and its end, up to 150 m; E finishes. Then dig it a metre at a time: Shovel, hold " +
                                      "click on the line. Its earth heaps on a spoil bank beside it (E takes Dirt from it), and R with the Shovel fills a " +
                                      "stretch back in. Walk in and out at its sloped ends. The Hammer takes up a trench not yet dug.";

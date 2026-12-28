@@ -16,7 +16,7 @@ public class LightRulesTests
         Assert.That(LightRules.NameOf(LightRules.Kind.Ceiling), Is.EqualTo("Ceiling Light"));
         Assert.That(LightRules.NameOf(LightRules.Kind.Shop), Is.EqualTo("LED Shop Light"));
         Assert.That(LightRules.NameOf(LightRules.Kind.Outdoor), Is.EqualTo("Outdoor Light"));
-        Assert.That(LightRules.NameOf(LightRules.Kind.Switch), Is.EqualTo("Light Switch"));
+        Assert.That(LightRules.NameOf(LightRules.Kind.Switch), Is.EqualTo("Single Pole Switch"));
         Assert.That(LightRules.CeilingCents, Is.EqualTo(2500));
         Assert.That(LightRules.ShopCents, Is.EqualTo(4000));
         Assert.That(LightRules.OutdoorCents, Is.EqualTo(3000));
@@ -35,7 +35,8 @@ public class LightRulesTests
         Assert.That(LightRules.Lit(LightRules.Kind.Ceiling, true, true, false), Is.True, "on and powered, even at noon");
         Assert.That(LightRules.Lit(LightRules.Kind.Shop, false, true, true), Is.False, "switched off");
         Assert.That(LightRules.Lit(LightRules.Kind.Ceiling, true, false, true), Is.False, "no power");
-        Assert.That(LightRules.Lit(LightRules.Kind.Outdoor, false, true, true), Is.True, "outdoor: dusk to dawn by itself");
+        Assert.That(LightRules.Lit(LightRules.Kind.Outdoor, true, true, true), Is.True, "outdoor: dusk to dawn while its switch is on");
+        Assert.That(LightRules.Lit(LightRules.Kind.Outdoor, false, true, true), Is.False, "its switch off (light switch wiring)");
         Assert.That(LightRules.Lit(LightRules.Kind.Outdoor, true, true, false), Is.False, "not by day");
         Assert.That(LightRules.Lit(LightRules.Kind.Switch, true, true, true), Is.False, "a switch is no light");
     }
@@ -43,9 +44,9 @@ public class LightRulesTests
     [Test]
     public void SoldAndBookedAsBuildingMaterials()
     {
-        foreach (LightRules.Kind k in new[] { LightRules.Kind.Ceiling, LightRules.Kind.Shop, LightRules.Kind.Outdoor, LightRules.Kind.Switch })
+        // the 3-Way Switch and the two cables since light switch wiring (2026-12-28)
+        foreach (string id in new[] { LightRules.CeilingId, LightRules.ShopId, LightRules.OutdoorId, LightRules.SwitchId, LightRules.ThreeWayId, LightWiring.Cable2Id, LightWiring.Cable3Id })
         {
-            string id = LightRules.ItemOf(k);
             Assert.That(System.Linq.Enumerable.Any(MarketCatalog.Table.Stock, r => r.itemId == id), Is.True, id + " is stocked");
             Assert.That(LedgerCategories.ForPurchase(id), Is.EqualTo(LedgerCategory.BuyBuildingMaterials), id);
             Assert.That(Resources.Load<ScriptableObject>("Items/Materials/" + id), Is.Not.Null, id + " item asset");

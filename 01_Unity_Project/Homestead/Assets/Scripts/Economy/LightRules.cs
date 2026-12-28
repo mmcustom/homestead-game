@@ -6,23 +6,26 @@ using System;
 // the building's panel by themselves this round (no branch wiring). Pure and engine-free.
 public static class LightRules
 {
-    public enum Kind { Ceiling, Shop, Outdoor, Switch }
+    public enum Kind { Ceiling, Shop, Outdoor, Switch, ThreeWay }   // Switch is the single pole (light switch wiring, 2026-12-28)
 
-    public const string CeilingId = "light_ceiling", ShopId = "light_shop", OutdoorId = "light_outdoor", SwitchId = "light_switch";
+    public const string CeilingId = "light_ceiling", ShopId = "light_shop", OutdoorId = "light_outdoor", SwitchId = "light_switch", ThreeWayId = "light_switch3";
 
     // Working prices (Claude's, checked against 2026 home-centre ranges: an LED flush-mount $15-35, a 4 ft LED shop light $25-50, a dusk-to-dawn wall
     // light $20-40, a single-pole switch with its box and plate about $3).
-    public const long CeilingCents = 2500, ShopCents = 4000, OutdoorCents = 3000, SwitchCents = 300;
-    public const float CeilingKg = 0.8f, ShopKg = 2.5f, OutdoorKg = 1.2f, SwitchKg = 0.1f;
+    public const long CeilingCents = 2500, ShopCents = 4000, OutdoorCents = 3000, SwitchCents = 300, ThreeWayCents = 500;   // a 3-way switch, box and plate about $5
+    public const float CeilingKg = 0.8f, ShopKg = 2.5f, OutdoorKg = 1.2f, SwitchKg = 0.1f, ThreeWayKg = 0.1f;
 
-    public static string ItemOf(Kind k) => k == Kind.Ceiling ? CeilingId : k == Kind.Shop ? ShopId : k == Kind.Outdoor ? OutdoorId : SwitchId;
+    public static string ItemOf(Kind k) => k == Kind.Ceiling ? CeilingId : k == Kind.Shop ? ShopId : k == Kind.Outdoor ? OutdoorId : k == Kind.ThreeWay ? ThreeWayId : SwitchId;
 
-    public static string NameOf(Kind k) => k == Kind.Ceiling ? "Ceiling Light" : k == Kind.Shop ? "LED Shop Light" : k == Kind.Outdoor ? "Outdoor Light" : "Light Switch";
+    public static string NameOf(Kind k) => k == Kind.Ceiling ? "Ceiling Light" : k == Kind.Shop ? "LED Shop Light" : k == Kind.Outdoor ? "Outdoor Light" : k == Kind.ThreeWay ? "3-Way Switch" : "Single Pole Switch";
 
     public static int Watts(Kind k) => k == Kind.Ceiling ? 15 : k == Kind.Shop ? 40 : k == Kind.Outdoor ? 15 : 0;
 
     // Hung overhead inside a building, at its light height.
     public static bool Overhead(Kind k) => k == Kind.Ceiling || k == Kind.Shop;
+
+    // A switch (single pole or 3-way), mounted on an inside wall.
+    public static bool IsSwitch(Kind k) => k == Kind.Switch || k == Kind.ThreeWay;
 
     // Whether a fixture is giving light: an overhead one while its building's switch is on and it has power, day or night; an outdoor one from dusk to
     // dawn with power; a switch never.
@@ -32,7 +35,7 @@ public static class LightRules
             return false;
         if (Overhead(k))
             return switchOn;
-        return k == Kind.Outdoor && dark;
+        return k == Kind.Outdoor && switchOn && dark;
     }
 
     // Where the aim meets the overhead plane at this height, ahead of the camera (false when the aim doesn't rise to it).
