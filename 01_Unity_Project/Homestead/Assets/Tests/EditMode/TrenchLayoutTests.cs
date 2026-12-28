@@ -104,6 +104,22 @@ public class TrenchLayoutTests
         StringAssert.Contains("5 of 12 m filled", filling);
     }
 
+    // Mike, 2026-12-28: "i can't get a green ghost at all" - the aim only took bare terrain, so dug ground, cuts and the homesteader's own colliders
+    // read as "aim at the ground". Any hit on or within 0.2 m of the terrain's surface counts, and the homesteader is looked through.
+    [Test]
+    public void AimCountsAnythingAtTheGroundsSurface()
+    {
+        Type layout = Game("TrenchLayout");
+        Assert.That((float)layout.GetField("GroundTolerance", Any).GetValue(null), Is.EqualTo(0.2f));
+        MethodInfo isGround = layout.GetMethod("IsGroundHit", Any);
+        Assert.That(isGround.Invoke(null, new object[] { 10.1f, 10f }), Is.True);
+        Assert.That(isGround.Invoke(null, new object[] { 9.85f, 10f }), Is.True, "just below, on dug ground");
+        Assert.That(isGround.Invoke(null, new object[] { 10.5f, 10f }), Is.False, "a wall or a fence, above the ground");
+        string src = Source("Scripts/Player/TrenchLayout.cs");
+        StringAssert.Contains("Physics.RaycastAll(", src);
+        StringAssert.Contains("IsGroundHit(", src);
+    }
+
     [Test]
     public void TwoBuildEntries()
     {
