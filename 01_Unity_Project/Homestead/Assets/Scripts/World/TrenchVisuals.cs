@@ -86,6 +86,8 @@ public class TrenchVisuals : MonoBehaviour
             lr.SetPositions(line.ToArray());
             lr.sharedMaterial = StringMaterial();
             DrawStretches(root.transform, t, trench);
+            if (trench.laid == "conduit")
+                DrawRun(root.transform, t, trench);
         }
         if (spoilsPending)
         {
@@ -162,6 +164,150 @@ public class TrenchVisuals : MonoBehaviour
         }
     }
 
+    // --- The conduit run (buried utilities T6, 2026-12-27): grey Schedule 40 PVC on the floor of each open stretch (hidden once filled over), a long
+    // sweep 90 up out of the ground at each end, and from there a riser on a strut rail up the wall into the panel: the Power Shed's main panel at one
+    // end, the building's own panel (or the well's disconnect) at the other. The risers stay after the trench is filled. Swap points (one each under
+    // Resources/Art): util_conduit (modelled 1 m long along +Y, centred, 1 in Schedule 40), util_sweep90 (its foot at the origin, rising +Y, turning
+    // toward +Z), util_strut (a 1 m rail along +Y, centred). Grey primitives until the models are in. ---
+
+    public const string ConduitArt = "Art/util_conduit", SweepArt = "Art/util_sweep90", StrutArt = "Art/util_strut";
+    const float ConduitRadius = 0.017f;   // 1 in Schedule 40: 1.315 in outside
+    static readonly Color Pvc = new Color(0.62f, 0.63f, 0.64f), Steel = new Color(0.55f, 0.56f, 0.58f);
+
+    static void DrawRun(Transform root, Terrain t, TrenchSave trench)
+    {
+        var run = new GameObject("Conduit Run").transform;
+        run.SetParent(root, false);
+        List<TrenchRules.Stretch> stretches = TrenchRules.Stretches(trench.Points);
+        TrenchRules.Kind kind = trench.Kind;
+        const float Slice = 0.5f;
+        for (int i = 0; i < stretches.Count && i < trench.dug.Count; i++)
+        {
+            if (!trench.dug[i] || trench.filled[i])
+                continue;
+            TrenchRules.Stretch s = stretches[i];
+            float ground = Earthworks.StretchGround(t, s);
+            Quaternion turn = Quaternion.Euler(0f, s.yaw, 0f);
+            Vector3 centre = new Vector3(s.cx, ground, s.cz);
+            int n = Mathf.Max(1, Mathf.CeilToInt(s.length / Slice));
+            for (int k = 0; k < n; k++)
+            {
+                float z0 = -s.length / 2f + s.length * k / n, z1 = -s.length / 2f + s.length * (k + 1) / n;
+                Vector3 a = centre + turn * new Vector3(0f, TrenchRules.FloorY(s, kind, z0) + ConduitRadius + 0.01f, z0);
+                Vector3 b = centre + turn * new Vector3(0f, TrenchRules.FloorY(s, kind, z1) + ConduitRadius + 0.01f, z1);
+                Pipe(run, a, b, ConduitArt);
+            }
+        }
+        // The two ends: the sweep up out of the ground and the riser into each panel.
+        Vector3 first = Ground(t, trench.xs[0], trench.zs[0]), last = Ground(t, trench.xs[trench.xs.Count - 1], trench.zs[trench.zs.Count - 1]);
+        Vector3 shedEnd = first, farEnd = last;   // the shed's end is whichever end lies by it (a trench may be staked from either end)
+        if (Earthworks.ShedNear != null && Earthworks.ShedNear(last, UtilityRules.EndReach) == trench.runFrom &&
+            (Earthworks.ShedNear(first, UtilityRules.EndReach) != trench.runFrom))
+        {
+            shedEnd = last;
+            farEnd = first;
+        }
+        if (PanelSpot(trench.runFrom, true, shedEnd, out Vector3 shedPanel, out float shedYaw))
+            Riser(run, t, shedEnd, shedPanel, shedYaw);
+        if (PanelSpot(trench.runTo, false, farEnd, out Vector3 panel, out float yaw))
+            Riser(run, t, farEnd, panel, yaw);
+    }
+
+    // Where a run's end goes into a panel: the building's fitted panel (its bottom), or the Power Shed's main panel on the wall nearest the trench's end.
+    static bool PanelSpot(int pileId, bool mainPanel, Vector3 near, out Vector3 at, out float yaw)
+    {
+        at = Vector3.zero;
+        yaw = 0f;
+        if (pileId == 0)
+            return false;
+        if (!mainPanel)
+        {
+            PanelFit fit = PowerManager.Instance != null ? PowerManager.Instance.PanelOf(pileId) : null;
+            if (fit == null)
+                return false;
+            Vector3 size = PanelViews.SizeOf((UtilityRules.Mount)fit.mount);
+            at = new Vector3(fit.x, fit.y - size.y / 2f, fit.z);
+            yaw = fit.yaw;
+            return true;
+        }
+        var box = PowerManager.BoxOf(pileId);
+        if (!box.exists)
+            return false;
+        var spot = UtilityRules.Spot(box.centre.x, box.centre.z, box.half.x, box.half.z, box.yaw, near.x, near.z, UtilityRules.Mount.Outdoor);
+        Vector3 main = PanelViews.SizeOf(UtilityRules.Mount.Outdoor);
+        at = new Vector3(spot.x, box.centre.y - box.half.y + spot.height - main.y / 2f, spot.z);
+        yaw = spot.yaw;
+        return true;
+    }
+
+    // From the trench's end on the ground: the sweep turning up, along the ground to the foot of the wall under the panel, and up a strut rail into it.
+    static void Riser(Transform run, Terrain t, Vector3 trenchEnd, Vector3 panelBottom, float yaw)
+    {
+        Vector3 foot = Ground(t, panelBottom.x, panelBottom.z);
+        Vector3 toWall = foot - trenchEnd;
+        toWall.y = 0f;
+        // The sweep: its long 90 at the trench's end, turning from along the trench floor to straight up.
+        GameObject sweepArt = Resources.Load<GameObject>(SweepArt);
+        if (sweepArt != null)
+        {
+            Quaternion face = toWall.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(toWall.normalized) : Quaternion.identity;
+            Instantiate(sweepArt, foot + Vector3.down * 0.25f, face, run).name = "Conduit Sweep";
+        }
+        else
+        {
+            Pipe(run, trenchEnd + Vector3.down * 0.25f, foot + Vector3.down * 0.15f, null);
+            Pipe(run, foot + Vector3.down * 0.15f, foot + Vector3.up * 0.1f, null);
+        }
+        // Up the wall into the panel, on a strut rail 2 cm out from the wall behind it.
+        if (panelBottom.y > foot.y + 0.1f)
+        {
+            Pipe(run, foot + Vector3.up * 0.1f, panelBottom, ConduitArt);
+            Vector3 back = Quaternion.Euler(0f, yaw, 0f) * Vector3.back * 0.03f;
+            Vector3 a = foot + Vector3.up * 0.2f + back, b = panelBottom + Vector3.down * 0.05f + back;
+            GameObject strutArt = Resources.Load<GameObject>(StrutArt);
+            GameObject strut;
+            if (strutArt != null)
+                strut = Instantiate(strutArt, (a + b) / 2f, Quaternion.Euler(0f, yaw, 0f), run);
+            else
+            {
+                strut = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                strut.transform.SetParent(run, false);
+                strut.transform.SetPositionAndRotation((a + b) / 2f, Quaternion.Euler(0f, yaw, 0f));
+                strut.transform.localScale = new Vector3(0.041f, 1f, 0.021f);
+                Destroy(strut.GetComponent<Collider>());
+                strut.GetComponent<Renderer>().material.color = Steel;
+            }
+            strut.name = "Strut Rail";
+            strut.transform.localScale = new Vector3(strut.transform.localScale.x, Vector3.Distance(a, b), strut.transform.localScale.z);
+        }
+    }
+
+    // A length of conduit from a to b: the swap-point stick stretched to length, or a grey cylinder.
+    static void Pipe(Transform parent, Vector3 a, Vector3 b, string art)
+    {
+        float length = Vector3.Distance(a, b);
+        if (length < 0.005f)
+            return;
+        Quaternion along = Quaternion.FromToRotation(Vector3.up, (b - a) / length);
+        GameObject model = art != null ? Resources.Load<GameObject>(art) : null;
+        GameObject piece;
+        if (model != null)
+        {
+            piece = Instantiate(model, (a + b) / 2f, along, parent);
+            piece.transform.localScale = new Vector3(1f, length, 1f);
+        }
+        else
+        {
+            piece = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            piece.transform.SetParent(parent, false);
+            piece.transform.SetPositionAndRotation((a + b) / 2f, along);
+            piece.transform.localScale = new Vector3(ConduitRadius * 2f, length / 2f, ConduitRadius * 2f);
+            Destroy(piece.GetComponent<Collider>());
+            piece.GetComponent<Renderer>().material.color = Pvc;
+        }
+        piece.name = "Conduit";
+    }
+
     // A neighbouring stretch on the same leg, dug and open.
     static bool Open(TrenchSave trench, List<TrenchRules.Stretch> stretches, int i, int j) =>
         j >= 0 && j < stretches.Count && j < trench.dug.Count && stretches[j].leg == stretches[i].leg && trench.dug[j] && !trench.filled[j];
@@ -219,7 +365,9 @@ public class TrenchVisuals : MonoBehaviour
     }
 }
 
-// A trench's stake: R with the Hammer takes up a trench none of which is dug yet.
+// A trench's stake. E does the conduit run's next step (Playtest A, Mike 2026-12-27): with the trench dug and the building's panel fitted it lays the
+// conduit and both sweeps, connected into the two panels; then it pulls the wire. Otherwise E tells how far along the trench is and what comes next.
+// R with the Hammer takes up a trench none of which is dug yet. The Shovel's R on the trench fills it, as before.
 public class TrenchStake : MonoBehaviour, IInteractable, ISecondaryInteractable
 {
     public int trenchId;
@@ -233,18 +381,58 @@ public class TrenchStake : MonoBehaviour, IInteractable, ISecondaryInteractable
             TrenchSave t = Trench;
             if (t == null)
                 return "";
-            return t.Kind == TrenchRules.Kind.Pipe ? "Trench stake (pipe, 1.0 m)" : "Trench stake (cable, 0.6 m)";
+            Earthworks works = Earthworks.Instance;
+            bool laid = t.laid == "conduit";
+            string lay = works.LayProblem(t.id), pull = laid ? works.PullProblem(t.id) : UtilityRules.ConduitFirst;
+            return PromptFor(t.Kind, laid, t.wired, lay, pull, TargetName(works, t));
         }
+    }
+
+    // The building the trench's far end joins, by name (for the prompt).
+    static string TargetName(Earthworks works, TrenchSave t)
+    {
+        int target = t.runTo;
+        if (target == 0)
+            works.RunEnds(t, out _, out target);
+        target = Mathf.Abs(target);
+        return target != 0 && Earthworks.NameOf != null ? Earthworks.NameOf(target) : "building";
+    }
+
+    public static string PromptFor(TrenchRules.Kind kind, bool laid, bool wired, string layProblem, string pullProblem, string target)
+    {
+        if (!laid && layProblem == null)
+            return $"Lay conduit and sweeps to the {target}";
+        if (laid && !wired && pullProblem == null)
+            return $"Pull the wire to the {target}";
+        return kind == TrenchRules.Kind.Pipe ? "Trench stake (pipe, 1.0 m)" : "Trench stake (cable, 0.6 m)";
     }
 
     public bool CanInteract(PlayerController player) => Trench != null;
 
-    // E: how far along the trench is and what comes next (Playtest A, Mike 2026-12-27: "E does nothing on the trench stake").
     public void Interact(PlayerController player)
     {
         TrenchSave t = Trench;
-        if (t == null || Earthworks.Instance == null)
+        Earthworks works = Earthworks.Instance;
+        if (t == null || works == null)
             return;
+        bool laid = t.laid == "conduit";
+        string why;
+        if (!laid && works.LayProblem(t.id) == null)
+        {
+            if (works.LayConduit(t.id, out why))
+                ToolStatus.Flash(UtilityRules.Laid, 5f);
+            else
+                ToolStatus.Flash(why, 3f);
+            return;
+        }
+        if (laid && !t.wired && works.PullProblem(t.id) == null)
+        {
+            if (works.PullWire(t.id, out why))
+                ToolStatus.Flash(works.RunLive(t.id) ? UtilityRules.Live(TargetName(works, t)) : UtilityRules.Wired, 5f);
+            else
+                ToolStatus.Flash(why, 3f);
+            return;
+        }
         List<TrenchRules.Stretch> stretches = TrenchRules.Stretches(t.Points);
         float dug = 0f, filled = 0f;
         for (int i = 0; i < stretches.Count && i < t.dug.Count; i++)
@@ -254,19 +442,31 @@ public class TrenchStake : MonoBehaviour, IInteractable, ISecondaryInteractable
             if (t.filled[i])
                 filled += stretches[i].length;
         }
-        ToolStatus.Flash(StatusFor(t.Kind == TrenchRules.Kind.Pipe ? "pipe" : "cable", TrenchRules.Length(t.Points), dug, filled, t.laid == "conduit"), 6f);
+        string status = StatusFor(t.Kind == TrenchRules.Kind.Pipe ? "pipe" : "cable", TrenchRules.Length(t.Points), dug, filled, laid, t.wired);
+        // What stands in the way of the next step, when something does (a panel to fit, parts short, the wrong ends).
+        string blocker = !laid ? works.LayProblem(t.id) : !t.wired ? works.PullProblem(t.id) : null;
+        if (blocker != null && blocker != UtilityRules.TrenchNotDug && dug >= TrenchRules.Length(t.Points) - 0.01f)
+            status += "\n(" + blocker + ")";
+        ToolStatus.Flash(status, 6f);
     }
 
-    public static string StatusFor(string kind, float totalMetres, float dugMetres, float filledMetres, bool laid)
+    public static string StatusFor(string kind, float totalMetres, float dugMetres, float filledMetres, bool laid, bool wired)
     {
         string head = $"{char.ToUpperInvariant(kind[0])}{kind.Substring(1)} trench, {totalMetres:0} m";
+        string fillPart = filledMetres > 0.01f ? $"; {filledMetres:0} of {totalMetres:0} m filled" : "";
         if (dugMetres <= 0.01f)
             return $"{head}, not dug yet. Dig it with the Shovel: hold click on the line, a metre at a time.";
         if (dugMetres < totalMetres - 0.01f)
             return $"{head}: {dugMetres:0} of {totalMetres:0} m dug. Keep digging with the Shovel.";
-        if (!laid && filledMetres <= 0.01f)
-            return $"{head}, all dug. Next: lay conduit in it (the Power Shed to a building's panel), then fill it with the Shovel (R).";
-        return $"{head}, all dug; {filledMetres:0} of {totalMetres:0} m filled back in.";
+        if (!laid)
+            return filledMetres > 0.01f
+                ? $"{head}, all dug{fillPart}."
+                : $"{head}, all dug. Next: fit the building's panel if it has none (Build, Power), then E on a stake lays the conduit and sweeps into the two panels.";
+        if (!wired)
+            return $"{head}, conduit and sweeps laid and connected{fillPart}. Next: E on a stake to pull the wire.";
+        if (filledMetres < totalMetres - 0.01f)
+            return $"{head}, wired{fillPart}. Next: fill it with the Shovel (R) to power the building.";
+        return $"{head}, wired and filled: the building is powered.";
     }
 
     static bool HammerHeld =>

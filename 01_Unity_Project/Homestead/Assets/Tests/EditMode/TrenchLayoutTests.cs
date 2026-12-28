@@ -90,7 +90,7 @@ public class TrenchLayoutTests
     public void TheStakeTellsTheTrenchsStateOnE()
     {
         MethodInfo status = Game("TrenchStake").GetMethod("StatusFor", Any);
-        string Say(string kind, float total, float dug, float filled, bool laid) => (string)status.Invoke(null, new object[] { kind, total, dug, filled, laid });
+        string Say(string kind, float total, float dug, float filled, bool laid) => (string)status.Invoke(null, new object[] { kind, total, dug, filled, laid, false });
         string fresh = Say("cable", 12f, 0f, 0f, false);
         StringAssert.Contains("Cable trench, 12 m", fresh);
         StringAssert.Contains("Shovel", fresh);
@@ -99,6 +99,7 @@ public class TrenchLayoutTests
         string dug = Say("pipe", 12f, 12f, 0f, false);
         StringAssert.Contains("all dug", dug);
         StringAssert.Contains("conduit", dug);
+        StringAssert.Contains("E on a stake", dug, "says how to lay it");
         string filling = Say("cable", 12f, 12f, 5f, true);
         StringAssert.Contains("5 of 12 m filled", filling);
     }
