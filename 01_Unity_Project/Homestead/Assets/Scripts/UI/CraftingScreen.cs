@@ -929,6 +929,41 @@ public class CraftingScreen : GameScreen
                 entries.Add(p);
             }
 
+        // Light fixtures (2026-12-28; Mike: "just because a building has electric to it, doesn't mean there are lights in the building"): a building
+        // with power is dark until these are mounted, with the Hammer, the part from the pack (then the barns).
+        if (PowerManager.Instance != null)
+            foreach (LightRules.Kind kind in new[] { LightRules.Kind.Ceiling, LightRules.Kind.Shop, LightRules.Kind.Outdoor, LightRules.Kind.Switch })
+            {
+                LightRules.Kind chosen = kind;
+                string item = LightRules.ItemOf(kind);
+                int carried = WoodManager.Have(item);
+                bool hammer = inventory != null && inventory.Player.Has(WoodManager.HammerId);
+                var l = new Entry
+                {
+                    key = "light_" + item,
+                    name = LightRules.NameOf(kind),
+                    category = BuildCategories[6],
+                    help = kind == LightRules.Kind.Ceiling ? "An LED ceiling light, 15 W. Stand inside a building and aim up where it goes. " + LightHelp
+                         : kind == LightRules.Kind.Shop ? "A 4 ft LED shop light, 40 W, bright enough for a barn or a shop. Stand inside and aim up. " + LightHelp
+                         : kind == LightRules.Kind.Outdoor ? "A wall light for an outside wall, 15 W. It comes on at dusk and goes off at dawn by itself. " + LightHelp
+                         : "Mount it on an inside wall by the door: E on it turns the building's lights on and off. " + LightHelp,
+                    info = LightRules.Overhead(kind) ? "Inside the building, aim up: a ghost shows where it goes." : "Aim at the building's wall: a ghost shows where it goes.",
+                    cost = $"1 {LightRules.NameOf(kind)}",
+                    actionLabel = "Mount",
+                    failHeading = "Can't mount it yet",
+                    can = carried > 0 && hammer,
+                    reason = carried <= 0 ? $"Buy a {LightRules.NameOf(kind)} at the Trading Post." : !hammer ? "Carry the Hammer to mount it." : null,
+                };
+                l.sets.Add(new List<MaterialLine> { new MaterialLine(LightRules.NameOf(kind), carried, 1) });
+                l.act = () =>
+                {
+                    banner.Hide();
+                    Close();
+                    LightFitting.Begin(chosen);
+                };
+                entries.Add(l);
+            }
+
         if (fires != null)
         {
             var e = new Entry
@@ -1187,8 +1222,10 @@ public class CraftingScreen : GameScreen
 
     // --- Descriptions ---
 
-    public const string PanelHelp = "Everything powered in the building runs off it. Then dig a cable trench from the Power Shed to within 3 m of it, lay " +
-                                    "conduit in it (R on the dug trench) and fill it in: the building is powered once the trench is filled.";
+    public const string PanelHelp = "Everything powered in the building runs off it. Then E on the panel (or R at the Power Shed, or on a powered building's " +
+                                    "panel) lays out a trench to it: dig it, lay the conduit, pull the wire, fill it and turn on both breakers. Mount lights to light it.";
+    // Light fixtures (2026-12-28): joined to the building's panel by themselves.
+    public const string LightHelp = "It joins the building's panel by itself and lights once the building has power. R with the Hammer takes it down.";
     public const string TrenchHelp = "Click its start, each bend (up to 8) and its end, up to 150 m; E finishes. Then dig it a metre at a time: Shovel, hold " +
                                      "click on the line. Its earth heaps on a spoil bank beside it (E takes Dirt from it), and R with the Shovel fills a " +
                                      "stretch back in. Walk in and out at its sloped ends. The Hammer takes up a trench not yet dug.";
