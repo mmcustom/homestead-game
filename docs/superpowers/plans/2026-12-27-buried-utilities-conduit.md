@@ -24,7 +24,7 @@
 ## Review Focus
 
 1. **An old save with wired buildings** loads with every one still powered, an outdoor panel drawn on each, no painted strips, and nothing to dig. Test in Task 3 (`OldRunsStayLiveAndGetPanels`).
-2. **Save and load part way**: conduit laid, two of five stretches filled, then saved and loaded: not powered; after the last fill, powered. Test in Task 5 (`LiveOnlyWhenEveryStretchFilled` with a save round trip).
+  - `LiveOnlyWhenWiredAndEveryStretchFilled` (Review Focus 2): lay, fill all -> not live (no wire); pull -> live; another: lay, pull, fill 2 of 10 -> not live; save/restore -> still not live; fill the rest -> live.
 3. **A building taken down** (or the shed): its run goes dead, its panel goes, the trench stays, nothing throws. Test in Task 3 (`ATakenDownBuildingLosesPanelAndPower`).
 4. **Several trenches leaving one shed** side by side lay out, but two trenches still may not cross away from the shed. Test in Task 5 (`TrenchesMayShareTheShedEnd`).
 5. **The crew's runs** are live at once, keep their trench data forever (a settled trench with a run is never removed), and don't block a later player trench leaving the same shed. Test in Task 7.
@@ -128,16 +128,20 @@
   - `public static Func<Vector3, float, int> ShedNear` (id of a Power Shed whose walls are within the reach, else 0) and `public static Func<Vector3, float, int> FedNear` (id of a wireable building with a panel, or a well with a disconnect, within reach, else 0); defaults use WoodManager piles, PowerManager panels and `UtilityRules.WallDistance` on view bounds.
   - `bool RunEnds(TrenchSave t, out int shedId, out int targetId)` (one end by a shed, the other by a fed target; either order).
   - `string LayProblem(int trenchId)`: null when laying can go; else `TrenchNotDug` (not every stretch dug, or any filled), `NoEnds`, `NoPanel`, `AlreadyFed`, too long (> MaxRunMetres), or `UtilityRules.Missing(...)`.
-  - `bool LayConduit(int trenchId, out string why)`: takes the parts from the pack, sets `laid = "conduit"`, `runFrom`, `runTo`, raises `TrenchesChanged` and `RunLaid(trenchId)`.
-  - `bool RunLive(int trenchId)`: laid and every stretch filled.
+  - `bool LayConduit(int trenchId, out string why)`: takes the conduit sticks and both sweeps (no wire) by `WoodManager.Have`/`Spend` (pack, then barns within 50 m), sets `laid = "conduit"`, `runFrom`, `runTo`, raises `TrenchesChanged` and `RunLaid(trenchId)`. Needs both ends' panels fitted (Mike, after Playtest A).
+  - `string PullProblem(int trenchId)` / `bool PullWire(int trenchId, out string why)`: only once conduit is laid and connected; takes `wireFeet` of Building Wire by `Have`/`Spend`, sets the appended `TrenchSave.wired`; refuses "the wire is pulled already". Filled stretches don't block it.
+  - `bool RunLive(int trenchId)`: conduit laid, wire pulled, and every stretch filled.
+  - Pack hooks: Earthworks' `PackCount`/`PackTake` defaults become `WoodManager.Have`/`WoodManager.Spend`; `PanelFitting` takes its panel the same way.
   - A trench with a run is never removed by `SettleRidges` (its ridges still settle); `RemoveTrench` refuses one with a run.
   - Layout: sample points within `UtilityRules.EndReach` of a Power Shed's walls skip the crossing check (`CrossesATrench`) and the 1.6 m line keep-out; elsewhere unchanged.
   - PowerManager listens to `RunLaid`: adds `WireRun { shedId, targetId, metres = trench length, trenchId }`.
 - [ ] **Step 1: Write the failing tests** (fake hooks as in `TrenchDigTests`):
   - `LayingNeedsTheWholeTrenchDug` → `TrenchNotDug`.
   - `LayingNeedsAShedAndAFedBuilding` → `NoEnds` with no shed; `NoPanel` style when the building has no panel (FedNear 0 but a wireable building there: FedNear returns -id for "wireable, no panel").
-  - `LayingTakesTheParts`: 10 m cable trench, pack holds enough → sticks, sweeps, wire taken exactly per `PartsFor`; short → `why` from `Missing` and nothing taken.
-  - `LiveOnlyWhenEveryStretchFilled` (Review Focus 2): lay, fill 2 of 10 → not live; save/restore Earthworks → still not live; fill the rest → live.
+  - `LayingTakesConduitAndSweepsOnly`: 10 m cable trench, hooks hold enough -> sticks and 2 sweeps taken per `PartsFor`, no wire; short -> `why` from `Missing` and nothing taken.
+  - `WireOnlyAfterTheConduit`: `PullProblem` before laying -> refused; after laying -> takes exactly `wireFeet`; again -> "pulled already".
+  - `PartsComeFromThePackThenTheBarns`: source check that the default hooks are `WoodManager.Have`/`Spend`, and `PanelFitting` uses them.
+  - `LiveOnlyWhenWiredAndEveryStretchFilled` (Review Focus 2): lay, fill all -> not live (no wire); pull -> live; another: lay, pull, fill 2 of 10 -> not live; save/restore -> still not live; fill the rest -> live.
   - `ASettledTrenchWithARunStays`: fill all, 30 days → trench still there, `RunLive` true.
   - `TrenchesMayShareTheShedEnd` (Review Focus 4): two trenches starting 1 m apart beside a shed (ShedNear hook) lay out; two crossing 20 m away still refused.
 - [ ] **Step 2: Run.** Expected: FAIL.
@@ -154,7 +158,7 @@
 
 **Interfaces:**
 - Consumes: Task 5 `LayProblem`, `LayConduit`; Task 3 panels.
-- Produces: looking at an open stretch without the Shovel: prompt `"Trench (cable) - R: lay conduit to the {name}"` or the `LayProblem` words; `CanInteract` false with the Shovel equipped (so Shovel R still fills). Drawn: a conduit along the trench floor 0.05 m up following `FloorY` (stretches with the run, open or not drawn once filled), a sweep at each trench end turning up, and at each end a riser from the ground at the panel's wall up a strut rail to the panel (`util_conduit`, `util_sweep90`, `util_strut`; primitives until then). Risers stay after filling.
+- Produces: looking at an open stretch without the Shovel: prompt `"Trench (cable) - R: lay conduit to the {name}"`, then once laid `"R: pull the wire to the {name}"`, or the `LayProblem`/`PullProblem` words; `CanInteract` false with the Shovel equipped (so Shovel R still fills). Drawn: a conduit along the trench floor 0.05 m up following `FloorY` (stretches with the run, open or not drawn once filled), a sweep at each trench end turning up, and at each end a riser from the ground at the panel's wall up a strut rail to the panel (`util_conduit`, `util_sweep90`, `util_strut`; primitives until then). Risers stay after filling.
 - [ ] **Step 1: Write the failing tests:** `ShovelStillFills` (source: `CanInteract` checks `ToolRules.IsShovel`); `PromptNamesTheBuildingOrTheProblem` (a static `TrenchStretchView.PromptFor(string kindWord, string target, string problem)`); `RisersAreDrawnPerRun` (source: TrenchVisuals uses the three swap points).
 - [ ] **Step 2: Run.** Expected: FAIL.
 - [ ] **Step 3: Implement.**
