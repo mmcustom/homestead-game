@@ -63,6 +63,18 @@ public class TrenchStakingTests
         StringAssert.Contains("Left click: stake it    Q: next source    Esc / Right click: cancel", staking);
     }
 
+    // Review I4: while its trench is staked or being dug, the panel says what comes next, not "Stake a trench".
+    [Test]
+    public void ThePromptWhileATrenchIsStakedSaysWhatsNext()
+    {
+        Type sw = Type.GetType("PanelSwitch, Assembly-CSharp");
+        MethodInfo prompt = sw.GetMethod("StakedPrompt", Any);
+        Assert.That(prompt, Is.Not.Null);
+        Assert.That(prompt.Invoke(null, new object[] { "Power Shed" }),
+                    Is.EqualTo("Trench staked from the Power Shed - dig it, then lay the conduit (E on a stake)"));
+        StringAssert.Contains("TrenchStakedTo(", Source("Scripts/World/PanelSwitch.cs"));
+    }
+
     [Test]
     public void ThePromptOnAPanelWithoutARunOffersToStake()
     {

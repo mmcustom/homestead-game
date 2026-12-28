@@ -61,7 +61,30 @@ public class PanelSwitch : MonoBehaviour, IInteractable
         return !mainPanel && Trench() == null && power != null && !PowerManager.HasRunIn(power.State, buildingId);
     }
 
-    public string InteractionPrompt => NoRunYet() ? StakePrompt(TargetName) : PromptFor(mainPanel ? "main" : "building", TargetName, CanPull(), IsOn());
+    // Review I4: while a trench to it is staked or being dug, the panel says what comes next.
+    public static string StakedPrompt(string source) => $"Trench staked from the {source} - dig it, then lay the conduit (E on a stake)";
+
+    string StakedSource()
+    {
+        TrenchSave staked = Works != null ? Works.TrenchStakedTo(buildingId) : null;
+        if (staked == null)
+            return null;
+        int from = staked.plannedFrom;
+        if (from == 0)
+            Works.RunEnds(staked, out from, out _);
+        return Earthworks.NameOf != null && from != 0 ? Earthworks.NameOf(from) : "Power Shed";
+    }
+
+    public string InteractionPrompt
+    {
+        get
+        {
+            if (!NoRunYet())
+                return PromptFor(mainPanel ? "main" : "building", TargetName, CanPull(), IsOn());
+            string source = StakedSource();
+            return source != null ? StakedPrompt(source) : StakePrompt(TargetName);
+        }
+    }
 
     public bool CanInteract(PlayerController player) => PowerManager.Instance != null;
 

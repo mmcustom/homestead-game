@@ -221,6 +221,46 @@ public class TrenchRouteTests
                     Is.EqualTo(TrenchRules.CrossesATrench), "only the routed check waives the keep-apart at the barn");
     }
 
+    // Review I2: a second trench from the shed toward the same side doesn't start on the first one; side by side keeps 0.9 m (two trench widths).
+    [Test]
+    public void ASecondTrenchFromTheShedStartsBesideTheFirst()
+    {
+        var first = Route(Shed, Barn, out string why);
+        Assert.That(first, Is.Not.Null, why);
+        AddRouted(first, Shed, Barn);
+        boxes[4] = (true, 42f, 30f, 2f, 2f, 0f);   // behind the barn, so the shed's nearest wall spot is the same
+        Swap("PanelSpot", (Func<int, (bool, float, float)>)(id =>
+            id == Barn ? (true, 27.2f, 30f) : id == 4 ? (true, 40.2f, 30f) : (false, 0f, 0f)));
+        var second = Route(Shed, 4, out why);
+        Assert.That(second, Is.Not.Null, why);
+        float apart = (float)E.GetMethod("DistanceToTrenchLine", Any).Invoke(works, new object[] { second[0].x, second[0].z, -1 });
+        Assert.That(apart, Is.GreaterThanOrEqualTo(0.9f - 1e-3f), "its start is beside the first trench, not on it");
+        for (int i = 1; i < second.Count; i++)
+            for (float f = 0f; f <= 1f; f += 0.02f)
+                Assert.That((float)E.GetMethod("DistanceToTrenchLine", Any).Invoke(works, new object[] {
+                    Mathf.Lerp(second[i - 1].x, second[i].x, f), Mathf.Lerp(second[i - 1].z, second[i].z, f), -1 }),
+                    Is.GreaterThanOrEqualTo(0.9f - 1e-3f), "and never closer than 0.9 m along the way");
+    }
+
+    // Review I3: buildings too close for a trench between them say so.
+    [Test]
+    public void BuildingsTooCloseSaySo()
+    {
+        boxes[Barn] = (true, 15.5f, 30f, 3f, 4f, 0f);   // its west wall 0.5 m from the shed's east wall
+        Swap("PanelSpot", (Func<int, (bool, float, float)>)(id => id == Barn ? (true, 12.7f, 30f) : (false, 0f, 0f)));
+        Assert.That(Route(Shed, Barn, out string why), Is.Null);
+        Assert.That(why, Is.EqualTo(E.GetField("TooClose", Any).GetValue(null)));
+        StringAssert.Contains("Build tab", why);
+    }
+
+    // Review I5: a trench laid out by hand to the building counts as staked too.
+    [Test]
+    public void AHandLaidTrenchToTheBuildingCountsAsStaked()
+    {
+        AddPlain(Pts(13.2f, 30f, 25.8f, 30f));
+        Assert.That(E.GetMethod("TrenchStakedTo", Any).Invoke(works, new object[] { Barn }), Is.Not.Null);
+    }
+
     [Test]
     public void StakedToFindsAnUnlaidTrench()
     {

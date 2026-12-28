@@ -23,7 +23,26 @@ public static class TrenchRouter
     public static List<(float x, float z)> Route((float x, float z) start, (float x, float z) end, Func<float, float, bool> blocked, out string problem)
     {
         problem = null;
-        Func<float, float, bool> inWay = (x, z) => !Near(x, z, start) && !Near(x, z, end) && blocked != null && blocked(x, z);
+        // The world's check is costly (physics in the game; review I1, 2026-12-28): it is asked once per quarter-metre spot and remembered, and a point
+        // counts as in the way when any of the four spots round it is, so nothing slips between them.
+        var known = new Dictionary<long, bool>();
+        bool Spot(long kx, long kz)
+        {
+            long key = (kx << 32) ^ (kz & 0xffffffffL);
+            if (!known.TryGetValue(key, out bool b))
+            {
+                b = blocked(kx / 4f, kz / 4f);
+                known[key] = b;
+            }
+            return b;
+        }
+        Func<float, float, bool> inWay = (x, z) =>
+        {
+            if (Near(x, z, start) || Near(x, z, end) || blocked == null)
+                return false;
+            long x0 = (long)Math.Floor(x * 4f), z0 = (long)Math.Floor(z * 4f);
+            return Spot(x0, z0) || Spot(x0 + 1, z0) || Spot(x0, z0 + 1) || Spot(x0 + 1, z0 + 1);
+        };
         if (Dist(start, end) > TrenchRules.MaxLength)
             return Fail(TrenchRules.TooLong, out problem);
 

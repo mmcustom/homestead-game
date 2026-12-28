@@ -116,18 +116,19 @@ public static class UtilityRules
 
     // Where a routed trench ends at a building: TrenchEndOut outside the wall nearest (towardX, towardZ), level with that point along the wall (kept
     // within the wall's length). For a building that is its panel; for the Power Shed, the other building.
-    public static (float x, float z) TrenchEnd(float cx, float cz, float halfX, float halfZ, float yaw, float towardX, float towardZ)
+    // slide moves it along that wall (review I2: a second trench beside the first), still kept within the wall's length.
+    public static (float x, float z) TrenchEnd(float cx, float cz, float halfX, float halfZ, float yaw, float towardX, float towardZ, float slide = 0f)
     {
         (float lx, float lz) = ToLocal(cx, cz, yaw, towardX, towardZ);
         float px, pz;
         if (Math.Abs(lx) - halfX > Math.Abs(lz) - halfZ)
         {
             px = (lx >= 0f ? 1f : -1f) * (halfX + TrenchEndOut);
-            pz = Clamp(lz, -halfZ, halfZ);
+            pz = Clamp(Clamp(lz, -halfZ, halfZ) + slide, -halfZ, halfZ);
         }
         else
         {
-            px = Clamp(lx, -halfX, halfX);
+            px = Clamp(Clamp(lx, -halfX, halfX) + slide, -halfX, halfX);
             pz = (lz >= 0f ? 1f : -1f) * (halfZ + TrenchEndOut);
         }
         return ToWorld(cx, cz, yaw, px, pz);

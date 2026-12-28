@@ -164,9 +164,16 @@ public class Earthworks : MonoBehaviour, ISaveable
         return trench;
     }
 
-    // A trench staked to a building and not yet carrying its run (null when none).
-    public TrenchSave TrenchStakedTo(int targetId) =>
-        targetId == 0 ? null : trenches.Find(t => t.plannedTo == targetId && t.laid != "conduit");
+    // A trench staked to a building and not yet carrying its run (null when none): from its panel, or laid out by hand with an end there (review I5).
+    public TrenchSave TrenchStakedTo(int targetId)
+    {
+        if (targetId == 0)
+            return null;
+        TrenchSave routed = trenches.Find(t => t.plannedTo == targetId && t.laid != "conduit");
+        if (routed != null)
+            return routed;
+        return trenches.Find(t => t.plannedTo == 0 && t.laid != "conduit" && RunEnds(t, out _, out int target) && Mathf.Abs(target) == targetId);
+    }
 
     public void RemoveTrench(int id)
     {
@@ -721,6 +728,15 @@ public class Earthworks : MonoBehaviour, ISaveable
     public string RoutedLayoutProblem(TrenchRules.Kind kind, IReadOnlyList<(float x, float z)> points, int sourceId, int targetId) =>
         LayoutProblemSharing(kind, points, new[] { sourceId, targetId });
 
+    // Routed trenches beside a building they share keep two trench widths apart (review I2, 2026-12-28: side by side, never on top of each other or
+    // crossing); a trench laid out by hand keeps the old rule (none by the Power Shed). Away from buildings, LineClear.
+    public const float SideBySide = 2f * TrenchRules.Width;
+
+    static float KeepApart(int[] shared, bool byBuilding) =>
+        !byBuilding ? TrenchRules.LineClear : shared != null ? SideBySide : 0f;
+
+    public const string TooClose = "the buildings are too close for a trench between them - lay one by hand from the Build tab";
+
     // Within EndReach of the walls of any of these buildings.
     static bool BySharedBuilding(int[] shared, float x, float z)
     {
@@ -755,7 +771,7 @@ public class Earthworks : MonoBehaviour, ISaveable
                     return why;
                 // Beside a Power Shed several trenches may run side by side into it (buried utilities: Mike's photo); elsewhere they keep apart.
                 bool byShed = ShedNear != null && ShedNear(new Vector3(x, y, z), UtilityRules.EndReach) != 0;
-                if (!byShed && !BySharedBuilding(shared, x, z) && DistanceToTrenchLine(x, z) < TrenchRules.LineClear)
+                if (DistanceToTrenchLine(x, z) < KeepApart(shared, byShed || BySharedBuilding(shared, x, z)))
                     return TrenchRules.CrossesATrench;
                 if (BuiltAt != null && BuiltAt(x, z))
                     return TrenchRules.SomethingBuilt;
@@ -785,11 +801,11 @@ public class Earthworks : MonoBehaviour, ISaveable
         }
         var sourcePanel = PanelSpot != null ? PanelSpot(sourceId) : default;
         (float x, float z) toward = sourcePanel.has ? (sourcePanel.x, sourcePanel.z) : (g.cx, g.cz);
-        (float x, float z) start = UtilityRules.TrenchEnd(s.cx, s.cz, s.halfX, s.halfZ, s.yaw, toward.x, toward.z);
-        (float x, float z) end = UtilityRules.TrenchEnd(g.cx, g.cz, g.halfX, g.halfZ, g.yaw, panel.x, panel.z);
-
         Terrain t = Ground();
-        int[] shared = { sourceId, targetId };
+        // Review I1: the two buildings' boxes are looked up once, not at every spot the search asks about.
+        bool BySourceOrTarget(float x, float z) =>
+            UtilityRules.WallDistance(s.cx, s.cz, s.halfX, s.halfZ, s.yaw, x, z) <= UtilityRules.EndReach ||
+            UtilityRules.WallDistance(g.cx, g.cz, g.halfX, g.halfZ, g.yaw, x, z) <= UtilityRules.EndReach;
         bool Blocked(float x, float z)
         {
             if (UtilityRules.WallDistance(s.cx, s.cz, s.halfX, s.halfZ, s.yaw, x, z) < 0.6f ||
@@ -800,11 +816,41 @@ public class Earthworks : MonoBehaviour, ISaveable
             float y = t != null ? t.SampleHeight(new Vector3(x, 0f, z)) + t.transform.position.y : 0f;
             if (EarthworksBlockers.TrenchProblemAt(new Vector3(x, y, z), t) != null)
                 return true;
-            bool byShed = ShedNear != null && ShedNear(new Vector3(x, y, z), UtilityRules.EndReach) != 0;
-            return !byShed && !BySharedBuilding(shared, x, z) && DistanceToTrenchLine(x, z) < TrenchRules.LineClear;
+            bool byBuilding = BySourceOrTarget(x, z) || (ShedNear != null && ShedNear(new Vector3(x, y, z), UtilityRules.EndReach) != 0);
+            return DistanceToTrenchLine(x, z) < KeepApart(new int[0], byBuilding);
         }
 
-        List<(float x, float z)> points = TrenchRouter.Route(start, end, Blocked, out problem);
+        // Review I2: each end at the wall spot nearest its panel, or slid along the wall (0.9 m steps) to the first spot that is clear and beside, not on,
+        // another trench.
+        (float x, float z)? PickEnd((bool exists, float cx, float cz, float halfX, float halfZ, float yaw) b, (float x, float z) at)
+        {
+            float span = 2f * Mathf.Max(b.halfX, b.halfZ);
+            for (float step = 0f; step <= span; step += SideBySide)
+                foreach (float slide in step == 0f ? new[] { 0f } : new[] { step, -step })
+                {
+                    (float x, float z) p = UtilityRules.TrenchEnd(b.cx, b.cz, b.halfX, b.halfZ, b.yaw, at.x, at.z, slide);
+                    if (!Blocked(p.x, p.z))
+                        return p;
+                }
+            return null;
+        }
+        (float x, float z)? start = PickEnd(s, toward), end = PickEnd(g, (panel.x, panel.z));
+        if (start == null || end == null)
+        {
+            // Review I3: buildings this close leave no room for a trench's end beside either.
+            bool close = UtilityRules.WallDistance(s.cx, s.cz, s.halfX, s.halfZ, s.yaw, g.cx, g.cz) <
+                         Mathf.Max(g.halfX, g.halfZ) + 2f * UtilityRules.TrenchEndOut + TrenchRules.MinLeg;
+            problem = close ? TooClose : TrenchRouter.NoWay;
+            return null;
+        }
+        if (Mathf.Sqrt((start.Value.x - end.Value.x) * (start.Value.x - end.Value.x) + (start.Value.z - end.Value.z) * (start.Value.z - end.Value.z)) <
+            TrenchRules.MinLeg)
+        {
+            problem = TooClose;
+            return null;
+        }
+
+        List<(float x, float z)> points = TrenchRouter.Route(start.Value, end.Value, Blocked, out problem);
         if (points == null)
             return null;
         problem = RoutedLayoutProblem(TrenchRules.Kind.Cable, points, sourceId, targetId);

@@ -64,6 +64,22 @@ public class TrenchRouterTests
             Assert.That(why, Is.Not.Null.And.Not.Empty);
     }
 
+    // Review I1 (2026-12-28): the world's check is costly (physics), so the router asks it once per spot, not once per look.
+    [Test]
+    public void EachSpotIsAskedOnce()
+    {
+        var asked = new Dictionary<(int, int), int>();
+        Func<float, float, bool> wall = (x, z) =>
+        {
+            var key = ((int)Math.Round(x * 4f), (int)Math.Round(z * 4f));
+            asked[key] = asked.TryGetValue(key, out int n) ? n + 1 : 1;
+            return x > 8f && x < 12f && z > -15f && z < 15f;
+        };
+        TrenchRouter.Route((0f, 0f), (40f, 0f), wall, out _);
+        foreach (var kv in asked)
+            Assert.That(kv.Value, Is.EqualTo(1), $"asked about {kv.Key} {kv.Value} times");
+    }
+
     [Test]
     public void AZigZagCourseKeepsWithinTheBends()
     {
