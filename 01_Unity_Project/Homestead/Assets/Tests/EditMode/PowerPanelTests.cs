@@ -80,6 +80,22 @@ public class PowerPanelTests
         Assert.That(Call("SwitchFeeder", s, 99), Is.EqualTo(false), "no such run");
     }
 
+    // Mike: a building with power may feed another; the fed one is live only while its source is.
+    [Test]
+    public void AFedBuildingIsLiveOnlyWhileItsSourceIs()
+    {
+        liveField.SetValue(null, (Func<int, bool>)(id => true));
+        PowerState s = WithRuns(new WireRun { shedId = 1, targetId = 5, trenchId = 3 }, new WireRun { shedId = 5, targetId = 9, trenchId = 4 });
+        Assert.That(Call("WiredIn", s, 9), Is.EqualTo(true));
+        Call("SwitchFeeder", s, 3);   // the cabin's breaker at the shed off
+        Assert.That(Call("WiredIn", s, 5), Is.EqualTo(false));
+        Assert.That(Call("WiredIn", s, 9), Is.EqualTo(false), "the barn's power comes through the cabin");
+        Call("SwitchFeeder", s, 3);
+        Call("SwitchFeeder", s, 4);   // the barn's breaker, in the cabin's panel, off
+        Assert.That(Call("WiredIn", s, 5), Is.EqualTo(true));
+        Assert.That(Call("WiredIn", s, 9), Is.EqualTo(false));
+    }
+
     [Test]
     public void NewRunsAndFittedPanelsStartOff()
     {

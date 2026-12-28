@@ -311,10 +311,18 @@ public class Earthworks : MonoBehaviour, ISaveable
         return best;
     }
 
-    // A trench's two ends: one by a Power Shed, the other by a building or well (either order). target is negative when it has no panel yet.
-    public bool RunEnds(TrenchSave t, out int shedId, out int targetId)
+    // Whether a building can pass power on to another (Mike: "from the Power Shed or from a building that already has power"): any but the Drilled Well.
+    public static Func<int, bool> CanFeed = id =>
     {
-        shedId = targetId = 0;
+        WoodPileState p = PileState(id);
+        return p != null && p.kind != PileKind.DrilledWell;
+    };
+
+    // A trench's two ends: the source (a Power Shed, or a building with its panel that already has its own run) and the building or well it feeds, in
+    // either order. targetId is negative when the fed building has no panel yet. False when no end is a source.
+    public bool RunEnds(TrenchSave t, out int sourceId, out int targetId)
+    {
+        sourceId = targetId = 0;
         if (t == null || t.xs.Count < 2 || ShedNear == null || FedNear == null)
             return false;
         Vector3 first = new Vector3(t.xs[0], 0f, t.zs[0]), last = new Vector3(t.xs[t.xs.Count - 1], 0f, t.zs[t.zs.Count - 1]);
@@ -325,12 +333,35 @@ public class Earthworks : MonoBehaviour, ISaveable
             int target = shed != 0 ? FedNear(farEnd, UtilityRules.EndReach) : 0;
             if (shed != 0 && target != 0)
             {
-                shedId = shed;
+                sourceId = shed;
+                targetId = target;
+                return true;
+            }
+        }
+        // Building to building: the end that already has power feeds the one that doesn't yet (when both do, the first; LayProblem then says the other
+        // is fed already).
+        int a = FedNear(first, UtilityRules.EndReach), b = FedNear(last, UtilityRules.EndReach);
+        if (a == 0 || b == 0 || Mathf.Abs(a) == Mathf.Abs(b))
+            return false;
+        foreach (bool forward in new[] { true, false })
+        {
+            int source = forward ? a : b, target = forward ? b : a;
+            if (source > 0 && HasRunTo != null && HasRunTo(source) && (CanFeed == null || CanFeed(source)))
+            {
+                sourceId = source;
                 targetId = target;
                 return true;
             }
         }
         return false;
+    }
+
+    // Both ends at buildings (no Power Shed), neither of which can pass power on yet.
+    bool BuildingToBuilding(TrenchSave t)
+    {
+        Vector3 first = new Vector3(t.xs[0], 0f, t.zs[0]), last = new Vector3(t.xs[t.xs.Count - 1], 0f, t.zs[t.zs.Count - 1]);
+        int a = FedNear(first, UtilityRules.EndReach), b = FedNear(last, UtilityRules.EndReach);
+        return a != 0 && b != 0 && Mathf.Abs(a) != Mathf.Abs(b);
     }
 
     public static UtilityRules.RunParts PartsOf(TrenchSave t) => UtilityRules.PartsFor(TrenchRules.Length(t.Points), TrenchRules.Depth(t.Kind));
@@ -348,7 +379,7 @@ public class Earthworks : MonoBehaviour, ISaveable
         if (t.dug.Count == 0 || t.dug.Contains(false) || t.filled.Contains(true))
             return UtilityRules.TrenchNotDug;
         if (!RunEnds(t, out _, out int target))
-            return UtilityRules.NoEnds;
+            return BuildingToBuilding(t) ? UtilityRules.NoSource : UtilityRules.NoEnds;
         if (target < 0)
             return UtilityRules.NoPanel(NameOf(-target));
         if (HasRunTo != null && HasRunTo(target))

@@ -72,6 +72,7 @@ public class TrenchConduitTests
         Swap("ShedNear", (Func<Vector3, float, int>)((at, reach) => Mathf.Abs(at.x - 10f) < 0.5f ? Shed : 0));
         Swap("FedNear", (Func<Vector3, float, int>)((at, reach) => Mathf.Abs(at.x - 20f) < 0.5f ? fed : 0));
         Swap("HasRunTo", (Func<int, bool>)(id => barnHasRun));
+        Swap("CanFeed", (Func<int, bool>)(id => true));
         Swap("NameOf", (Func<int, string>)(id => "Pole Barn"));
 
         var go = new GameObject("Earthworks");
@@ -96,8 +97,8 @@ public class TrenchConduitTests
     public void TearDown()
     {
         E.GetProperty("Instance", Any).SetValue(null, oldInstance);
-        foreach ((FieldInfo f, object v) in statics)
-            f.SetValue(null, v);
+        for (int i = statics.Count - 1; i >= 0; i--)   // newest first, so a field swapped twice ends on its real value
+            statics[i].f.SetValue(null, statics[i].v);
         statics.Clear();
         foreach (Object o in made)
             if (o != null)
@@ -280,6 +281,67 @@ public class TrenchConduitTests
         Assert.That(Problem((10f, 31f), (10f, 45f)), Is.Null, "starts 1 m from the first, beside the shed");
         Assert.That(Problem((15f, 25f), (15f, 35f)), Is.EqualTo(TrenchRules.CrossesATrench), "crossing 5 m from the shed");
         Assert.That(Problem((14f, 31f), (14f, 45f)), Is.EqualTo(TrenchRules.CrossesATrench), "1 m from the first, away from the shed");
+    }
+
+    // Mike (after Playtest A): power may come "from the Power Shed or from a building that already has power" - a cabin's panel feeding the barn's.
+    const int Cabin = 5;
+
+    void CabinToBarn(Func<int, bool> hasRun)
+    {
+        Swap("ShedNear", (Func<Vector3, float, int>)((at, reach) => 0));
+        Swap("FedNear", (Func<Vector3, float, int>)((at, reach) => Mathf.Abs(at.x - 10f) < 0.5f ? Cabin : Mathf.Abs(at.x - 20f) < 0.5f ? Barn : 0));
+        Swap("HasRunTo", hasRun);
+    }
+
+    [Test]
+    public void ABuildingWithPowerFeedsAnother()
+    {
+        CabinToBarn(id => id == Cabin);
+        UtilityRules.RunParts need = Need;
+        Stock(need.sticks, 2, need.wireFeet);
+        int t = TenMetres();
+        DigAll(t);
+        Assert.That(LayProblem(t), Is.Null);
+        Assert.That(Lay(t, out string why), Is.True, why);
+        object trench = Trench(t);
+        Assert.That(trench.GetType().GetField("runFrom").GetValue(trench), Is.EqualTo(Cabin), "the cabin feeds");
+        Assert.That(trench.GetType().GetField("runTo").GetValue(trench), Is.EqualTo(Barn), "the barn is fed");
+    }
+
+    [Test]
+    public void TheFedEndIsTheOneWithoutPower()
+    {
+        CabinToBarn(id => id == Barn);   // the barn has its run already: it feeds the cabin
+        Stock(99, 9, 999);
+        int t = TenMetres();
+        DigAll(t);
+        Assert.That(Lay(t, out string why), Is.True, why);
+        object trench = Trench(t);
+        Assert.That(trench.GetType().GetField("runFrom").GetValue(trench), Is.EqualTo(Barn));
+        Assert.That(trench.GetType().GetField("runTo").GetValue(trench), Is.EqualTo(Cabin));
+    }
+
+    [Test]
+    public void NeitherBuildingHasPowerYet()
+    {
+        CabinToBarn(id => false);
+        Stock(99, 9, 999);
+        int t = TenMetres();
+        DigAll(t);
+        Assert.That(LayProblem(t), Is.EqualTo(UtilityRules.NoSource));
+        CabinToBarn(id => true);
+        Assert.That(LayProblem(t), Is.EqualTo(UtilityRules.AlreadyFed("Pole Barn")), "both fed already");
+    }
+
+    [Test]
+    public void AWellFeedsNothing()
+    {
+        CabinToBarn(id => id == Cabin);
+        Swap("CanFeed", (Func<int, bool>)(id => id != Cabin));   // as if the powered end were the Drilled Well
+        Stock(99, 9, 999);
+        int t = TenMetres();
+        DigAll(t);
+        Assert.That(LayProblem(t), Is.EqualTo(UtilityRules.NoSource));
     }
 
     [Test]

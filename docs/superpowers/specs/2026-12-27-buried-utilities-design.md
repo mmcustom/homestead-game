@@ -29,6 +29,16 @@ panels)*.
 | Old saves | Every existing wire run counts as already buried and keeps working; every wired building gets its panel free. |
 | Measuring "near" | Within 3 m of a building means of its walls, not its centre; trenches may lie side by side within 3 m of a shared shed (the 1.6 m keep-apart applies away from it); the Kitchen (no walls) takes an outdoor panel on a post. |
 
+### 2.0 Where power comes from *(Mike, after Playtest A)*
+
+A run starts at the Power Shed's main panel **or at the panel of a building that already has power** (its own run): the cabin's panel can feed the
+barn's, like a house panel feeding a barn subpanel. The fed building has power only while its source does, and its breaker sits in the source's panel.
+A Drilled Well's disconnect feeds nothing. A trench between two buildings neither of which has power yet says so.
+
+**Later, not this round** *(Mike: "i intend on being able to mount solar panels on most of the rooftops for now and eventually on field mounts that
+track the sun later")*: rooftop solar arrays on most buildings, and sun-tracking field mounts after that. The runs built here should carry that power
+back toward the Power Shed's batteries, so a run is not to be treated as one-way in anything that would block it.
+
 ### 2.1 Groundwork for breakers later (Claude's call)
 
 The panel records which loads it feeds (lights, controller, heater, fan, charger, pump) and each run records its length, so a later round can work out

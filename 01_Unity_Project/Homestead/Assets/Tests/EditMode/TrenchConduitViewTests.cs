@@ -23,6 +23,30 @@ public class TrenchConduitViewTests
         Assert.That(Prompt(false, false, null), Is.EqualTo("Lay conduit and sweeps to the Pole Barn"));
         Assert.That(Prompt(false, false, UtilityRules.TrenchNotDug), Is.EqualTo("Trench stake (cable, 0.6 m)"));
         Assert.That(Prompt(true, false, UtilityRules.Laid), Is.EqualTo("Trench stake (cable, 0.6 m)"), "the wire is pulled at a panel, not the stake");
+        // Playtest A (Mike): a dug trench that can't take conduit says why on the stake itself, without pressing E.
+        Assert.That(Prompt(false, false, UtilityRules.NoSource), Is.EqualTo("Trench stake (cable, 0.6 m): " + UtilityRules.NoSource));
+        Assert.That(Prompt(false, false, UtilityRules.NoPanel("Pole Barn")), Is.EqualTo("Trench stake (cable, 0.6 m): fit a panel at the Pole Barn first"));
+    }
+
+    // Playtest A (Mike): a power trench was filled with nothing in it and no word. Filling an empty cable trench now asks first.
+    [Test]
+    public void FillingAnEmptyPowerTrenchAsksFirst()
+    {
+        MethodInfo warn = Game("AxeTool").GetMethod("FillNeedsWarning", Any);
+        object trench = Activator.CreateInstance(Game("TrenchSave"));
+        Type t = trench.GetType();
+        t.GetField("dug").SetValue(trench, new List<bool> { true, true });
+        t.GetField("filled").SetValue(trench, new List<bool> { false, false });
+        Assert.That(warn.Invoke(null, new[] { trench }), Is.True, "a cable trench with nothing laid, none filled yet");
+        t.GetField("laid").SetValue(trench, "conduit");
+        Assert.That(warn.Invoke(null, new[] { trench }), Is.False, "conduit in it");
+        t.GetField("laid").SetValue(trench, "");
+        t.GetField("filled").SetValue(trench, new List<bool> { true, false });
+        Assert.That(warn.Invoke(null, new[] { trench }), Is.False, "already started filling");
+        t.GetField("filled").SetValue(trench, new List<bool> { false, false });
+        t.GetField("kind").SetValue(trench, (int)TrenchRules.Kind.Pipe);
+        Assert.That(warn.Invoke(null, new[] { trench }), Is.False, "a pipe trench (no water lines yet)");
+        StringAssert.Contains("FillNeedsWarning(", Source("Scripts/Player/AxeTool.cs"));
     }
 
     [Test]

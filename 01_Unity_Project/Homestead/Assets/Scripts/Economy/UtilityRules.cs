@@ -113,7 +113,9 @@ public static class UtilityRules
     // --- Words ---
 
     public const string TrenchNotDug = "dig the whole trench first";
-    public const string NoEnds = "this trench doesn't join the Power Shed to a building";
+    public const string NoEnds = "this trench doesn't join the Power Shed or a building with power to another building";
+    // Mike: power comes "from the Power Shed or from a building that already has power" (one that has its own run).
+    public const string NoSource = "neither building has power yet - run power to one of them from the Power Shed first";
     public static string NoPanel(string name) => $"fit a panel at the {name} first";
     public static string AlreadyFed(string name) => $"the {name} has its run already";
     // Mike, after Playtest A: the conduit, both sweeps and the panels are in and connected before the wire is pulled.

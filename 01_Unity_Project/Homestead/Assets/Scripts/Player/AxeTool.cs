@@ -388,6 +388,13 @@ public class AxeTool : MonoBehaviour
         }
     }
 
+    int emptyWarnTrench = -1, emptyWarnFrame;
+    float emptyWarnTime = float.NegativeInfinity;
+
+    // A cable trench, none of it filled yet, with no conduit in it: filling it would bury nothing (water lines in pipe trenches come later).
+    public static bool FillNeedsWarning(TrenchSave t) =>
+        t != null && t.Kind == TrenchRules.Kind.Cable && t.laid != "conduit" && !t.filled.Contains(true);
+
     // R with the Shovel on a dug stretch: filled back in at once from its spoil bank, then the pack.
     void FillTrench(int id, int stretch, Vector3 point)
     {
@@ -399,6 +406,24 @@ public class AxeTool : MonoBehaviour
         {
             ToolStatus.Report(trench.filled[stretch] ? "Trench - filled here, settling" : "Trench - not dug here yet");
             return;
+        }
+        // A power trench with nothing laid in it asks first (Playtest A, Mike: one was filled empty without a word): a fresh R press within a few
+        // seconds of the warning fills it anyway.
+        if (FillNeedsWarning(trench))
+        {
+            bool fresh = alt != null && alt.WasPressedThisFrame();
+            bool confirmed = emptyWarnTrench == id && Time.time - emptyWarnTime < 8f && fresh && Time.frameCount > emptyWarnFrame;
+            if (!confirmed)
+            {
+                if (emptyWarnTrench != id || Time.time - emptyWarnTime >= 8f)
+                {
+                    emptyWarnTrench = id;
+                    emptyWarnTime = Time.time;
+                    emptyWarnFrame = Time.frameCount;
+                }
+                ToolStatus.Flash("Nothing is laid in this power trench yet (E on a stake lays the conduit). Press R again to fill it in empty.", 4f);
+                return;
+            }
         }
         ToolStatus.Report("Filling the trench");
         if (!Swing(point, AudioManager.Instance != null ? (System.Action<Vector3>)AudioManager.Instance.PlayDig : null, alt))

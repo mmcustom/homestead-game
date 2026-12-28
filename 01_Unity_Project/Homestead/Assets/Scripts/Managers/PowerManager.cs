@@ -100,15 +100,26 @@ public class PowerManager : MonoBehaviour, ISaveable
     public static Func<int, bool> RunLiveOf = trenchId => Earthworks.Instance != null && Earthworks.Instance.RunLive(trenchId);
 
     // Live: its trench wired and filled (or an old straight run), and both breakers on, the run's in the shed and the building panel's main one (Mike).
-    public static bool IsLive(PowerState s, WireRun w)
+    public static bool IsLive(PowerState s, WireRun w) => LiveAt(s, w, 0);
+
+    // A run fed from a building rather than the Power Shed (Mike: "from the Power Shed or from a building that already has power") is live only while
+    // that building is. A shed is never a run's target, so a source that is one is a building. depth stops a loop in a broken save.
+    static bool LiveAt(PowerState s, WireRun w, int depth)
     {
         if (w == null || w.feederOff || !(w.trenchId == 0 || (RunLiveOf != null && RunLiveOf(w.trenchId))))
             return false;
         PanelFit panel = s != null && s.panels != null ? s.panels.Find(p => p.buildingId == w.targetId) : null;
-        return panel == null || !panel.breakerOff;
+        if (panel != null && panel.breakerOff)
+            return false;
+        if (s != null && s.wires != null && s.wires.Exists(r => r.targetId == w.shedId))
+            return depth < 16 && WiredAt(s, w.shedId, depth + 1);
+        return true;
     }
 
-    public static bool WiredIn(PowerState s, int targetId) => s != null && s.wires != null && s.wires.Exists(w => w.targetId == targetId && IsLive(s, w));
+    public static bool WiredIn(PowerState s, int targetId) => WiredAt(s, targetId, 0);
+
+    static bool WiredAt(PowerState s, int targetId, int depth) =>
+        s != null && s.wires != null && s.wires.Exists(w => w.targetId == targetId && LiveAt(s, w, depth));
 
     // Flips a run's breaker at the shed / a building panel's main breaker; returns whether it is now on (false when there is no such run or panel).
     public static bool SwitchFeeder(PowerState s, int trenchId)

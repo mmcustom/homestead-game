@@ -208,20 +208,42 @@ public class TrenchVisuals : MonoBehaviour
         }
         // The two ends: the sweep up out of the ground and the riser into each panel.
         Vector3 first = Ground(t, trench.xs[0], trench.zs[0]), last = Ground(t, trench.xs[trench.xs.Count - 1], trench.zs[trench.zs.Count - 1]);
-        Vector3 shedEnd = first, farEnd = last;   // the shed's end is whichever end lies by it (a trench may be staked from either end)
-        if (Earthworks.ShedNear != null && Earthworks.ShedNear(last, UtilityRules.EndReach) == trench.runFrom &&
-            (Earthworks.ShedNear(first, UtilityRules.EndReach) != trench.runFrom))
+        // The source's end is whichever end lies by it (a trench may be staked from either end). The source is the Power Shed, or a building that
+        // already has power (Mike), whose own panel the run comes up into.
+        bool fromShed = Earthworks.ShedNear != null &&
+            (Earthworks.ShedNear(first, UtilityRules.EndReach) == trench.runFrom || Earthworks.ShedNear(last, UtilityRules.EndReach) == trench.runFrom);
+        bool sourceAtLast = fromShed
+            ? Earthworks.ShedNear(last, UtilityRules.EndReach) == trench.runFrom && Earthworks.ShedNear(first, UtilityRules.EndReach) != trench.runFrom
+            : Earthworks.FedNear != null && Mathf.Abs(Earthworks.FedNear(last, UtilityRules.EndReach)) == trench.runFrom &&
+              Mathf.Abs(Earthworks.FedNear(first, UtilityRules.EndReach)) != trench.runFrom;
+        Vector3 sourceEnd = sourceAtLast ? last : first, farEnd = sourceAtLast ? first : last;
+        if (PanelSpot(trench.runFrom, fromShed, sourceEnd, out Vector3 sourcePanel, out float sourceYaw))
         {
-            shedEnd = last;
-            farEnd = first;
-        }
-        if (PanelSpot(trench.runFrom, true, shedEnd, out Vector3 shedPanel, out float shedYaw))
-        {
-            Riser(run, t, shedEnd, shedPanel, shedYaw);
-            MainPanel(run, shedPanel, shedYaw, trench.id);
+            Riser(run, t, sourceEnd, sourcePanel, sourceYaw);
+            if (fromShed)
+                MainPanel(run, sourcePanel, sourceYaw, trench.id);
+            else
+                FeedBreaker(run, sourcePanel, sourceYaw, trench.id);
         }
         if (PanelSpot(trench.runTo, false, farEnd, out Vector3 panel, out float yaw))
             Riser(run, t, farEnd, panel, yaw);
+    }
+
+    // A run fed from a building's panel: its breaker (a small switch box for now) just under that panel, where the riser comes in. E on it pulls the
+    // wire, then flips the fed building's breaker (PanelSwitch, as the shed's main panel).
+    static void FeedBreaker(Transform run, Vector3 panelBottom, float yaw, int trenchId)
+    {
+        GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        box.name = "Feed Breaker";
+        box.transform.SetParent(run, false);
+        Vector3 size = new Vector3(0.12f, 0.16f, 0.08f);
+        box.transform.localScale = size;
+        box.GetComponent<Renderer>().material.color = Steel;
+        Quaternion turn = Quaternion.Euler(0f, yaw, 0f);
+        box.transform.SetPositionAndRotation(panelBottom + Vector3.down * (size.y / 2f + 0.04f) + turn * Vector3.forward * (size.z / 2f) + turn * Vector3.right * 0.08f, turn);
+        PanelSwitch sw = box.AddComponent<PanelSwitch>();
+        sw.mainPanel = true;
+        sw.trenchId = trenchId;
     }
 
     // Where a run's end goes into a panel: the building's fitted panel (its bottom), or the Power Shed's main panel on the wall nearest the trench's end.
@@ -439,7 +461,10 @@ public class TrenchStake : MonoBehaviour, IInteractable, ISecondaryInteractable
     {
         if (!laid && layProblem == null)
             return $"Lay conduit and sweeps to the {target}";
-        return kind == TrenchRules.Kind.Pipe ? "Trench stake (pipe, 1.0 m)" : "Trench stake (cable, 0.6 m)";
+        string label = kind == TrenchRules.Kind.Pipe ? "Trench stake (pipe, 1.0 m)" : "Trench stake (cable, 0.6 m)";
+        // Dug but the conduit can't go in: say why on the stake itself (Playtest A: the reason only came on E, and the trench was filled empty).
+        bool tells = !laid && layProblem != UtilityRules.TrenchNotDug && kind == TrenchRules.Kind.Cable;
+        return tells ? $"{label}: {layProblem}" : label;
     }
 
     public bool CanInteract(PlayerController player) => Trench != null;
