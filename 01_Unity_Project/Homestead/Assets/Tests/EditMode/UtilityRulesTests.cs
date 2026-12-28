@@ -79,4 +79,26 @@ public class UtilityRulesTests
         Assert.That(UtilityRules.WallDistance(0f, 0f, 3f, 2f, 0f, 1f, 1f), Is.EqualTo(0f));
         Assert.That(UtilityRules.WallDistance(0f, 0f, 3f, 2f, 90f, 0f, 5f), Is.EqualTo(2f).Within(0.001f));
     }
+
+    // Auto-routed conduit trenches (2026-12-28): a routed trench ends 1.2 m out from the wall nearest the panel (inside the 3 m a trench end joins a
+    // building by, clear of the 0.6 m kept from anything built), level with the panel along that wall.
+    [Test]
+    public void ARoutedTrenchEndsOutsideTheWallNearestThePanel()
+    {
+        Assert.That(UtilityRules.TrenchEndOut, Is.EqualTo(1.2f));
+        (float x, float z) outside = UtilityRules.TrenchEnd(0f, 0f, 2f, 3f, 0f, 1f, 10f);
+        Assert.That(outside.x, Is.EqualTo(1f).Within(0.001f));
+        Assert.That(outside.z, Is.EqualTo(4.2f).Within(0.001f));
+        (float x, float z) indoor = UtilityRules.TrenchEnd(0f, 0f, 2f, 3f, 0f, 1f, 2.5f);   // an indoor panel just inside the +Z wall
+        Assert.That(indoor.x, Is.EqualTo(1f).Within(0.001f));
+        Assert.That(indoor.z, Is.EqualTo(4.2f).Within(0.001f));
+        (float x, float z) far = UtilityRules.TrenchEnd(0f, 0f, 2f, 3f, 0f, 9f, 10f);       // toward a point past the corner: kept along the wall
+        Assert.That(far.x, Is.LessThanOrEqualTo(2f + 1e-3f));
+        foreach (float yaw in new[] { 0f, 37f, 90f, 200f })
+        {
+            (float x, float z) e = UtilityRules.TrenchEnd(5f, -3f, 2f, 3f, yaw, 5f + 7f, -3f + 1f);
+            Assert.That(UtilityRules.WallDistance(5f, -3f, 2f, 3f, yaw, e.x, e.z), Is.EqualTo(1.2f).Within(0.01f), $"at yaw {yaw}");
+            Assert.That(UtilityRules.WallDistance(5f, -3f, 2f, 3f, yaw, e.x, e.z), Is.LessThan(UtilityRules.EndReach));
+        }
+    }
 }

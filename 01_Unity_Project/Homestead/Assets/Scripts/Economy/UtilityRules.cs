@@ -110,6 +110,29 @@ public static class UtilityRules
         return (float)Math.Sqrt(dx * dx + dz * dz);
     }
 
+    // Auto-routed conduit trenches (2026-12-28, Claude's call): a routed trench ends this far out from the wall nearest its panel, inside EndReach and
+    // clear of the 0.6 m a trench keeps from anything built.
+    public const float TrenchEndOut = 1.2f;
+
+    // Where a routed trench ends at a building: TrenchEndOut outside the wall nearest (towardX, towardZ), level with that point along the wall (kept
+    // within the wall's length). For a building that is its panel; for the Power Shed, the other building.
+    public static (float x, float z) TrenchEnd(float cx, float cz, float halfX, float halfZ, float yaw, float towardX, float towardZ)
+    {
+        (float lx, float lz) = ToLocal(cx, cz, yaw, towardX, towardZ);
+        float px, pz;
+        if (Math.Abs(lx) - halfX > Math.Abs(lz) - halfZ)
+        {
+            px = (lx >= 0f ? 1f : -1f) * (halfX + TrenchEndOut);
+            pz = Clamp(lz, -halfZ, halfZ);
+        }
+        else
+        {
+            px = Clamp(lx, -halfX, halfX);
+            pz = (lz >= 0f ? 1f : -1f) * (halfZ + TrenchEndOut);
+        }
+        return ToWorld(cx, cz, yaw, px, pz);
+    }
+
     // --- Words ---
 
     public const string TrenchNotDug = "dig the whole trench first";
