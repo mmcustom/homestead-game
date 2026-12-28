@@ -10,6 +10,12 @@ public static class UtilityRules
                         DisconnectId = "fused_disconnect";
     public static string WireId => PowerRules.CableId;   // the old Buried Cable, now Building Wire pulled through the conduit
 
+    // Real 2026 prices (Home Depot, Walmart, Zoro, Elliott Electric, 2026): a 1 in x 10 ft gray Sch 40 PVC conduit stick about $12 (the 1-1/4 in is
+    // $17.57); a 1 in Sch 40 90 about $3, a long sweep a little more; a 100 A 6-space main-lug load center $50 (flush) to $96 (surface, indoor),
+    // $91 to $138 outdoor (NEMA 3R); a 30 A fused pullout disconnect, NEMA 3R, $29 to $45.
+    public const long ConduitCents = 1200, SweepCents = 400, PanelCents = 9500, OutdoorPanelCents = 11000, DisconnectCents = 3500;
+    public const float ConduitKg = 1.4f, SweepKg = 0.2f, PanelKg = 5f, OutdoorPanelKg = 6.5f, DisconnectKg = 1.3f;
+
     public const float EndReach = 3f;      // a trench's end within this of a building's walls joins it
     public const float RiseMetres = 1.6f;  // from the trench floor's level up the wall to the panel, at each end
     public const int StickFeet = 10;       // PVC conduit comes in 10 ft sticks

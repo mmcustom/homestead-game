@@ -1259,6 +1259,41 @@ MonoBehaviour:
     kind: 0
     seasonalBuy: 0
     sellCents: 0
+  - itemId: pvc_conduit
+    group: 7
+    pool: pvc_conduit
+    baseCents: 1200
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: conduit_sweep
+    group: 7
+    pool: conduit_sweep
+    baseCents: 400
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: load_center
+    group: 7
+    pool: load_center
+    baseCents: 9500
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: load_center_outdoor
+    group: 7
+    pool: load_center_outdoor
+    baseCents: 11000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: fused_disconnect
+    group: 7
+    pool: fused_disconnect
+    baseCents: 3500
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
   - itemId: thermostat_controller
     group: 7
     pool: thermostat_controller

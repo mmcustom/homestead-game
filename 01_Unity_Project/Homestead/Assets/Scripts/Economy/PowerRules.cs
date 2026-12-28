@@ -131,7 +131,7 @@ public static class PowerRules
     public static string Overload(float watts) => $"Overloaded ({watts:0} W, the inverter gives {InverterWatts} W) - unplug something";
     public static string Percent(float chargeWh, int batteries) => batteries <= 0 ? "no batteries" : $"{100f * chargeWh / CapacityWh(batteries):0}%";
     public static string Kwh(float wh) => $"{wh / 1000f:0.0} kWh";
-    public static string CableNeeded(int feet) => $"{feet} ft of Buried Cable";
+    public static string CableNeeded(int feet) => $"{feet} ft of Building Wire";   // the Buried Cable item, renamed for conduit (2026-12-27)
 
     static float Clamp01(float v) => v < 0f ? 0f : v > 1f ? 1f : v;
 }

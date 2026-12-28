@@ -299,6 +299,12 @@ public static class MarketCatalog
         Row(PowerRules.InverterId, MarketGroup.Stocked, PowerRules.InverterCents, MarketKind.Stocked),
         Row(PowerRules.GeneratorId, MarketGroup.Stocked, PowerRules.GeneratorCents, MarketKind.Stocked),
         Row(PowerRules.CableId, MarketGroup.Stocked, PowerRules.CableCentsPerFoot, MarketKind.Stocked),
+        // Buried utilities part 1 (2026-12-27): conduit, sweeps, the two load centers and the well pump's disconnect (UtilityRules has the prices).
+        Row(UtilityRules.ConduitId, MarketGroup.Stocked, UtilityRules.ConduitCents, MarketKind.Stocked),
+        Row(UtilityRules.SweepId, MarketGroup.Stocked, UtilityRules.SweepCents, MarketKind.Stocked),
+        Row(UtilityRules.PanelId, MarketGroup.Stocked, UtilityRules.PanelCents, MarketKind.Stocked),
+        Row(UtilityRules.OutdoorPanelId, MarketGroup.Stocked, UtilityRules.OutdoorPanelCents, MarketKind.Stocked),
+        Row(UtilityRules.DisconnectId, MarketGroup.Stocked, UtilityRules.DisconnectCents, MarketKind.Stocked),
         // Powered upgrades E2 (2026-11-28).
         Row(PoweredRules.ControllerId, MarketGroup.Stocked, PoweredRules.ControllerCents, MarketKind.Stocked),
         Row(PoweredRules.HeaterId, MarketGroup.Stocked, PoweredRules.HeaterCents, MarketKind.Stocked),
