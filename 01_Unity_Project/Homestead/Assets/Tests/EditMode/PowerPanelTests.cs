@@ -62,6 +62,35 @@ public class PowerPanelTests
         Assert.That(Call("WiredIn", s, 10), Is.EqualTo(true));
     }
 
+    // Mike: "power shouldn't come on until you turn both breakers (or switches for now) on at each panel". A new run's breaker at the shed and a newly
+    // fitted panel's main breaker start off; old saves' runs and panels count as on.
+    [Test]
+    public void PowerWaitsForBothBreakers()
+    {
+        liveField.SetValue(null, (Func<int, bool>)(id => id == 5));
+        PowerState s = WithRuns(new WireRun { shedId = 1, targetId = 10, metres = 20f, trenchId = 5, feederOff = true });
+        s.panels.Add(new PanelFit { buildingId = 10, breakerOff = true });
+        Assert.That(Call("WiredIn", s, 10), Is.EqualTo(false), "both off");
+        Assert.That(Call("SwitchFeeder", s, 5), Is.EqualTo(true), "the shed's breaker for the run, now on");
+        Assert.That(Call("WiredIn", s, 10), Is.EqualTo(false), "the building's breaker still off");
+        Assert.That(Call("SwitchPanel", s, 10), Is.EqualTo(true));
+        Assert.That(Call("WiredIn", s, 10), Is.EqualTo(true), "both on");
+        Assert.That(Call("SwitchFeeder", s, 5), Is.EqualTo(false), "off again");
+        Assert.That(Call("WiredIn", s, 10), Is.EqualTo(false), "either off cuts it");
+        Assert.That(Call("SwitchFeeder", s, 99), Is.EqualTo(false), "no such run");
+    }
+
+    [Test]
+    public void NewRunsAndFittedPanelsStartOff()
+    {
+        StringAssert.Contains("feederOff = true", Source("Scripts/Managers/PowerManager.cs"), "AddTrenchRun");
+        var s = new PowerState { wires = new List<WireRun>(), pipes = new List<WireRun>(), panels = new List<PanelFit>() };
+        MethodInfo fit = Type.GetType("PanelFitting, Assembly-CSharp").GetMethod("FitInto", Any);
+        var args = new object[] { s, 10, UtilityRules.Mount.Outdoor, Vector3.zero, 0f, (Func<string, int>)(id => 1), (Func<string, int, int>)((id, n) => n), null };
+        Assert.That((bool)fit.Invoke(null, args), Is.True);
+        Assert.That(s.panels[0].breakerOff, Is.True);
+    }
+
     [Test]
     public void ATakenDownBuildingLosesPanelAndPower()
     {

@@ -82,6 +82,10 @@ public class PanelViews : MonoBehaviour
             }
             box.name = UtilityRules.MountName(m);
             Place(box.transform, m, new Vector3(p.x, p.y, p.z), p.yaw);
+            // E on it: pull the wire in, then its main breaker (PanelSwitch).
+            if (box.GetComponentInChildren<Collider>() == null)
+                box.AddComponent<BoxCollider>();
+            box.AddComponent<PanelSwitch>().buildingId = p.buildingId;
             if (m == UtilityRules.Mount.Disconnect && art == null)
             {
                 // its post, from the ground to just under the box

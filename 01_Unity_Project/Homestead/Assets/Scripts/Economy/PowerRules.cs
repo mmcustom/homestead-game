@@ -153,6 +153,9 @@ public class WireRun
     // Buried utilities (2026-12-27, appended): the trench carrying the run's conduit. 0 is a run from before trenches, buried along a straight line and
     // always live; any other run is live only once its trench is filled (Earthworks.RunLive).
     public int trenchId;
+    // Its breaker in the Power Shed's main panel (a switch for now; Mike, 2026-12-27). Stored as "off" so a run from an older save loads on; a new trench
+    // run starts off.
+    public bool feederOff;
 }
 
 // A building's electrical panel (2026-12-27): where it is fitted (world position and turn) and how (UtilityRules.Mount: indoor, outdoor or, for the
@@ -163,6 +166,8 @@ public class PanelFit
     public int buildingId;
     public int mount;
     public float x, y, z, yaw;
+    // The panel's main breaker (a switch for now; Mike, 2026-12-27): stored as "off" so a panel from an older save loads on; one fitted now starts off.
+    public bool breakerOff;
 }
 
 // What the power system keeps between hours (saved with the world).

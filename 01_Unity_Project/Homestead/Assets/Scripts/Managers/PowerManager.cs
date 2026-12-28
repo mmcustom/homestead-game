@@ -99,9 +99,51 @@ public class PowerManager : MonoBehaviour, ISaveable
     // Whether a trench's conduit run is live (every stretch filled); replaceable for tests.
     public static Func<int, bool> RunLiveOf = trenchId => Earthworks.Instance != null && Earthworks.Instance.RunLive(trenchId);
 
-    public static bool IsLive(WireRun w) => w != null && (w.trenchId == 0 || (RunLiveOf != null && RunLiveOf(w.trenchId)));
+    // Live: its trench wired and filled (or an old straight run), and both breakers on, the run's in the shed and the building panel's main one (Mike).
+    public static bool IsLive(PowerState s, WireRun w)
+    {
+        if (w == null || w.feederOff || !(w.trenchId == 0 || (RunLiveOf != null && RunLiveOf(w.trenchId))))
+            return false;
+        PanelFit panel = s != null && s.panels != null ? s.panels.Find(p => p.buildingId == w.targetId) : null;
+        return panel == null || !panel.breakerOff;
+    }
 
-    public static bool WiredIn(PowerState s, int targetId) => s != null && s.wires != null && s.wires.Exists(w => w.targetId == targetId && IsLive(w));
+    public static bool WiredIn(PowerState s, int targetId) => s != null && s.wires != null && s.wires.Exists(w => w.targetId == targetId && IsLive(s, w));
+
+    // Flips a run's breaker at the shed / a building panel's main breaker; returns whether it is now on (false when there is no such run or panel).
+    public static bool SwitchFeeder(PowerState s, int trenchId)
+    {
+        WireRun w = s != null && trenchId != 0 ? s.wires.Find(r => r.trenchId == trenchId) : null;
+        if (w == null)
+            return false;
+        w.feederOff = !w.feederOff;
+        return !w.feederOff;
+    }
+
+    public static bool SwitchPanel(PowerState s, int buildingId)
+    {
+        PanelFit p = s != null ? s.panels.Find(f => f.buildingId == buildingId) : null;
+        if (p == null)
+            return false;
+        p.breakerOff = !p.breakerOff;
+        return !p.breakerOff;
+    }
+
+    public WireRun RunOfTrench(int trenchId) => trenchId != 0 ? state.wires.Find(r => r.trenchId == trenchId) : null;
+
+    public bool ToggleFeeder(int trenchId)
+    {
+        bool on = SwitchFeeder(state, trenchId);
+        RunsChanged();
+        return on;
+    }
+
+    public bool TogglePanel(int buildingId)
+    {
+        bool on = SwitchPanel(state, buildingId);
+        RunsChanged();
+        return on;
+    }
 
     public static bool HasRunIn(PowerState s, int targetId) => s != null && s.wires != null && s.wires.Exists(w => w.targetId == targetId);
 
@@ -202,7 +244,7 @@ public class PowerManager : MonoBehaviour, ISaveable
     {
         if (state.wires.Exists(w => w.trenchId == trenchId && trenchId != 0))
             return;
-        state.wires.Add(new WireRun { shedId = shedId, targetId = targetId, metres = metres, trenchId = trenchId });
+        state.wires.Add(new WireRun { shedId = shedId, targetId = targetId, metres = metres, trenchId = trenchId, feederOff = true });   // its breaker starts off (Mike)
         RefreshLights();
         Changed?.Invoke();
     }
@@ -231,7 +273,7 @@ public class PowerManager : MonoBehaviour, ISaveable
         foreach (WireRun w in state.wires)
         {
             WoodPileState t = Pile(w.targetId);
-            if (t != null && lights && IsLive(w))
+            if (t != null && lights && IsLive(state, w))
                 watts += LightWatts(t.kind);
         }
         return watts;
@@ -364,7 +406,7 @@ public class PowerManager : MonoBehaviour, ISaveable
         foreach (WireRun w in state.wires)
         {
             WoodPileState t = Pile(w.targetId);
-            if (t == null || !on || !IsLive(w))
+            if (t == null || !on || !IsLive(state, w))
                 continue;
             keep.Add(t.id);
             if (!lights.TryGetValue(t.id, out GameObject go) || go == null)

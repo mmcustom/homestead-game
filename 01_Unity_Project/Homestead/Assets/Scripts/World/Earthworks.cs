@@ -379,6 +379,9 @@ public class Earthworks : MonoBehaviour, ISaveable
         return true;
     }
 
+    // The trench whose conduit run feeds a building (null when none does).
+    public TrenchSave TrenchFeeding(int targetId) => targetId == 0 ? null : trenches.Find(t => t.laid == "conduit" && t.runTo == targetId);
+
     // Why the wire can't be pulled now (null when it can): only through conduit laid and connected at both ends.
     public string PullProblem(int trenchId)
     {

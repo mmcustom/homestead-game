@@ -47,7 +47,7 @@ public class PanelFitting : MonoBehaviour
             return false;
         }
         packTake(item, 1);
-        s.panels.Add(new PanelFit { buildingId = buildingId, mount = (int)m, x = at.x, y = at.y, z = at.z, yaw = yaw });
+        s.panels.Add(new PanelFit { buildingId = buildingId, mount = (int)m, x = at.x, y = at.y, z = at.z, yaw = yaw, breakerOff = true });   // fitted off (Mike)
         return true;
     }
 

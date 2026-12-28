@@ -71,20 +71,23 @@ public class TrenchVisuals : MonoBehaviour
             var root = new GameObject($"Trench {trench.id}");
             root.transform.SetParent(transform, false);
             drawn.Add(root);
-            var line = new List<Vector3>();
-            for (int i = 0; i < trench.xs.Count; i++)
+            if (ShowsStakes(trench))
             {
-                Vector3 at = Ground(t, trench.xs[i], trench.zs[i]);
-                Stake(root.transform, at, trench.id);
-                line.Add(at + Vector3.up * StringHeight);
+                var line = new List<Vector3>();
+                for (int i = 0; i < trench.xs.Count; i++)
+                {
+                    Vector3 at = Ground(t, trench.xs[i], trench.zs[i]);
+                    Stake(root.transform, at, trench.id);
+                    line.Add(at + Vector3.up * StringHeight);
+                }
+                var lr = root.AddComponent<LineRenderer>();
+                lr.useWorldSpace = true;
+                lr.widthMultiplier = 0.012f;
+                lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                lr.positionCount = line.Count;
+                lr.SetPositions(line.ToArray());
+                lr.sharedMaterial = StringMaterial();
             }
-            var lr = root.AddComponent<LineRenderer>();
-            lr.useWorldSpace = true;
-            lr.widthMultiplier = 0.012f;
-            lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            lr.positionCount = line.Count;
-            lr.SetPositions(line.ToArray());
-            lr.sharedMaterial = StringMaterial();
             DrawStretches(root.transform, t, trench);
             if (trench.laid == "conduit")
                 DrawRun(root.transform, t, trench);
@@ -97,6 +100,11 @@ public class TrenchVisuals : MonoBehaviour
     }
 
     bool spoilsPending = true;
+
+    // The stakes and string stay until the trench is dug and back-filled end to end (Mike, 2026-12-27: "the stakes should disappear after the trench is
+    // back filled"); then the run's panels are where it is worked.
+    public static bool ShowsStakes(TrenchSave trench) =>
+        trench.dug.Count == 0 || trench.dug.Contains(false) || trench.filled.Contains(false);
 
     // The spoil banks lie along their trenches' open stretches, so they redraw when a trench changes.
     static void RedrawSpoilBanks(Earthworks works)
@@ -208,7 +216,10 @@ public class TrenchVisuals : MonoBehaviour
             farEnd = first;
         }
         if (PanelSpot(trench.runFrom, true, shedEnd, out Vector3 shedPanel, out float shedYaw))
+        {
             Riser(run, t, shedEnd, shedPanel, shedYaw);
+            MainPanel(run, shedPanel, shedYaw, trench.id);
+        }
         if (PanelSpot(trench.runTo, false, farEnd, out Vector3 panel, out float yaw))
             Riser(run, t, farEnd, panel, yaw);
     }
@@ -238,6 +249,32 @@ public class TrenchVisuals : MonoBehaviour
         at = new Vector3(spot.x, box.centre.y - box.half.y + spot.height - main.y / 2f, spot.z);
         yaw = spot.yaw;
         return true;
+    }
+
+    // The Power Shed's main panel where this run comes in, on the shed's wall over the riser: E pulls the wire in, then flips the run's breaker
+    // (PanelSwitch). The outdoor panel's swap point until the main panel has its own model.
+    static void MainPanel(Transform run, Vector3 bottom, float yaw, int trenchId)
+    {
+        var m = UtilityRules.Mount.Outdoor;
+        Vector3 size = PanelViews.SizeOf(m);
+        GameObject art = Resources.Load<GameObject>(PanelViews.OutdoorArt);
+        GameObject box;
+        if (art != null)
+            box = Instantiate(art, run);
+        else
+        {
+            box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            box.transform.SetParent(run, false);
+            box.transform.localScale = size;
+            box.GetComponent<Renderer>().material.color = Steel;
+        }
+        box.name = "Main Panel";
+        PanelViews.Place(box.transform, m, bottom + Vector3.up * (size.y / 2f), yaw);
+        if (box.GetComponentInChildren<Collider>() == null)
+            box.AddComponent<BoxCollider>();
+        PanelSwitch sw = box.AddComponent<PanelSwitch>();
+        sw.mainPanel = true;
+        sw.trenchId = trenchId;
     }
 
     // From the trench's end on the ground: the sweep turning up, along the ground to the foot of the wall under the panel, and up a strut rail into it.
@@ -365,8 +402,8 @@ public class TrenchVisuals : MonoBehaviour
     }
 }
 
-// A trench's stake. E does the conduit run's next step (Playtest A, Mike 2026-12-27): with the trench dug and the building's panel fitted it lays the
-// conduit and both sweeps, connected into the two panels; then it pulls the wire. Otherwise E tells how far along the trench is and what comes next.
+// A trench's stake (Playtest A, Mike 2026-12-27): with the trench dug and the building's panel fitted, E lays the conduit and both sweeps, connected
+// into the two panels (the wire is then pulled at either panel: PanelSwitch). Otherwise E tells how far along the trench is and what comes next.
 // R with the Hammer takes up a trench none of which is dug yet. The Shovel's R on the trench fills it, as before.
 public class TrenchStake : MonoBehaviour, IInteractable, ISecondaryInteractable
 {
@@ -383,8 +420,7 @@ public class TrenchStake : MonoBehaviour, IInteractable, ISecondaryInteractable
                 return "";
             Earthworks works = Earthworks.Instance;
             bool laid = t.laid == "conduit";
-            string lay = works.LayProblem(t.id), pull = laid ? works.PullProblem(t.id) : UtilityRules.ConduitFirst;
-            return PromptFor(t.Kind, laid, t.wired, lay, pull, TargetName(works, t));
+            return PromptFor(t.Kind, laid, t.wired, laid ? UtilityRules.Laid : works.LayProblem(t.id), TargetName(works, t));
         }
     }
 
@@ -398,12 +434,11 @@ public class TrenchStake : MonoBehaviour, IInteractable, ISecondaryInteractable
         return target != 0 && Earthworks.NameOf != null ? Earthworks.NameOf(target) : "building";
     }
 
-    public static string PromptFor(TrenchRules.Kind kind, bool laid, bool wired, string layProblem, string pullProblem, string target)
+    // The stake lays the conduit; the wire is pulled at either panel (Mike: "we should click on the either panel to pull in the wire").
+    public static string PromptFor(TrenchRules.Kind kind, bool laid, bool wired, string layProblem, string target)
     {
         if (!laid && layProblem == null)
             return $"Lay conduit and sweeps to the {target}";
-        if (laid && !wired && pullProblem == null)
-            return $"Pull the wire to the {target}";
         return kind == TrenchRules.Kind.Pipe ? "Trench stake (pipe, 1.0 m)" : "Trench stake (cable, 0.6 m)";
     }
 
@@ -421,14 +456,6 @@ public class TrenchStake : MonoBehaviour, IInteractable, ISecondaryInteractable
         {
             if (works.LayConduit(t.id, out why))
                 ToolStatus.Flash(UtilityRules.Laid, 5f);
-            else
-                ToolStatus.Flash(why, 3f);
-            return;
-        }
-        if (laid && !t.wired && works.PullProblem(t.id) == null)
-        {
-            if (works.PullWire(t.id, out why))
-                ToolStatus.Flash(works.RunLive(t.id) ? UtilityRules.Live(TargetName(works, t)) : UtilityRules.Wired, 5f);
             else
                 ToolStatus.Flash(why, 3f);
             return;
@@ -463,10 +490,10 @@ public class TrenchStake : MonoBehaviour, IInteractable, ISecondaryInteractable
                 ? $"{head}, all dug{fillPart}."
                 : $"{head}, all dug. Next: fit the building's panel if it has none (Build, Power), then E on a stake lays the conduit and sweeps into the two panels.";
         if (!wired)
-            return $"{head}, conduit and sweeps laid and connected{fillPart}. Next: E on a stake to pull the wire.";
+            return $"{head}, conduit and sweeps laid and connected{fillPart}. Next: E on either panel to pull the wire.";
         if (filledMetres < totalMetres - 0.01f)
-            return $"{head}, wired{fillPart}. Next: fill it with the Shovel (R) to power the building.";
-        return $"{head}, wired and filled: the building is powered.";
+            return $"{head}, wired{fillPart}. Next: fill it with the Shovel (R), then turn on the breaker at both panels.";
+        return $"{head}, wired and filled. Turn on the breaker at both panels for power.";
     }
 
     static bool HammerHeld =>

@@ -117,10 +117,10 @@ public static class UtilityRules
     public static string NoPanel(string name) => $"fit a panel at the {name} first";
     public static string AlreadyFed(string name) => $"the {name} has its run already";
     // Mike, after Playtest A: the conduit, both sweeps and the panels are in and connected before the wire is pulled.
-    public const string Laid = "conduit and sweeps laid and connected - now pull the wire (R)";
+    public const string Laid = "conduit and sweeps laid and connected - now pull the wire at either panel (E)";
     public const string ConduitFirst = "lay the conduit first";
     public const string AlreadyWired = "the wire is pulled already";
-    public const string Wired = "wire pulled - fill the trench to power it";
+    public const string Wired = "wire pulled - fill the trench, then turn on the breaker at both panels";
     public static string Live(string name) => $"the {name} is powered";
 
     // --- The building's own frame (Unity's: yaw turns +z toward +x) ---

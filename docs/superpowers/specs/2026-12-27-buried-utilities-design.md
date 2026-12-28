@@ -17,7 +17,7 @@ panels)*.
 | Decision | Choice |
 |---|---|
 | Does a new run need a trench? | **Yes, always** *(Mike)*. Dug end to end, conduit laid and connected, wire pulled, filled; live when wired and filled. |
-| Order of work | Panels and conduit with both sweeps mounted and connected **before** the wire is pulled *(Mike, after Playtest A)*. |
+| Order of work | Panels and conduit with both sweeps mounted and connected **before** the wire is pulled *(Mike, after Playtest A)*; the wire is pulled at either panel, and power waits for the breaker (a switch for now) at both panels *(Mike)*. |
 | Where parts come from | The pack, then the barns *(Mike, after Playtest A)*, by the existing build rule (barns within 50 m). |
 | How wire travels | In **grey Schedule 40 PVC conduit** laid on the trench floor, with a **long sweep 90** up out of the trench at each end *(Mike's photo)*. |
 | What a building gets | **One conduit run per building**, from the Power Shed's main panel to **a panel in that building**; everything powered in the building runs off its panel *(Mike)*. |
@@ -62,15 +62,20 @@ Every part of a run (panels, the disconnect, conduit, sweeps, wire) comes from t
 2. Lay out a trench (cable 0.6 m, or a 1.0 m pipe trench, which may carry a conduit run too) from within **3 m** of the Power Shed to within **3 m** of the
    building or the well's disconnect. Several trenches may leave the same shed, side by side, as in the photo.
 3. Dig it end to end.
-4. **Lay the conduit:** R on the dug trench (without the Shovel). The run is worked out from its two ends (shed to a building with its panel fitted, or shed
+4. **Lay the conduit:** E on one of the dug trench's stakes. The run is worked out from its two ends (shed to a building with its panel fitted, or shed
    to the well's disconnect); it needs both ends' panels in place. It lays the conduit sticks (feet / 10, rounded up) along the whole trench floor and a
    sweep at each end, and connects them up a strut rail into the shed's main panel and into the building's panel (through the wall to an inside panel; up
    the post to the disconnect). No wire yet. The prompt says what is missing and how much.
-5. **Pull the wire:** R again, once the conduit is laid and connected at both ends. The wire goes through the conduit from the main panel to the building's
-   panel, by the foot (trench length plus the rise at each end).
+5. **Pull the wire** at **either panel** (E on the shed's main panel where the run comes in, or on the building's panel) *(Mike: "we should click on the
+   either panel to pull in the wire")*, once the conduit is laid and connected at both ends. The wire goes through the conduit from the main panel to the
+   building's panel, by the foot (trench length plus the rise at each end).
 6. **Fill the trench** (R with the Shovel, as now). Filling can start once the conduit is in, before or after the wire is pulled (Claude's call: real
-   conduit is often backfilled and the wire pulled later). The building is powered when the wire is pulled **and** the last stretch is filled. The
-   stub-ups stay on the walls.
+   conduit is often backfilled and the wire pulled later). Once the trench is back-filled its **stakes and string are gone** *(Mike)*. The stub-ups
+   stay on the walls.
+7. **Turn on both breakers** *(Mike: "power shouldn't come on until you turn both breakers (or switches for now) on at each panel")*: the run's breaker
+   in the shed's main panel and the main breaker in the building's panel, E on each. A new run and a newly fitted panel start **off**. The building is
+   powered when the wire is pulled, the trench filled and both are on; turning either off cuts it. (Breaker sizes and amps are still for later: for now
+   each is a plain on/off switch.) Runs and panels from older saves count as on.
 
 - A trench with a run laid in it can't be filled over a stretch where nothing is laid; a trench with nothing laid fills as before.
 - Taking down a building's panel isn't possible while a run is connected to it.
