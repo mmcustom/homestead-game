@@ -868,6 +868,34 @@ public class CraftingScreen : GameScreen
             foreach (PileKind kind in WoodManager.Buildable)
                 entries.Add(PileEntry(wood, inventory, kind));
         }
+        // Trenches (2026-12-27): laid out free, dug a metre at a time with the Shovel. Cable under Power, pipe under Water and Sanitation.
+        if (Earthworks.Instance != null)
+            foreach (TrenchRules.Kind trench in new[] { TrenchRules.Kind.Cable, TrenchRules.Kind.Pipe })
+            {
+                bool pipe = trench == TrenchRules.Kind.Pipe;
+                TrenchRules.Kind chosen = trench;
+                var t = new Entry
+                {
+                    key = pipe ? "trench_pipe" : "trench_cable",
+                    name = pipe ? "Trench (pipe, 1.0 m)" : "Trench (cable, 0.6 m)",
+                    category = BuildCategories[pipe ? 2 : 6],
+                    help = pipe ? "A staked line for water and sewer pipe, dug 1.0 m deep (below the frost line). " + TrenchHelp
+                                : "A staked line for buried electric cable, dug 0.6 m deep. " + TrenchHelp,
+                    info = "Free to lay out. Dig it with the Shovel; earth goes on its spoil bank.",
+                    cost = "Free",
+                    actionLabel = "Lay Out",
+                    failHeading = "Can't lay out a trench",
+                    can = true,
+                };
+                t.act = () =>
+                {
+                    banner.Hide();
+                    Close();
+                    TrenchLayout.Begin(chosen);
+                };
+                entries.Add(t);
+            }
+
         if (fires != null)
         {
             var e = new Entry
@@ -1126,6 +1154,9 @@ public class CraftingScreen : GameScreen
 
     // --- Descriptions ---
 
+    public const string TrenchHelp = "Click its start, each bend (up to 8) and its end, up to 80 m; E finishes. Then dig it a metre at a time: Shovel, hold " +
+                                     "click on the line. Its earth heaps on a spoil bank beside it (E takes Dirt from it), and R with the Shovel fills a " +
+                                     "stretch back in. Walk in and out at its sloped ends. The Hammer takes up a trench not yet dug.";
     public const string CampfireHelp = "builds where you aim. Light it with Flint and Steel, or a Bow Drill.";
 
     public const string TripodHelp = "stands over a fire (not the Grill's) and carries a Cooking Pot for boiling water and sap. Craft it from 3 Branches and 1 Cordage, then set it up on a fire within 3 m. Aim at it and press E to hang the Pot, swap it, or take it down; R with the Hammer, fire out, dismantles it and everything on it comes back.";

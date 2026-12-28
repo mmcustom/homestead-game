@@ -78,7 +78,7 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
             if (UsesTransferScreen)
                 return IsCart ? $"Open {Name}  ({Describe(state)}; {CartRules.KgText(CartLoadKg(state))})" : $"Open {Name}  ({Describe(state)})";
             // A Dirt Heap: E takes everything that fits, lightest first, so the Stone before the Dirt (terrain digging).
-            if (state.kind == PileKind.DirtHeap && !state.IsEmpty)
+            if (IsEarthHeap && !state.IsEmpty)
                 return AnythingFits() ? DirtRules.TakeOrder(state.Count(WoodManager.StoneId), state.Count(DirtRules.DirtId)) : $"{Name}  ({Describe(state)}) — no room to carry more";
             if (state.IsEmpty)
                 return IsCabinSite ? WithSiteNeeds($"Remove {Name}  (empty — {(WoodManager.HammerEquipped ? "nothing to take back" : "equip the Hammer to take it down")})")
@@ -1051,6 +1051,7 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
         {
             case PileKind.RockStorage: BuildRocks(random); return;
             case PileKind.DirtHeap: BuildDirtHeap(random); return;
+            case PileKind.TrenchSpoil: BuildSpoilBank(random); return;
             case PileKind.WaterBarrel:
             case PileKind.RainBarrel: BuildBarrel(); return;
             case PileKind.FoodCache: BuildBox(new Vector3(1f, 0.6f, 0.7f), 0.8f, true); return;
@@ -1445,6 +1446,62 @@ public class WoodPile : MonoBehaviour, IInteractable, ISecondaryInteractable
         }
         box.center = new Vector3(0f, FullHeight * s * 0.5f, 0f);
         box.size = new Vector3(FullWidth * s, Mathf.Max(0.3f, FullHeight * s), FullWidth * s * 0.85f);
+    }
+
+    // A Dirt Heap or a trench's spoil bank: E takes its Stone then its Dirt, R heaps Dirt back on.
+    bool IsEarthHeap => state.kind == PileKind.DirtHeap || state.kind == PileKind.TrenchSpoil;
+
+    // A trench's spoil bank (trenches, 2026-12-27): a ridge of loose earth beside each dug, open stretch, on the trench's left, sized by its share of
+    // the bank's Dirt, the Stone dug with it lying on top. Each ridge has its own collider so the bank can be aimed at all along the trench.
+    void BuildSpoilBank(System.Random random)
+    {
+        TrenchSave trench = null;
+        if (Earthworks.Instance != null)
+            foreach (TrenchSave t in Earthworks.Instance.Trenches)
+                if (t.spoilPileId == state.id)
+                    trench = t;
+        List<TrenchRules.Stretch> stretches = trench != null ? TrenchRules.Stretches(trench.Points) : null;
+        var open = new List<int>();
+        if (stretches != null)
+            for (int i = 0; i < stretches.Count && i < trench.dug.Count; i++)
+                if (trench.dug[i] && !trench.filled[i])
+                    open.Add(i);
+        if (open.Count == 0)
+        {
+            BuildDirtHeap(random); // nothing open to lie beside (all filled, or its trench gone): a heap where it stands
+            return;
+        }
+        int dirt = state.Count(DirtRules.DirtId), stones = state.Count(WoodManager.StoneId);
+        Terrain terrain = Terrain.activeTerrain;
+        int stonesLeft = Mathf.Min(stones, 16);
+        foreach (int i in open)
+        {
+            TrenchRules.Stretch s = stretches[i];
+            Quaternion along = Quaternion.Euler(0f, s.yaw, 0f);
+            Vector3 world = new Vector3(s.cx, 0f, s.cz) + along * Vector3.left * Earthworks.SpoilOffset;
+            if (terrain != null)
+                world.y = terrain.SampleHeight(world) + terrain.transform.position.y;
+            float share = (float)dirt / open.Count / Mathf.Max(1, TrenchRules.DirtFor(s, trench.Kind));
+            float height = Mathf.Clamp(0.55f * share, 0.1f, 0.7f);
+            Vector3 size = new Vector3(1.1f, height, s.length * 1.08f);
+            Vector3 local = transform.InverseTransformPoint(world);
+            float yaw = s.yaw - transform.eulerAngles.y;
+            EarthHeap(local, yaw, size, random.Next(DugEarthLook.HeapVariants), GroundSkirt.DugEarth);
+            var hit = new GameObject("Spoil Bank Ridge");
+            hit.transform.SetParent(transform, false);
+            hit.transform.localPosition = local + Vector3.up * height * 0.5f;
+            hit.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            hit.AddComponent<BoxCollider>().size = new Vector3(size.x, Mathf.Max(0.3f, height), size.z);
+            pieces.Add(hit);
+            int here = open.Count > 0 ? Mathf.CeilToInt((float)stonesLeft / open.Count) : 0;
+            for (int k = 0; k < here && stonesLeft > 0; k++, stonesLeft--)
+            {
+                float a = (float)random.NextDouble() - 0.5f;
+                Stone(local + Quaternion.Euler(0f, yaw, 0f) * new Vector3(((float)random.NextDouble() - 0.5f) * 0.4f, height * 0.85f, a * s.length * 0.8f), 0.2f, random);
+            }
+        }
+        box.center = Vector3.zero;
+        box.size = new Vector3(0.05f, 0.05f, 0.05f); // the ridges carry the look ray; the pile's own spot is just where it was made
     }
 
     // A Small Cabin build site: four corner stakes mark the plot even empty, then each of the five materials stacks

@@ -45,7 +45,8 @@ public class FelledTree
 // (Setbacks.KitchenLayout; WoodManager.AddonSlots). Single-step builds with the Hammer; the slot is just their position, so there is no parent link saved.
 // (Saved as numbers, so new kinds go on the end.)
 public enum PileKind { Felled, WoodStorage, RockStorage, WaterBarrel, FoodCache, StorageBin, Tent, LeanTo, Cabin, CabinSite, ToolRack, TarpShelter, RainBarrel, WellSite, Well, Outhouse, OuthouseSite, WaterBarrelSite, RainBarrelSite, FoodCacheSite, WoodShedSite, WoodShed, KitchenSite, KitchenRoofSite, Kitchen, Countertop, Shelving, Grill, SlopSink, LeachHopperSite, LeachHopper, HandCartSite, HandCart, WorkshopSite, Workshop, PotterSite, PotterShed, KilnSite, Kiln, CharcoalPitSite, CharcoalPit, BloomerySite, Bloomery, SmithySite, Smithy, CompostBin, DryingRack, SmokehouseSite, Smokehouse, RootCellarSite, RootCellar, SawPitSite, SawPit, SaltBarrel, HideFrame, TanningVat, SawmillSite, Sawmill, GardenBed, TanningVatSite, RaisedBedSite, WattleFence, DeerFence, FenceGate, ColdFrameSmall, ColdFrameMedium, ColdFrameLarge, HoopHouseSiteSmall, HoopHouseSiteMedium, HoopHouseSiteLarge, HoopHouseSmall, HoopHouseMedium, HoopHouseLarge, GlassHouseSiteSmall, GlassHouseSiteMedium, GlassHouseSiteLarge, GlassHouseSmall, GlassHouseMedium, GlassHouseLarge, SeedlingBench, GreenhouseStove, PropaneHeater, WaterBarrels, HoseBib, HoseReel, HandPump, FuelPump, VentOpener, DeliveryPad, PoleBarnSiteSmall, PoleBarnSiteMedium, PoleBarnSiteLarge, PoleBarnSmall, PoleBarnMedium, PoleBarnLarge, DrilledWellSite, DrilledWell, PowerShed, SolarRack, Generator, ThermostatController, ElectricHeater, SinkFaucet, BatteryCharger, PowerShedSite, CabinPropaneHeater, CabinElectricHeater, ChickenCoopSite, ChickenCoopKitSite, ChickenCoop, ProcessingStation, GoatShedSite, GoatShed, MilkStand, RabbitrySite, Rabbitry, SplitRailFence, FenceSite, FenceSupply, CabinBlueprintSite, ModularCabin, StepLadder6, StepLadder8, StepLadder10, RoughStool, Chair, Table, EndTable, BedRough, BedMattress, BedStore, CabinWoodStove, CabinFireplace, WallToolRack, DirtHeap,
-    CabinShutters, CabinFlowerBoxes, CabinPorch }   // the cabin add-ons (2026-12-26): laid out on the modular cabin, no pile of their own
+    CabinShutters, CabinFlowerBoxes, CabinPorch,   // the cabin add-ons (2026-12-26): laid out on the modular cabin, no pile of their own
+    TrenchSpoil }   // a trench's spoil bank (2026-12-27): its earth and the Stone dug with it, drawn along the trench (Earthworks)
 
 [Serializable]
 public class WoodPileState
@@ -322,7 +323,8 @@ public class WoodPileState
         switch (kind)
         {
             case PileKind.RockStorage: return itemId == WoodManager.StoneId;
-            case PileKind.DirtHeap: return itemId == DirtRules.DirtId; // terrain digging: R heaps Dirt back on; its Stone only ever comes off
+            case PileKind.DirtHeap: // terrain digging: R heaps Dirt back on; its Stone only ever comes off
+            case PileKind.TrenchSpoil: return itemId == DirtRules.DirtId; // a trench's spoil bank (2026-12-27) the same
             case PileKind.WaterBarrel:
             case PileKind.RainBarrel: return WoodManager.IsWater(itemId);
             case PileKind.FoodCache: return WoodManager.IsStorableFood(itemId);
@@ -701,6 +703,14 @@ public class WoodManager : MonoBehaviour, ISaveable
         SceneManager.sceneLoaded += OnSceneLoaded;
         if (!TryGetComponent(out GroundCuts _))
             gameObject.AddComponent<GroundCuts>(); // terrain digging: the holes dug buildings cut, kept beside the piles they come from
+        if (!TryGetComponent(out Earthworks _))
+            gameObject.AddComponent<Earthworks>(); // free Shovel digging (2026-12-27): the ground dug down and heaped up
+        if (!TryGetComponent(out GroundFollowers _))
+            gameObject.AddComponent<GroundFollowers>(); // ...and what lies on it following
+        if (!TryGetComponent(out EarthworksPaint _))
+            gameObject.AddComponent<EarthworksPaint>(); // ...and the dug soil painted on it
+        if (!TryGetComponent(out TrenchVisuals _))
+            gameObject.AddComponent<TrenchVisuals>(); // ...and the trenches staked out on it
     }
 
     void Start()
@@ -3206,6 +3216,7 @@ public class WoodManager : MonoBehaviour, ISaveable
             case PileKind.BedStore: return FurnitureRules.NameOf(SetUpItemOf(kind));
             case PileKind.RockStorage: return "Rock Pile";
             case PileKind.DirtHeap: return "Dirt Heap";
+            case PileKind.TrenchSpoil: return "Spoil Bank";
             case PileKind.WaterBarrel: return "Water Barrel";
             case PileKind.RainBarrel: return "Rain Barrel";
             case PileKind.FoodCache: return "Food Cache";

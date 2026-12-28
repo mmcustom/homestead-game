@@ -164,6 +164,8 @@ public class GameManager : MonoBehaviour, ISaveable
             WoodManager.Instance.ResetWood();
         if (StoneManager.Instance != null)
             StoneManager.Instance.ResetStone();
+        if (Earthworks.Instance != null)
+            Earthworks.Instance.ResetEarthworks(); // free Shovel digging: a new game's ground is untouched
         if (GrassManager.Instance != null)
             GrassManager.Instance.ResetGrass();
         if (GroundWoodManager.Instance != null)

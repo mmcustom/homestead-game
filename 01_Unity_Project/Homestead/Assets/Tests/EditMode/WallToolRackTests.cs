@@ -129,7 +129,8 @@ public class WallToolRackTests
     {
         string wood = SourceText("Scripts/Managers/WoodManager.cs");
         Assert.That(wood, Does.Contain("CabinWoodStove, CabinFireplace, WallToolRack, DirtHeap,"));
-        Assert.That(wood, Does.Contain("CabinShutters, CabinFlowerBoxes, CabinPorch }"));   // the cabin add-ons came last (2026-12-26)
+        Assert.That(wood, Does.Contain("CabinShutters, CabinFlowerBoxes, CabinPorch,"));   // the cabin add-ons (2026-12-26)
+        Assert.That(wood, Does.Contain("TrenchSpoil }"));   // a trench's Spoil Bank came last (2026-12-27)
     }
 
     [Test]

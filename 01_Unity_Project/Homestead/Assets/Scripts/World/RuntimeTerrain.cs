@@ -38,6 +38,7 @@ public class RuntimeTerrain : MonoBehaviour
         {
             Debug.LogError("[CreekBanks] the bank layers could not be built, the terrain keeps its own painting: " + problem);
         }
+        EarthworksPaint.AddSoilLayer(owner.copy); // free Shovel digging (2026-12-27): the dug-soil layer, after the banks and before the seasons' two
         return owner.copy;
     }
 

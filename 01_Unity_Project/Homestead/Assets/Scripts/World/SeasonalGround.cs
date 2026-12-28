@@ -208,30 +208,57 @@ public class SeasonalGround : MonoBehaviour, ISaveable
         }
     }
 
-    // Snow lies over litter, which lies over the terrain's own painting (the creek banks included, which keep only a share of both: GroundCoverRules.Cover);
-    // the weights always sum to 1.
+    // One texel of the painting: snow over litter over the terrain's own painting (the creek banks included, which keep only a share of both:
+    // GroundCoverRules.Cover), written into `into` at (iz, ix); the weights always sum to 1.
+    void Compose(int row, int x, float[,,] into, int iz, int ix)
+    {
+        int cell = row * CoverResolution / res * CoverResolution + x * CoverResolution / res;
+        float bank = 0f;
+        if (bankClayLayer >= 0)
+            bank += baseAlphas[row, x, bankClayLayer];
+        if (bankSandLayer >= 0)
+            bank += baseAlphas[row, x, bankSandLayer];
+        GroundCoverRules.Cover(paintSnow * snowMask[cell], paintLitter * canopyMask[cell], Mathf.Clamp01(bank), bankSnowShare, bankLitterShare,
+                               out float keep, out float litterWeight, out float snowWeight);
+        for (int layer = 0; layer < baseLayers; layer++)
+            into[iz, ix, layer] = baseAlphas[row, x, layer] * keep;
+        into[iz, ix, litterLayer] = litterWeight;
+        into[iz, ix, snowLayer] = snowWeight;
+    }
+
+    // Free Shovel digging (2026-12-27): the dug soil (EarthworksPaint) is part of the terrain's own painting, so it is written into the base every
+    // repaint starts from: snow and leaves lie over it as over any ground, and it is still there when they go. The patch holds the base layers'
+    // weights from (x0, z0); its texels are repainted at once.
+    public bool Ready => baseAlphas != null && snowMask != null;
+    public TerrainData Data => data;
+    public int BaseLayers => baseLayers;
+    public float BaseWeight(int row, int x, int layer) => baseAlphas[row, x, layer];
+
+    public void OverrideBase(int x0, int z0, float[,,] patch)
+    {
+        if (!Ready)
+            return;
+        int h = patch.GetLength(0), w = patch.GetLength(1), layers = Mathf.Min(patch.GetLength(2), baseLayers);
+        var painted = new float[h, w, snowLayer + 1];
+        for (int j = 0; j < h; j++)
+            for (int i = 0; i < w; i++)
+            {
+                int row = z0 + j, x = x0 + i;
+                for (int layer = 0; layer < layers; layer++)
+                    baseAlphas[row, x, layer] = patch[j, i, layer];
+                Compose(row, x, painted, j, i);
+            }
+        data.SetAlphamaps(x0, z0, painted);
+    }
+
     void PaintRows()
     {
         int rows = Mathf.Min(RowsPerFrame, res - paintRow);
         for (int z = 0; z < rows; z++)
         {
             int row = paintRow + z;
-            int coverRow = row * CoverResolution / res * CoverResolution;
             for (int x = 0; x < res; x++)
-            {
-                int cell = coverRow + x * CoverResolution / res;
-                float bank = 0f;
-                if (bankClayLayer >= 0)
-                    bank += baseAlphas[row, x, bankClayLayer];
-                if (bankSandLayer >= 0)
-                    bank += baseAlphas[row, x, bankSandLayer];
-                GroundCoverRules.Cover(paintSnow * snowMask[cell], paintLitter * canopyMask[cell], Mathf.Clamp01(bank), bankSnowShare, bankLitterShare,
-                                       out float keep, out float litterWeight, out float snowWeight);
-                for (int layer = 0; layer < baseLayers; layer++)
-                    slice[z, x, layer] = baseAlphas[row, x, layer] * keep;
-                slice[z, x, litterLayer] = litterWeight;
-                slice[z, x, snowLayer] = snowWeight;
-            }
+                Compose(row, x, slice, z, x);
         }
 
         if (rows == RowsPerFrame)

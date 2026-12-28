@@ -48,6 +48,10 @@ Playtest 2026-12-23: the buck (image-to-3D on the doe's skeleton) looks rough. M
 ### F. Saw pit and tanning vat, a better look (2, added 2026-12-23)
 Both done: your models are in the game and you approved them 2026-12-24 (see Done 2026-12-26). Nothing to make.
 
+### H. Trench stake (1, added 2026-12-27)
+A laid-out trench is marked by a stake at its start, each bend and its end, with a string between them. Until a model is in, each stake is a plain brown post. Swap point `Resources/Art/trench_stake` (stands on the ground, about 60 cm tall; the game draws the string).
+- [ ] **trench_stake**: `a single rough wooden surveyor's stake, about 60 cm tall, square split timber with a sharpened point driven into the ground, a few turns of pale string tied near the top, plain white background, soft even lighting, no cast shadows, no text, photorealistic`
+
 ## 1b. Modular Small Cabin pieces (started 2026-12-11)
 
 The Small Cabin is being rebuilt piece by piece (see the modular buildings design). Cabin size 6 m x 4.5 m inside; walls are 1.5 m sections, 2.7 m tall (9 logs). Your ComfyUI image-to-3D wall came out as a multi-sided box, so **the structural pieces below are Claude's**, modelled to exact size in Blender (files in `Art\Blender_Work\<piece>\`). The stand-alone pieces are yours from `Art\Modular Cabin\`; Claude only cuts them down and scales them.

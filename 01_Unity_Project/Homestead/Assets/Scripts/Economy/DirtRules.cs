@@ -37,6 +37,15 @@ public static class DirtRules
 
     public const int GroundBlowsPerDirt = 4;      // the stone Shovel's blows for one Dirt (the iron Shovel's factor applies, as on every dig)
     public const int StoneOneIn = 8;              // about one Dirt in eight turns up a Stone with it
+
+    // Free Shovel digging (2026-12-27): why the ground can't be dug down or heaped up here, and what heaping needs.
+    public const string TooCloseToTree = "too close to the tree";
+    public const string NearWater = "too near the water";
+    public const string UnderBuilding = "can't dig under something built";
+    public const string AtTheLimitDown = "as deep as you can dig here";
+    public const string AtTheLimitUp = "as high as you can heap it here";
+    public const string NeedsDirt = "needs Dirt: dig some up with the Shovel";
+    public const string OnTrenchLine = "can't dig on the trench line";
     public const float PileClearMetres = 1.5f;    // not right up against anything built or piled
 
     // Whether the Shovel's aim point is open ground to dig Dirt from: the terrain itself, not a bank or the water (Clay and Sand are dug there), nothing
