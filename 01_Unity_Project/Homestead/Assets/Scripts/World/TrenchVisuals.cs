@@ -239,7 +239,35 @@ public class TrenchStake : MonoBehaviour, IInteractable, ISecondaryInteractable
 
     public bool CanInteract(PlayerController player) => Trench != null;
 
-    public void Interact(PlayerController player) { }
+    // E: how far along the trench is and what comes next (Playtest A, Mike 2026-12-27: "E does nothing on the trench stake").
+    public void Interact(PlayerController player)
+    {
+        TrenchSave t = Trench;
+        if (t == null || Earthworks.Instance == null)
+            return;
+        List<TrenchRules.Stretch> stretches = TrenchRules.Stretches(t.Points);
+        float dug = 0f, filled = 0f;
+        for (int i = 0; i < stretches.Count && i < t.dug.Count; i++)
+        {
+            if (t.dug[i])
+                dug += stretches[i].length;
+            if (t.filled[i])
+                filled += stretches[i].length;
+        }
+        ToolStatus.Flash(StatusFor(t.Kind == TrenchRules.Kind.Pipe ? "pipe" : "cable", TrenchRules.Length(t.Points), dug, filled, t.laid == "conduit"), 6f);
+    }
+
+    public static string StatusFor(string kind, float totalMetres, float dugMetres, float filledMetres, bool laid)
+    {
+        string head = $"{char.ToUpperInvariant(kind[0])}{kind.Substring(1)} trench, {totalMetres:0} m";
+        if (dugMetres <= 0.01f)
+            return $"{head}, not dug yet. Dig it with the Shovel: hold click on the line, a metre at a time.";
+        if (dugMetres < totalMetres - 0.01f)
+            return $"{head}: {dugMetres:0} of {totalMetres:0} m dug. Keep digging with the Shovel.";
+        if (!laid && filledMetres <= 0.01f)
+            return $"{head}, all dug. Next: lay conduit in it (the Power Shed to a building's panel), then fill it with the Shovel (R).";
+        return $"{head}, all dug; {filledMetres:0} of {totalMetres:0} m filled back in.";
+    }
 
     static bool HammerHeld =>
         InventoryManager.Instance != null && InventoryManager.Instance.EquippedTool != null &&

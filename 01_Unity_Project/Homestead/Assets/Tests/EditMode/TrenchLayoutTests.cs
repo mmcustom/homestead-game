@@ -85,6 +85,24 @@ public class TrenchLayoutTests
     static string Problem(Component w, TrenchRules.Kind kind, List<(float x, float z)> points) =>
         (string)E.GetMethod("TrenchLayoutProblem", Any).Invoke(w, new object[] { kind, points });
 
+    // Playtest A (Mike, 2026-12-27): "E does nothing on the trench stake". E says how far along the trench is and what comes next.
+    [Test]
+    public void TheStakeTellsTheTrenchsStateOnE()
+    {
+        MethodInfo status = Game("TrenchStake").GetMethod("StatusFor", Any);
+        string Say(string kind, float total, float dug, float filled, bool laid) => (string)status.Invoke(null, new object[] { kind, total, dug, filled, laid });
+        string fresh = Say("cable", 12f, 0f, 0f, false);
+        StringAssert.Contains("Cable trench, 12 m", fresh);
+        StringAssert.Contains("Shovel", fresh);
+        string part = Say("cable", 12f, 4f, 0f, false);
+        StringAssert.Contains("4 of 12 m dug", part);
+        string dug = Say("pipe", 12f, 12f, 0f, false);
+        StringAssert.Contains("all dug", dug);
+        StringAssert.Contains("conduit", dug);
+        string filling = Say("cable", 12f, 12f, 5f, true);
+        StringAssert.Contains("5 of 12 m filled", filling);
+    }
+
     [Test]
     public void TwoBuildEntries()
     {

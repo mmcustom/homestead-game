@@ -132,7 +132,7 @@ public class PanelFitting : MonoBehaviour
             return;
         }
 
-        WoodPileState building = Aimed(out Vector3 aim);
+        WoodPileState building = Aimed(out Vector3 aim, out Vector3 normal);
         string problem = null;
         Vector3 at = Vector3.zero;
         float yaw = 0f;
@@ -142,11 +142,27 @@ public class PanelFitting : MonoBehaviour
         {
             var box = PowerManager.BoxOf(building.id);
             bool well = building.kind == PileKind.DrilledWell;
-            var spot = UtilityRules.Spot(box.centre.x, box.centre.z, box.half.x, box.half.z, box.yaw, aim.x, aim.z, mount);
-            at = new Vector3(spot.x, box.centre.y - box.half.y + spot.height, spot.z);
-            yaw = spot.yaw;
+            UtilityRules.Mount face = mount;
+            if (mount == UtilityRules.Mount.Disconnect)
+            {
+                var spot = UtilityRules.Spot(box.centre.x, box.centre.z, box.half.x, box.half.z, box.yaw, aim.x, aim.z, mount);
+                at = new Vector3(spot.x, Ground(spot.x, spot.z) + spot.height, spot.z);
+                yaw = spot.yaw;
+            }
+            else
+            {
+                // Playtest A (Mike, 2026-12-27): on the wall right where the aim hits it, not on the building's box.
+                var spot = UtilityRules.WallSpot(aim.x, aim.z, Ground(aim.x, aim.z), normal.x, normal.z, box.centre.x, box.centre.z);
+                at = new Vector3(spot.x, spot.y, spot.z);
+                yaw = spot.yaw;
+                face = spot.mount;
+            }
             if (Array.IndexOf(UtilityRules.MountsFor(RoomInside(building.kind), well), mount) < 0)
                 problem = well ? "a well takes the Fused Disconnect" : mount == UtilityRules.Mount.Indoor ? "no room inside - fit the outdoor panel" : "not here";
+            else if (Mathf.Abs(normal.y) > 0.5f && mount != UtilityRules.Mount.Disconnect)
+                problem = "aim at a wall";
+            else if (face != mount)
+                problem = mount == UtilityRules.Mount.Indoor ? "aim at an inside wall" : "aim at an outside wall";
             else if (PowerManager.Instance.PanelOf(building.id) != null)
                 problem = "it has a panel already";
             else if (Flat(player.transform.position, at) > Reach)
@@ -188,13 +204,15 @@ public class PanelFitting : MonoBehaviour
     }
 
     // The building (or well, for the disconnect) under the crosshair that can take this mount, and where the aim hit it.
-    WoodPileState Aimed(out Vector3 aim)
+    WoodPileState Aimed(out Vector3 aim, out Vector3 normal)
     {
         aim = Vector3.zero;
+        normal = Vector3.up;
         Camera cam = Camera.main;
         if (cam == null || !Physics.Raycast(new Ray(cam.transform.position, cam.transform.forward), out RaycastHit hit, AimRange, ~0, QueryTriggerInteraction.Ignore))
             return null;
         aim = hit.point;
+        normal = hit.normal;
         WoodManager wood = WoodManager.Instance;
         foreach (WoodPileState p in wood.Piles)
         {
@@ -206,6 +224,12 @@ public class PanelFitting : MonoBehaviour
                 return p;
         }
         return null;
+    }
+
+    static float Ground(float x, float z)
+    {
+        Terrain t = Terrain.activeTerrain;
+        return t != null ? t.SampleHeight(new Vector3(x, 0f, z)) + t.transform.position.y : 0f;
     }
 
     static float Flat(Vector3 a, Vector3 b)

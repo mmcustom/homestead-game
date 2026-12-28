@@ -1256,7 +1256,7 @@ public class CraftingScreen : GameScreen
             case PileKind.PoleBarnSiteMedium:
             case PileKind.PoleBarnSiteLarge: return BarnRules.SiteHelp(WoodManager.BarnSizeOf(kind));
             case PileKind.DrilledWellSite: return DrillRules.SiteHelp(0f);
-            case PileKind.PowerShed: return "a small shed for the power system: the Inverter on its wall (6,000 W) and a rack for up to 8 Battery Modules (5 kWh each; R installs them). R also lays Buried Cable from it to the buildings it powers; E opens its panel.";
+            case PileKind.PowerShed: return "a small shed for the power system: the Inverter on its wall (6,000 W) and a rack for up to 8 Battery Modules (5 kWh each; R installs them). Its main panel feeds each building through a conduit run laid in a trench to that building's own panel; E opens its panel.";
             case PileKind.SolarRack: return "a tilted frame on open ground for four 400 W Solar Panels (R mounts them). Trees within about 12 m shade it. Its power goes to the Power Shed.";
             case PileKind.Generator: return "a 5,000 W gasoline generator, the backup: it starts by itself when the batteries fall below 20% and stops at 80%, burning about half a gallon an hour. R loads Gasoline (up to 5 cans).";
             case PileKind.StorageBin: return "store Cordage, hides, furs, arrows and the like (R), take them back (E).";

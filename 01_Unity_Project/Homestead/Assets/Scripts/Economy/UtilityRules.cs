@@ -91,6 +91,17 @@ public static class UtilityRules
         return (wx, wz, m == Mount.Disconnect ? 1.2f : PanelHeight, Normalize(localYaw + yaw));
     }
 
+    // Where a panel goes when the aim hits a building's wall (Playtest A, Mike 2026-12-27): right there, at chest height above the ground under it, facing
+    // the way the wall faces (its normal, flattened). A face that looks away from the building's centre is outside (the outdoor panel); one that looks back
+    // toward it is inside (the indoor panel).
+    public static (float x, float y, float z, float yaw, Mount mount) WallSpot(float hitX, float hitZ, float groundY, float normalX, float normalZ,
+                                                                             float centreX, float centreZ)
+    {
+        float yaw = Normalize((float)(Math.Atan2(normalX, normalZ) * 180.0 / Math.PI));
+        bool outward = normalX * (hitX - centreX) + normalZ * (hitZ - centreZ) >= 0f;
+        return (hitX, groundY + PanelHeight, hitZ, yaw, outward ? Mount.Outdoor : Mount.Indoor);
+    }
+
     // How far a point is from a building's walls (0 inside), horizontally.
     public static float WallDistance(float cx, float cz, float halfX, float halfZ, float yaw, float x, float z)
     {

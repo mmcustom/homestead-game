@@ -55,6 +55,23 @@ public class UtilityRulesTests
         Assert.That(post.z, Is.EqualTo(1.8f).Within(0.01f));
     }
 
+    // Playtest A (Mike, 2026-12-27): the barn's panel landed "too far" off its box; a panel now goes where the aim hits the wall.
+    [Test]
+    public void WallSpotIsWhereTheAimHitsTheWall()
+    {
+        // The barn's south wall at z = -4, seen from outside: the wall's normal points away from the centre.
+        var outside = UtilityRules.WallSpot(2f, -4f, 0.3f, 0f, -1f, 0f, 0f);
+        Assert.That(outside.x, Is.EqualTo(2f).Within(0.001f));
+        Assert.That(outside.z, Is.EqualTo(-4f).Within(0.001f));
+        Assert.That(outside.y, Is.EqualTo(1.8f).Within(0.001f), "1.5 m up from the ground there");
+        Assert.That(outside.yaw, Is.EqualTo(180f).Within(0.01f), "facing out, the way the wall faces");
+        Assert.That(outside.mount, Is.EqualTo(UtilityRules.Mount.Outdoor));
+        // The same wall from inside: the face seen points back toward the centre.
+        var inside = UtilityRules.WallSpot(2f, -4f, 0.3f, 0f, 1f, 0f, 0f);
+        Assert.That(inside.yaw, Is.EqualTo(0f).Within(0.01f));
+        Assert.That(inside.mount, Is.EqualTo(UtilityRules.Mount.Indoor));
+    }
+
     [Test]
     public void WallDistanceIsFromTheWalls()
     {
