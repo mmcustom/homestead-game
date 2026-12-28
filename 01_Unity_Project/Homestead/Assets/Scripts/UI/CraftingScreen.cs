@@ -1189,7 +1189,7 @@ public class CraftingScreen : GameScreen
 
     public const string PanelHelp = "Everything powered in the building runs off it. Then dig a cable trench from the Power Shed to within 3 m of it, lay " +
                                     "conduit in it (R on the dug trench) and fill it in: the building is powered once the trench is filled.";
-    public const string TrenchHelp = "Click its start, each bend (up to 8) and its end, up to 80 m; E finishes. Then dig it a metre at a time: Shovel, hold " +
+    public const string TrenchHelp = "Click its start, each bend (up to 8) and its end, up to 150 m; E finishes. Then dig it a metre at a time: Shovel, hold " +
                                      "click on the line. Its earth heaps on a spoil bank beside it (E takes Dirt from it), and R with the Shovel fills a " +
                                      "stretch back in. Walk in and out at its sloped ends. The Hammer takes up a trench not yet dug.";
     public const string CampfireHelp = "builds where you aim. Light it with Flint and Steel, or a Bow Drill.";

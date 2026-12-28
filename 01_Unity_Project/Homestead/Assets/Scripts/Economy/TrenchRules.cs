@@ -13,7 +13,7 @@ public static class TrenchRules
     public const float Width = 0.45f;
     public const int MaxBends = 8;
     public const float MinLeg = 1f;
-    public const float MaxLength = 80f;
+    public const float MaxLength = 150f;   // 80 m until the auto-routed conduit trenches (2026-12-28), now the buried-utilities limit
     public const float MaxSlopeDegrees = 25f;
     public const float RampDegrees = 40f;       // the earth ramps at both ends, to walk in and out
     public const float RidgeHeight = 0.1f;      // the low ridge a filled stretch leaves
@@ -25,7 +25,7 @@ public static class TrenchRules
     public const string NeedsEnds = "a trench needs a start and an end";
     public const string TooManyBends = "too many bends";
     public const string LegTooShort = "each stretch must be at least 1 m";
-    public const string TooLong = "a trench can be at most 80 m";
+    public const string TooLong = "a trench can be at most 150 m";
     public const string CrossesItself = "the trench can't cross itself";
     // Where the staked line meets the world (Earthworks.TrenchLayoutProblem).
     public const string SomethingBuilt = "something built is in the way";
