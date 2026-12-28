@@ -185,4 +185,18 @@ public class PowerState
     public List<WireRun> pipes = new List<WireRun>();
     public float pendingWh;
     public List<PanelFit> panels = new List<PanelFit>();   // buried utilities (2026-12-27, appended): one per building fed
+    // Light fixtures (2026-12-28, appended): every fixture and switch mounted, and the buildings whose indoor lights are switched off (on by default).
+    public List<LightFit> fixtures = new List<LightFit>();
+    public List<int> lightsOff = new List<int>();
+}
+
+// A light fixture or switch mounted in a building (light fixtures, 2026-12-28): which building, what kind (LightRules.Kind), where and which way it faces.
+[Serializable]
+public class LightFit
+{
+    public int buildingId;
+    public int kind;
+    public float x, y, z, yaw;
+
+    public LightRules.Kind Kind => (LightRules.Kind)kind;
 }

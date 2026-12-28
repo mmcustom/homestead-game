@@ -61,16 +61,6 @@ public class PowerManager : MonoBehaviour, ISaveable
         WoodManager.IsFinishedCabin(kind) || WoodManager.IsBarn(kind) || WoodManager.IsWalkIn(kind) || kind == PileKind.Workshop || kind == PileKind.PotterShed ||
         kind == PileKind.Smithy || kind == PileKind.Kitchen;
 
-    // The lights' watts (LED fixtures).
-    public static int LightWatts(PileKind kind)
-    {
-        if (WoodManager.IsBarn(kind))
-            return WoodManager.BarnSizeOf(kind) == BarnRules.Size.Small ? 120 : WoodManager.BarnSizeOf(kind) == BarnRules.Size.Medium ? 180 : 300;
-        if (WoodManager.IsWalkIn(kind))
-            return 80;
-        return WoodManager.IsFinishedCabin(kind) ? 60 : 50;
-    }
-
     public static WoodPileState Shed
     {
         get
@@ -169,14 +159,20 @@ public class PowerManager : MonoBehaviour, ISaveable
             s.pipes = new List<WireRun>();
         if (s.panels == null)
             s.panels = new List<PanelFit>();
+        if (s.fixtures == null)
+            s.fixtures = new List<LightFit>();
+        if (s.lightsOff == null)
+            s.lightsOff = new List<int>();
     }
 
-    // Runs to or from something gone are dead and dropped, and so is the panel of a building that is gone.
+    // Runs to or from something gone are dead and dropped, and so is the panel of a building that is gone, and its light fixtures (2026-12-28).
     public static void Prune(PowerState s, Func<int, bool> exists)
     {
         s.wires.RemoveAll(w => !exists(w.targetId) || !exists(w.shedId));
         s.pipes.RemoveAll(w => !exists(w.targetId) || !exists(w.shedId));
         s.panels.RemoveAll(p => !exists(p.buildingId));
+        s.fixtures?.RemoveAll(f => !exists(f.buildingId));
+        s.lightsOff?.RemoveAll(id => !exists(id));
     }
 
     // An old save: every building fed by a run from before trenches gets its panel (outdoor; a disconnect for a well), on its wall facing the shed.
@@ -292,16 +288,85 @@ public class PowerManager : MonoBehaviour, ISaveable
         TimeManager time = TimeManager.Instance;
         if (time == null || WoodManager.Instance == null)
             return 0f;
-        bool lights = PowerRules.LightsOn(time.HourOfDay, time.SunriseHour, time.SunsetHour);
+        return LoadWattsIn(state, PowerRules.LightsOn(time.HourOfDay, time.SunriseHour, time.SunsetHour));
+    }
+
+    // --- Light fixtures (2026-12-28; Mike: "just because a building has electric to it, doesn't mean there are lights in the building") ---
+
+    // Whether a building's indoor lights are switched on (on unless switched off).
+    public static bool SwitchOn(PowerState s, int buildingId) => s == null || s.lightsOff == null || !s.lightsOff.Contains(buildingId);
+
+    // Flips a building's light switch; returns whether its lights are now on.
+    public static bool ToggleLights(PowerState s, int buildingId)
+    {
+        if (s.lightsOff == null)
+            s.lightsOff = new List<int>();
+        if (s.lightsOff.Remove(buildingId))
+            return true;
+        s.lightsOff.Add(buildingId);
+        return false;
+    }
+
+    // Whether a fixture would light with power: its building wired, and on (overhead) or dark (outdoor).
+    static bool Wants(PowerState s, LightFit f, bool dark) =>
+        f != null && WiredIn(s, f.buildingId) && LightRules.Lit(f.Kind, SwitchOn(s, f.buildingId), true, dark);
+
+    // Whether a fixture is giving light now: as Wants, with the batteries up.
+    public static bool FixtureLit(PowerState s, LightFit f, bool dark) => s != null && s.powered && Wants(s, f, dark);
+
+    // What the fixtures that want to be lit draw (whether or not the batteries are up, so the hour's sums don't flicker).
+    public static float LoadWattsIn(PowerState s, bool dark)
+    {
         float watts = 0f;
-        foreach (WireRun w in state.wires)
-        {
-            WoodPileState t = Pile(w.targetId);
-            if (t != null && lights && IsLive(state, w))
-                watts += LightWatts(t.kind);
-        }
+        if (s?.fixtures != null)
+            foreach (LightFit f in s.fixtures)
+                if (Wants(s, f, dark))
+                    watts += LightRules.Watts(f.Kind);
         return watts;
     }
+
+    public static void AddFixture(PowerState s, LightFit f)
+    {
+        if (s.fixtures == null)
+            s.fixtures = new List<LightFit>();
+        s.fixtures.Add(f);
+    }
+
+    public static bool RemoveFixture(PowerState s, LightFit f) => s.fixtures != null && s.fixtures.Remove(f);
+
+    // A building taken down takes its fixtures and switch state with it.
+    public static void DropFixturesOf(PowerState s, int buildingId)
+    {
+        s.fixtures?.RemoveAll(f => f.buildingId == buildingId);
+        s.lightsOff?.Remove(buildingId);
+    }
+
+    // The instance side: mount, take down and switch, then redraw and recount.
+    public void Mount(LightFit f)
+    {
+        AddFixture(state, f);
+        RefreshLights();
+        Changed?.Invoke();
+    }
+
+    public bool TakeDown(LightFit f)
+    {
+        if (!RemoveFixture(state, f))
+            return false;
+        RefreshLights();
+        Changed?.Invoke();
+        return true;
+    }
+
+    public bool FlipLights(int buildingId)
+    {
+        bool on = ToggleLights(state, buildingId);
+        RefreshLights();
+        Changed?.Invoke();
+        return on;
+    }
+
+    public bool LightsOnIn(int buildingId) => SwitchOn(state, buildingId);
 
     public float SolarWhNow()
     {
@@ -420,46 +485,51 @@ public class PowerManager : MonoBehaviour, ISaveable
 
     // --- Lights ---
 
-    readonly Dictionary<int, GameObject> lights = new Dictionary<int, GameObject>();
+    // One light for each lit fixture (light fixtures, 2026-12-28), keyed by the fixture; none for a building with nothing mounted.
+    readonly Dictionary<LightFit, GameObject> lights = new Dictionary<LightFit, GameObject>();
 
     void RefreshLights()
     {
         TimeManager time = TimeManager.Instance;
-        bool on = time != null && state.powered && PowerRules.LightsOn(time.HourOfDay, time.SunriseHour, time.SunsetHour);
-        var keep = new HashSet<int>();
-        foreach (WireRun w in state.wires)
-        {
-            WoodPileState t = Pile(w.targetId);
-            if (t == null || !on || !IsLive(state, w))
-                continue;
-            keep.Add(t.id);
-            if (!lights.TryGetValue(t.id, out GameObject go) || go == null)
+        bool dark = time != null && PowerRules.LightsOn(time.HourOfDay, time.SunriseHour, time.SunsetHour);
+        var keep = new HashSet<LightFit>();
+        if (state.fixtures != null)
+            foreach (LightFit f in state.fixtures)
             {
-                go = new GameObject($"Electric Light {t.id}");
-                go.transform.position = t.position + Vector3.up * LightHeight(t.kind);
-                Light l = go.AddComponent<Light>();
-                l.type = LightType.Point;
-                l.color = new Color(1f, 0.9f, 0.75f);
-                l.range = WoodManager.IsBarn(t.kind) ? 14f : 8f;
-                l.shadows = LightShadows.None;
-                l.intensity = WoodManager.IsBarn(t.kind) ? 900f : 450f; // the same units as the held Torch (70) and Lantern (120): an LED fixture is much brighter
-                go.AddComponent<HDAdditionalLightData>();
-                lights[t.id] = go;
+                if (!FixtureLit(state, f, dark))
+                    continue;
+                keep.Add(f);
+                if (!lights.TryGetValue(f, out GameObject go) || go == null)
+                {
+                    go = new GameObject($"Electric Light {f.buildingId} ({f.Kind})");
+                    bool overhead = LightRules.Overhead(f.Kind);
+                    Quaternion turn = Quaternion.Euler(0f, f.yaw, 0f);
+                    go.transform.position = new Vector3(f.x, f.y, f.z) + (overhead ? Vector3.down * 0.15f : turn * Vector3.forward * 0.25f);
+                    Light l = go.AddComponent<Light>();
+                    l.type = LightType.Point;
+                    l.color = new Color(1f, 0.9f, 0.75f);
+                    l.range = f.Kind == LightRules.Kind.Shop ? 14f : 8f;
+                    l.shadows = LightShadows.None;
+                    // the same units as the held Torch (70) and Lantern (120): an LED fixture is much brighter
+                    l.intensity = f.Kind == LightRules.Kind.Shop ? 900f : f.Kind == LightRules.Kind.Ceiling ? 450f : 300f;
+                    go.AddComponent<HDAdditionalLightData>();
+                    lights[f] = go;
+                }
             }
-        }
-        var gone = new List<int>();
+        var gone = new List<LightFit>();
         foreach (var pair in lights)
             if (!keep.Contains(pair.Key))
                 gone.Add(pair.Key);
-        foreach (int id in gone)
+        foreach (LightFit f in gone)
         {
-            if (lights[id] != null)
-                Destroy(lights[id]);
-            lights.Remove(id);
+            if (lights[f] != null)
+                Destroy(lights[f]);
+            lights.Remove(f);
         }
     }
 
-    static float LightHeight(PileKind kind) =>
+    // The height overhead lights hang at in a building (light fixtures mount at it).
+    public static float LightHeight(PileKind kind) =>
         WoodManager.IsBarn(kind) ? BarnRules.EaveHeight(WoodManager.BarnSizeOf(kind)) - 0.3f : WoodManager.IsWalkIn(kind) ? 2f : 2.2f;
 
     // --- Wiring ---
