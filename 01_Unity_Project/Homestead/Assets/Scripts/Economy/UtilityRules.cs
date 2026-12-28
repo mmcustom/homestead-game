@@ -40,7 +40,7 @@ public static class UtilityRules
         };
     }
 
-    // What the pack is short of for a run (null when there is enough).
+    // What the pack and the barns are short of for a run (null when there is enough).
     public static string Missing(RunParts need, int sticks, int sweeps, int wireFeet)
     {
         var parts = new List<string>();
@@ -116,7 +116,11 @@ public static class UtilityRules
     public const string NoEnds = "this trench doesn't join the Power Shed to a building";
     public static string NoPanel(string name) => $"fit a panel at the {name} first";
     public static string AlreadyFed(string name) => $"the {name} has its run already";
-    public const string Laid = "conduit laid - fill the trench to power it";
+    // Mike, after Playtest A: the conduit, both sweeps and the panels are in and connected before the wire is pulled.
+    public const string Laid = "conduit and sweeps laid and connected - now pull the wire (R)";
+    public const string ConduitFirst = "lay the conduit first";
+    public const string AlreadyWired = "the wire is pulled already";
+    public const string Wired = "wire pulled - fill the trench to power it";
     public static string Live(string name) => $"the {name} is powered";
 
     // --- The building's own frame (Unity's: yaw turns +z toward +x) ---

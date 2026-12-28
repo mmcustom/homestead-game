@@ -3,9 +3,10 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 // Fitting a building's electrical panel (buried utilities, 2026-12-27, docs/superpowers/specs/2026-12-27-buried-utilities-design.md; Mike): from the Build
-// tab's Electrical Panel (indoor), Electrical Panel (outdoor) or Fused Disconnect. Aim at a building that can be powered, within reach: a ghost sits on the
-// wall nearest the aim (UtilityRules.Spot), green when it may go there and red with the reason when not. Click fits it, taking the part from the pack; Esc
-// or a right click cancels. The Hammer is needed in the pack. While it is on, PlacementMode.Active is true.
+// tab's Electrical Panel (indoor), Electrical Panel (outdoor) or Fused Disconnect. Aim at a building's wall within reach: a ghost sits where the aim hits
+// it (UtilityRules.WallSpot; the disconnect on its post by UtilityRules.Spot), green when it may go there and red with the reason when not. Click fits it,
+// taking the part from the pack, then the barns near the player (WoodManager.Have / Spend; Mike, after Playtest A); Esc or a right click cancels. The
+// Hammer is needed in the pack. While it is on, PlacementMode.Active is true.
 public class PanelFitting : MonoBehaviour
 {
     const float Reach = 6f, AimRange = 12f;
@@ -167,7 +168,7 @@ public class PanelFitting : MonoBehaviour
                 problem = "it has a panel already";
             else if (Flat(player.transform.position, at) > Reach)
                 problem = "too far";
-            else if (InventoryManager.Instance == null || InventoryManager.Instance.Player.Count(UtilityRules.MountItem(mount)) <= 0)
+            else if (WoodManager.Have(UtilityRules.MountItem(mount)) <= 0)
                 problem = "needs a " + ItemName(UtilityRules.MountItem(mount));
             else if (!InventoryManager.Instance.Player.Has(WoodManager.HammerId))
                 problem = "needs the Hammer";
@@ -193,8 +194,7 @@ public class PanelFitting : MonoBehaviour
             ToolStatus.Flash(problem, 2.5f);
             return;
         }
-        InventoryManager inventory = InventoryManager.Instance;
-        if (FitInto(PowerManager.Instance.State, building.id, mount, at, yaw, id => inventory.Player.Count(id), (id, n) => inventory.RemoveFromPlayer(id, n), out string why))
+        if (FitInto(PowerManager.Instance.State, building.id, mount, at, yaw, id => WoodManager.Have(id), (id, n) => WoodManager.Spend(id, n), out string why))
         {
             PowerManager.Instance.RunsChanged();
             End($"Fitted the {name} on the {WoodManager.PileName(building.kind)}.");

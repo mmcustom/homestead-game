@@ -23,6 +23,19 @@ public class PanelFittingTests
         Assert.That(UtilityRules.MountName(UtilityRules.Mount.Outdoor), Is.EqualTo("Electrical Panel (outdoor)"));
     }
 
+    // Mike, after Playtest A: "all of the materials should pull from the barn if its not in my pack" - the game's build rule (WoodManager.Have / Spend).
+    [Test]
+    public void ThePanelComesFromThePackThenTheBarns()
+    {
+        string fitting = Source("Scripts/Player/PanelFitting.cs");
+        StringAssert.Contains("WoodManager.Have(", fitting);
+        StringAssert.Contains("WoodManager.Spend(", fitting);
+        StringAssert.DoesNotContain("Player.Count(", fitting);
+        StringAssert.DoesNotContain("RemoveFromPlayer(", fitting);
+        string crafting = Source("Scripts/UI/CraftingScreen.cs");
+        StringAssert.Contains("int carried = WoodManager.Have(item);", crafting, "the Build entry offers Fit when a barn holds the panel");
+    }
+
     [Test]
     public void RoomInsideList()
     {

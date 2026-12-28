@@ -902,7 +902,7 @@ public class CraftingScreen : GameScreen
             {
                 UtilityRules.Mount chosen = mount;
                 string item = UtilityRules.MountItem(mount);
-                int carried = inventory != null ? inventory.Player.Count(item) : 0;
+                int carried = WoodManager.Have(item);
                 bool hammer = inventory != null && inventory.Player.Has(WoodManager.HammerId);
                 var p = new Entry
                 {
