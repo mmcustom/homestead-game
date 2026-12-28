@@ -299,10 +299,9 @@ public class PlayerController : MonoBehaviour, ISaveable
             GetDown();
         if (!placing && focus != null && interactAction.WasPressedThisFrame())
         {
-            // Laying cable from the Power Shed (E1): E on a building wires it instead.
+            // Laying pipe from a Drilled Well (E2): E on a fitting or sink plumbs it instead. (Cable goes in trenches now, 2026-12-27.)
             WoodPileState wireTo = focus is PlacedStructure ps ? ps.State : focus is WoodPile wp ? wp.State : null;
-            // ... and laying pipe from a Drilled Well (E2), E on a fitting or sink plumbs it.
-            if ((PowerManager.WiringFrom == null && PowerManager.PipingFrom == null) || PowerManager.Instance == null || !PowerManager.Instance.TryConnect(wireTo))
+            if (PowerManager.PipingFrom == null || PowerManager.Instance == null || !PowerManager.Instance.TryConnect(wireTo))
                 focus.Interact(this);
             ToolEvents.RaiseReach(); // new hands H1: the hand reaches for it
         }

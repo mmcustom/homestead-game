@@ -222,6 +222,18 @@ public class Earthworks : MonoBehaviour, ISaveable
         return null;
     }
 
+    // A trench's conduit run is live once it is laid and every stretch is filled back in (buried utilities, 2026-12-27).
+    public bool RunLive(int trenchId)
+    {
+        TrenchSave t = TrenchById(trenchId);
+        if (t == null || t.laid != "conduit" || t.filled.Count == 0)
+            return false;
+        foreach (bool f in t.filled)
+            if (!f)
+                return false;
+        return true;
+    }
+
     // --- Digging and filling a trench (T8) ---
 
     public const float OnLineReach = 0.6f;   // the Shovel finds a trench's stretch this near its staked line

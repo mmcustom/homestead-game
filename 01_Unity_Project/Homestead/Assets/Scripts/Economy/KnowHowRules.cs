@@ -464,12 +464,12 @@ public static class KnowHowRules
             case PowerRules.BatteryId: return "5 kWh. Install it in the Power Shed with R; up to eight.";
             case PowerRules.InverterId: return "The heart of a Power Shed: building one takes it and 12 Lumber.";
             case PowerRules.GeneratorId: return "Set it down from the Build tab; load Gasoline with R. Starts itself.";
-            case PowerRules.CableId: return "1 ft each. Pulled through conduit in a trench from the Power Shed to a building's panel.";
-            case UtilityRules.ConduitId: return "A 10 ft stick of 1 in PVC. R on a dug trench lays it from the Power Shed to a building's panel.";
+            case PowerRules.CableId: return "1 ft each. Pulled through conduit from the Power Shed to a panel.";
+            case UtilityRules.ConduitId: return "A 10 ft stick. Laid in a dug trench from the Power Shed to a panel.";
             case UtilityRules.SweepId: return "A long 90. A run takes two: up out of the trench at each end.";
-            case UtilityRules.PanelId: return "A building's panel, on an inside wall. Fit it from the Build tab (Power).";
-            case UtilityRules.OutdoorPanelId: return "A weatherproof panel for a building's outside wall. Fit it from the Build tab (Power).";
-            case UtilityRules.DisconnectId: return "For the Drilled Well's pump, on a post by the well. Fit it from the Build tab (Power).";
+            case UtilityRules.PanelId: return "A building's panel, on an inside wall. Fit it from Build (Power).";
+            case UtilityRules.OutdoorPanelId: return "A weatherproof panel for an outside wall. Fit it from Build (Power).";
+            case UtilityRules.DisconnectId: return "For the Drilled Well's pump, on a post. Fit it from Build (Power).";
             // Powered upgrades (slice E2).
             case PoweredRules.ControllerId: return "Back wall of a greenhouse. Wired, it works the vents and heat. E sets it.";
             case PoweredRules.HeaterId: return "1,500 W for a greenhouse's heater spot. Needs the house wired.";

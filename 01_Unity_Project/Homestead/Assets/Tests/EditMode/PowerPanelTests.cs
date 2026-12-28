@@ -1,0 +1,104 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using NUnit.Framework;
+using UnityEngine;
+
+// Buried utilities part 1 (2026-12-27): a building's run is live only once its trench is filled (an old straight run always is); every powered building
+// has a panel; old saves keep working and get their panels; a taken-down building loses both.
+public class PowerPanelTests
+{
+    const BindingFlags Any = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance;
+    static Type PM => Type.GetType("PowerManager, Assembly-CSharp");
+    static object Call(string name, params object[] args) => PM.GetMethod(name, Any).Invoke(null, args);
+    static string Source(string relative) => File.ReadAllText(Path.Combine(Application.dataPath, relative));
+    const string PowerStructuresPath = "Scripts/World/PowerStructures.cs";
+
+    object oldLive;
+    FieldInfo liveField;
+
+    [SetUp]
+    public void SetUp()
+    {
+        liveField = PM.GetField("RunLiveOf", Any);
+        oldLive = liveField.GetValue(null);
+    }
+
+    [TearDown]
+    public void TearDown() => liveField.SetValue(null, oldLive);
+
+    static PowerState WithRuns(params WireRun[] runs) => new PowerState { wires = new List<WireRun>(runs), pipes = new List<WireRun>(), panels = new List<PanelFit>() };
+
+    [Test]
+    public void OldRunsStayLiveAndGetPanels()
+    {
+        liveField.SetValue(null, (Func<int, bool>)(id => throw new Exception("an old run never asks its trench")));
+        PowerState s = WithRuns(new WireRun { shedId = 1, targetId = 10, metres = 20f }, new WireRun { shedId = 1, targetId = 11, metres = 30f });
+        Func<int, (bool exists, bool isWell, Vector3 centre, Vector3 half, float yaw)> info = id =>
+            id == 1 ? (true, false, new Vector3(0f, 0f, 0f), new Vector3(1.5f, 1f, 1.5f), 0f) :
+            id == 10 ? (true, false, new Vector3(0f, 0f, 20f), new Vector3(3f, 1.5f, 2f), 0f) :
+            id == 11 ? (true, true, new Vector3(30f, 0f, 0f), new Vector3(0.6f, 0.5f, 0.6f), 0f) : (false, false, Vector3.zero, Vector3.zero, 0f);
+        Call("Migrate", s, info);
+        Assert.That(s.panels.Count, Is.EqualTo(2));
+        PanelFit cabin = s.panels.Find(p => p.buildingId == 10), well = s.panels.Find(p => p.buildingId == 11);
+        Assert.That(cabin.mount, Is.EqualTo((int)UtilityRules.Mount.Outdoor));
+        Assert.That(cabin.z, Is.EqualTo(18f).Within(0.01f), "on the cabin's wall facing the shed");
+        Assert.That(well.mount, Is.EqualTo((int)UtilityRules.Mount.Disconnect));
+        Assert.That(Call("WiredIn", s, 10), Is.EqualTo(true));
+        Assert.That(Call("WiredIn", s, 11), Is.EqualTo(true));
+        Call("Migrate", s, info);
+        Assert.That(s.panels.Count, Is.EqualTo(2), "a second load adds none");
+    }
+
+    [Test]
+    public void ATrenchRunIsDeadUntilLive()
+    {
+        PowerState s = WithRuns(new WireRun { shedId = 1, targetId = 10, metres = 20f, trenchId = 5 });
+        liveField.SetValue(null, (Func<int, bool>)(id => false));
+        Assert.That(Call("WiredIn", s, 10), Is.EqualTo(false));
+        Assert.That(Call("HasRunIn", s, 10), Is.EqualTo(true));
+        liveField.SetValue(null, (Func<int, bool>)(id => id == 5));
+        Assert.That(Call("WiredIn", s, 10), Is.EqualTo(true));
+    }
+
+    [Test]
+    public void ATakenDownBuildingLosesPanelAndPower()
+    {
+        PowerState s = WithRuns(new WireRun { shedId = 1, targetId = 10 }, new WireRun { shedId = 1, targetId = 12 });
+        s.panels.Add(new PanelFit { buildingId = 10 });
+        s.panels.Add(new PanelFit { buildingId = 12 });
+        Call("Prune", s, (Func<int, bool>)(id => id != 10));
+        Assert.That(s.wires.Count, Is.EqualTo(1));
+        Assert.That(s.panels.Count, Is.EqualTo(1));
+        Assert.That(s.panels[0].buildingId, Is.EqualTo(12));
+        Call("Prune", s, (Func<int, bool>)(id => id != 1));
+        Assert.That(s.wires.Count, Is.EqualTo(0), "the shed gone, every run is dead");
+    }
+
+    [Test]
+    public void PanelsAndTrenchIdSaveAndLoad()
+    {
+        PowerState s = WithRuns(new WireRun { shedId = 1, targetId = 10, trenchId = 7 });
+        s.panels.Add(new PanelFit { buildingId = 10, mount = 1, x = 2f, y = 1.5f, z = 3f, yaw = 90f });
+        PowerState back = JsonUtility.FromJson<PowerState>(JsonUtility.ToJson(s));
+        Assert.That(back.wires[0].trenchId, Is.EqualTo(7));
+        Assert.That(back.panels.Count, Is.EqualTo(1));
+        Assert.That(back.panels[0].yaw, Is.EqualTo(90f));
+        PowerState old = JsonUtility.FromJson<PowerState>("{\"chargeWh\":5,\"wires\":[{\"shedId\":1,\"targetId\":10,\"metres\":4}]}");
+        Call("Normalize", old);
+        Assert.That(old.panels, Is.Not.Null);
+        Assert.That(old.pipes, Is.Not.Null);
+        Assert.That(old.wires[0].trenchId, Is.EqualTo(0));
+    }
+
+    [Test]
+    public void WiringIsNoLongerAClick()
+    {
+        string pm = Source("Scripts/Managers/PowerManager.cs");
+        StringAssert.DoesNotContain("TryWire(", pm);
+        StringAssert.DoesNotContain("StartWiring(", pm);
+        StringAssert.Contains("PowerRules.DigToWire", Source(PowerStructuresPath));
+        StringAssert.Contains("dig a trench", PowerRules.DigToWire.ToLowerInvariant());
+    }
+}

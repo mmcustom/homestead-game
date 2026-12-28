@@ -131,6 +131,7 @@ public static class PowerRules
     public static string Overload(float watts) => $"Overloaded ({watts:0} W, the inverter gives {InverterWatts} W) - unplug something";
     public static string Percent(float chargeWh, int batteries) => batteries <= 0 ? "no batteries" : $"{100f * chargeWh / CapacityWh(batteries):0}%";
     public static string Kwh(float wh) => $"{wh / 1000f:0.0} kWh";
+    public const string DigToWire = "To wire a building: fit its panel (Build tab, Power), dig a trench from the shed to it, lay conduit in it and fill it";
     public static string CableNeeded(int feet) => $"{feet} ft of Building Wire";   // the Buried Cable item, renamed for conduit (2026-12-27)
 
     static float Clamp01(float v) => v < 0f ? 0f : v > 1f ? 1f : v;
@@ -149,6 +150,19 @@ public class WireRun
 {
     public int shedId, targetId;
     public float metres;
+    // Buried utilities (2026-12-27, appended): the trench carrying the run's conduit. 0 is a run from before trenches, buried along a straight line and
+    // always live; any other run is live only once its trench is filled (Earthworks.RunLive).
+    public int trenchId;
+}
+
+// A building's electrical panel (2026-12-27): where it is fitted (world position and turn) and how (UtilityRules.Mount: indoor, outdoor or, for the
+// Drilled Well, a fused disconnect on a post). Saved with the power state.
+[Serializable]
+public class PanelFit
+{
+    public int buildingId;
+    public int mount;
+    public float x, y, z, yaw;
 }
 
 // What the power system keeps between hours (saved with the world).
@@ -164,4 +178,5 @@ public class PowerState
     // drawn since the last hour by things that only run some of the time (the well pump, the Electric Heater, the controller and its fan).
     public List<WireRun> pipes = new List<WireRun>();
     public float pendingWh;
+    public List<PanelFit> panels = new List<PanelFit>();   // buried utilities (2026-12-27, appended): one per building fed
 }

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering.HighDefinition;
@@ -5,7 +6,9 @@ using UnityEngine.Rendering.HighDefinition;
 // Slice E1 (Mike, 2026-11-28): the power system's hour (PowerRules has every number and the words). Created at start-up like the Ledger Manager; saved
 // with the world. Every game hour: the Solar Panel Racks' watt-hours by the sun, the sky and their shade; the loads of everything wired to the Power Shed;
 // the Generator by its own switch; the batteries' charge. While the system is powered, wired buildings have their lights on from dusk.
-// Wiring: R at the Power Shed starts a cable run; E on a building ends it there, using Buried Cable from the pack by the length; R at the shed stops.
+// Wiring (buried utilities, 2026-12-27): a building is fed by one run of conduit in a dug trench from the shed to the building's panel (Earthworks lays it,
+// UtilityRules has the parts), live once the trench is filled. Runs from before trenches stay live along their straight line. The pipe from a Drilled Well
+// is still laid the E2 way: R at the well, E on a fitting.
 public class PowerManager : MonoBehaviour, ISaveable
 {
     public static PowerManager Instance { get; private set; }
@@ -15,8 +18,6 @@ public class PowerManager : MonoBehaviour, ISaveable
     public PowerState State => state;
     public event System.Action Changed;
 
-    // The cable being laid (null when not wiring): the shed it starts from.
-    public static WoodPileState WiringFrom { get; private set; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void CreateIfMissing()
@@ -84,10 +85,134 @@ public class PowerManager : MonoBehaviour, ISaveable
 
     public static int Batteries => Shed != null ? Shed.Count(PowerRules.BatteryId) : 0;
 
-    public bool IsWired(WoodPileState target) => target != null && state.wires.Exists(w => w.targetId == target.id);
+    // Wired means a live run reaches it (buried utilities, 2026-12-27): an old straight run, or conduit whose trench is filled.
+    public bool IsWired(WoodPileState target) => target != null && WiredIn(state, target.id);
+
+    // Whether any run is laid to it, live or not (one run per building).
+    public bool HasRun(WoodPileState target) => target != null && HasRunIn(state, target.id);
 
     // Whether a wired thing has power now.
     public bool HasPower(WoodPileState target) => state.powered && IsWired(target);
+
+    // --- Runs and panels (buried utilities, 2026-12-27) ---
+
+    // Whether a trench's conduit run is live (every stretch filled); replaceable for tests.
+    public static Func<int, bool> RunLiveOf = trenchId => Earthworks.Instance != null && Earthworks.Instance.RunLive(trenchId);
+
+    public static bool IsLive(WireRun w) => w != null && (w.trenchId == 0 || (RunLiveOf != null && RunLiveOf(w.trenchId)));
+
+    public static bool WiredIn(PowerState s, int targetId) => s != null && s.wires != null && s.wires.Exists(w => w.targetId == targetId && IsLive(w));
+
+    public static bool HasRunIn(PowerState s, int targetId) => s != null && s.wires != null && s.wires.Exists(w => w.targetId == targetId);
+
+    // A loaded state with every list there (an older save has no panels, and an even older one no pipes).
+    public static void Normalize(PowerState s)
+    {
+        if (s == null)
+            return;
+        if (s.wires == null)
+            s.wires = new List<WireRun>();
+        if (s.pipes == null)
+            s.pipes = new List<WireRun>();
+        if (s.panels == null)
+            s.panels = new List<PanelFit>();
+    }
+
+    // Runs to or from something gone are dead and dropped, and so is the panel of a building that is gone.
+    public static void Prune(PowerState s, Func<int, bool> exists)
+    {
+        s.wires.RemoveAll(w => !exists(w.targetId) || !exists(w.shedId));
+        s.pipes.RemoveAll(w => !exists(w.targetId) || !exists(w.shedId));
+        s.panels.RemoveAll(p => !exists(p.buildingId));
+    }
+
+    // An old save: every building fed by a run from before trenches gets its panel (outdoor; a disconnect for a well), on its wall facing the shed.
+    // pile: whether a pile is there, whether it is a well, and its box (centre, half sizes, turn).
+    public static void Migrate(PowerState s, Func<int, (bool exists, bool isWell, Vector3 centre, Vector3 half, float yaw)> pile)
+    {
+        Normalize(s);
+        foreach (WireRun w in s.wires)
+        {
+            if (w.trenchId != 0 || s.panels.Exists(p => p.buildingId == w.targetId))
+                continue;
+            var target = pile(w.targetId);
+            var shed = pile(w.shedId);
+            if (!target.exists || !shed.exists)
+                continue;
+            UtilityRules.Mount m = target.isWell ? UtilityRules.Mount.Disconnect : UtilityRules.Mount.Outdoor;
+            var spot = UtilityRules.Spot(target.centre.x, target.centre.z, target.half.x, target.half.z, target.yaw, shed.centre.x, shed.centre.z, m);
+            s.panels.Add(new PanelFit { buildingId = w.targetId, mount = (int)m, x = spot.x, y = target.centre.y - target.half.y + spot.height, z = spot.z, yaw = spot.yaw });
+        }
+    }
+
+    // A pile's box in the world: centre, half sizes along its own axes, and its turn, from its view's renderers (its spot alone if it has none).
+    public static (bool exists, bool isWell, Vector3 centre, Vector3 half, float yaw) BoxOf(int id)
+    {
+        WoodPileState p = Pile(id);
+        if (p == null)
+            return (false, false, Vector3.zero, Vector3.zero, 0f);
+        bool well = p.kind == PileKind.DrilledWell;
+        GameObject view = WoodManager.Instance != null ? WoodManager.Instance.ViewOf(id) : null;
+        if (view == null)
+            return (true, well, p.position, new Vector3(0.5f, 0.5f, 0.5f), p.yaw);
+        Transform t = view.transform;
+        bool any = false;
+        Bounds local = new Bounds();
+        foreach (Renderer r in view.GetComponentsInChildren<Renderer>())
+        {
+            if (r is ParticleSystemRenderer || r is LineRenderer)
+                continue;
+            Bounds b = r.bounds;
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 corner = b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                Vector3 l = Quaternion.Inverse(t.rotation) * (corner - t.position);
+                if (!any)
+                    local = new Bounds(l, Vector3.zero);
+                else
+                    local.Encapsulate(l);
+                any = true;
+            }
+        }
+        if (!any)
+            return (true, well, p.position, new Vector3(0.5f, 0.5f, 0.5f), p.yaw);
+        return (true, well, t.position + t.rotation * local.center, local.extents, t.eulerAngles.y);
+    }
+
+    public PanelFit PanelOf(int buildingId) => state.panels.Find(p => p.buildingId == buildingId);
+
+    // Fits a building's panel (one each). The caller has taken the part from the pack.
+    public bool FitPanel(WoodPileState building, UtilityRules.Mount m, Vector3 at, float yaw)
+    {
+        if (building == null || PanelOf(building.id) != null)
+            return false;
+        state.panels.Add(new PanelFit { buildingId = building.id, mount = (int)m, x = at.x, y = at.y, z = at.z, yaw = yaw });
+        Changed?.Invoke();
+        return true;
+    }
+
+    public void RemovePanel(int buildingId)
+    {
+        if (state.panels.RemoveAll(p => p.buildingId == buildingId) > 0)
+            Changed?.Invoke();
+    }
+
+    // A run laid in a trench (Earthworks): from the shed to the building, live once the trench is filled.
+    public void AddTrenchRun(int shedId, int targetId, float metres, int trenchId)
+    {
+        if (state.wires.Exists(w => w.trenchId == trenchId && trenchId != 0))
+            return;
+        state.wires.Add(new WireRun { shedId = shedId, targetId = targetId, metres = metres, trenchId = trenchId });
+        RefreshLights();
+        Changed?.Invoke();
+    }
+
+    // A trench filled or emptied: the lights and the panel words follow.
+    public void RunsChanged()
+    {
+        RefreshLights();
+        Changed?.Invoke();
+    }
 
     // Slice E2: watt-hours used by something that runs only part of the hour (the pump, the Electric Heater, the controller and its fan), added to the next hour's load.
     public void AddLoadWh(float wh)
@@ -106,7 +231,7 @@ public class PowerManager : MonoBehaviour, ISaveable
         foreach (WireRun w in state.wires)
         {
             WoodPileState t = Pile(w.targetId);
-            if (t != null && lights)
+            if (t != null && lights && IsLive(w))
                 watts += LightWatts(t.kind);
         }
         return watts;
@@ -182,9 +307,8 @@ public class PowerManager : MonoBehaviour, ISaveable
     void RunHour()
     {
         WoodPileState shed = Shed;
-        // Wires to things that are gone are taken off the list.
-        state.wires.RemoveAll(w => Pile(w.targetId) == null || Pile(w.shedId) == null);
-        state.pipes.RemoveAll(w => Pile(w.targetId) == null || Pile(w.shedId) == null);
+        // Wires and pipes to things that are gone are taken off the list, and the panels of buildings that are gone.
+        Prune(state, id => Pile(id) != null);
         if (shed == null)
         {
             state.powered = false;
@@ -240,7 +364,7 @@ public class PowerManager : MonoBehaviour, ISaveable
         foreach (WireRun w in state.wires)
         {
             WoodPileState t = Pile(w.targetId);
-            if (t == null || !on)
+            if (t == null || !on || !IsLive(w))
                 continue;
             keep.Add(t.id);
             if (!lights.TryGetValue(t.id, out GameObject go) || go == null)
@@ -274,73 +398,14 @@ public class PowerManager : MonoBehaviour, ISaveable
 
     // --- Wiring ---
 
-    public void StartWiring(WoodPileState shed)
-    {
-        PipingFrom = null;
-        WiringFrom = shed;
-        ToolStatus.Flash("Laying cable from the Power Shed - press E on a building to wire it; R at the shed to stop", 5f);
-    }
-
-    public static void StopWiring() => WiringFrom = null;
-
     void UpdateWiring()
     {
-        if (PipingFrom != null)
-        {
-            if (Pile(PipingFrom.id) == null || GameManager.Instance.State != GameState.Playing)
-                PipingFrom = null;
-            else
-                ToolStatus.Report($"Laying pipe from the Drilled Well  ({Carried(PoweredRules.PipeId)} ft of PEX Pipe carried)  -  E on a Hose Bib, Hose Reel or Sink to plumb it, R at the well to stop");
-        }
-        if (WiringFrom == null)
+        if (PipingFrom == null)
             return;
-        if (Pile(WiringFrom.id) == null || GameManager.Instance.State != GameState.Playing)
-        {
-            WiringFrom = null;
-            return;
-        }
-        int carried = InventoryManager.Instance != null ? InventoryManager.Instance.Player.Count(PowerRules.CableId) : 0;
-        ToolStatus.Report($"Laying cable from the Power Shed  ({carried} ft of Buried Cable carried)  -  E on a building to wire it, R at the shed to stop");
-    }
-
-    // E on something while laying cable: wires it if it can be. Returns whether E was used.
-    public bool TryWire(WoodPileState target)
-    {
-        if (WiringFrom == null || target == null || target.id == WiringFrom.id)
-            return false;
-        if (!WireableNow(target))
-        {
-            ToolStatus.Flash($"Nothing to power at the {WoodManager.PileName(target.kind)} yet", 3f);
-            return true;
-        }
-        if (IsWired(target))
-        {
-            ToolStatus.Flash($"The {WoodManager.PileName(target.kind)} is wired already", 3f);
-            return true;
-        }
-        float metres = Vector3.Distance(WiringFrom.position, target.position);
-        if (metres > PowerRules.MaxRunMetres)
-        {
-            ToolStatus.Flash($"Too far - {metres:0} m; a run can be up to {PowerRules.MaxRunMetres:0} m", 3f);
-            return true;
-        }
-        int feet = PowerRules.CableFeet(metres);
-        InventoryManager inventory = InventoryManager.Instance;
-        int carried = inventory != null ? inventory.Player.Count(PowerRules.CableId) : 0;
-        if (carried < feet)
-        {
-            ToolStatus.Flash($"That run needs {PowerRules.CableNeeded(feet)} - you carry {carried} ft", 3.5f);
-            return true;
-        }
-        inventory.RemoveFromPlayer(PowerRules.CableId, feet);
-        state.wires.Add(new WireRun { shedId = WiringFrom.id, targetId = target.id, metres = metres });
-        DrawTrench(state.wires[state.wires.Count - 1], CableColour);
-        ToolStatus.Flash($"Wired the {WoodManager.PileName(target.kind)} - {feet} ft of cable buried", 3.5f);
-        if (JournalManager.Instance != null)
-            JournalManager.Instance.NoteHappening(KnowHowRules.Happening.PowerShedPlaced);
-        RefreshLights();
-        Changed?.Invoke();
-        return true;
+        if (Pile(PipingFrom.id) == null || GameManager.Instance.State != GameState.Playing)
+            PipingFrom = null;
+        else
+            ToolStatus.Report($"Laying pipe from the Drilled Well  ({Carried(PoweredRules.PipeId)} ft of PEX Pipe carried)  -  E on a Hose Bib, Hose Reel or Sink to plumb it, R at the well to stop");
     }
 
     // The electrician (E4) runs the cable: no cable from the pack (it was billed by the foot).
@@ -350,7 +415,7 @@ public class PowerManager : MonoBehaviour, ISaveable
             return;
         var run = new WireRun { shedId = shed.id, targetId = target.id, metres = Vector3.Distance(shed.position, target.position) };
         state.wires.Add(run);
-        DrawTrench(run, CableColour);
+        Migrate(state, BoxOf);   // and fits its panel
         RefreshLights();
         Changed?.Invoke();
     }
@@ -364,7 +429,6 @@ public class PowerManager : MonoBehaviour, ISaveable
 
     public void StartPiping(WoodPileState well)
     {
-        WiringFrom = null;
         PipingFrom = well;
         ToolStatus.Flash("Laying pipe from the Drilled Well - press E on a Hose Bib, Hose Reel or Sink to plumb it; R at the well to stop", 5f);
     }
@@ -390,11 +454,9 @@ public class PowerManager : MonoBehaviour, ISaveable
         return run != null ? run.metres : 0f;
     }
 
-    // E while laying cable or pipe: connects the thing aimed at if it can be. Returns whether E was used.
+    // E while laying pipe: connects the thing aimed at if it can be. Returns whether E was used.
     public bool TryConnect(WoodPileState target)
     {
-        if (WiringFrom != null)
-            return TryWire(target);
         if (PipingFrom != null)
             return TryPipe(target);
         return false;
@@ -441,7 +503,7 @@ public class PowerManager : MonoBehaviour, ISaveable
 
     // --- The trench lines ---
 
-    static readonly Color CableColour = new Color(0.26f, 0.19f, 0.12f), PipeColour = new Color(0.2f, 0.22f, 0.26f);
+    static readonly Color PipeColour = new Color(0.2f, 0.22f, 0.26f);
 
     readonly List<GameObject> trenches = new List<GameObject>();
 
@@ -451,8 +513,7 @@ public class PowerManager : MonoBehaviour, ISaveable
             if (t != null)
                 Destroy(t);
         trenches.Clear();
-        foreach (WireRun w in state.wires)
-            DrawTrench(w, CableColour);
+        // Wire runs are no longer painted on the grass (2026-12-27): new ones show in their trench, old ones are simply buried.
         foreach (WireRun p in state.pipes)
             DrawTrench(p, PipeColour);
     }
@@ -492,7 +553,6 @@ public class PowerManager : MonoBehaviour, ISaveable
     {
         state = new PowerState();
         lastHour = -1;
-        WiringFrom = null;
         PipingFrom = null;
         foreach (var pair in lights)
             if (pair.Value != null)
@@ -506,10 +566,7 @@ public class PowerManager : MonoBehaviour, ISaveable
     {
         ResetPower();
         state = data ?? new PowerState();
-        if (state.wires == null)
-            state.wires = new List<WireRun>();
-        if (state.pipes == null)
-            state.pipes = new List<WireRun>();
+        Normalize(state);
         pendingDraw = true;
     }
 
@@ -521,8 +578,12 @@ public class PowerManager : MonoBehaviour, ISaveable
         if (pendingDraw && WoodManager.Instance != null && GameManager.Instance != null && GameManager.Instance.State == GameState.Playing)
         {
             pendingDraw = false;
+            int before = state.panels.Count;
+            Migrate(state, BoxOf);   // a save from before trenches: every building already wired gets its panel (2026-12-27)
             DrawTrenches();
             RefreshLights();
+            if (state.panels.Count != before)
+                Changed?.Invoke();
         }
     }
 

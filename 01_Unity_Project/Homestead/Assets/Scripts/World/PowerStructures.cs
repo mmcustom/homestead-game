@@ -47,7 +47,7 @@ public static class PowerStructures
             case PileKind.PowerShed:
                 if (Carried(PowerRules.BatteryId) > 0 && s.Count(PowerRules.BatteryId) < PowerRules.BatteriesPerShed)
                     return $"Install Battery Modules  ({Carried(PowerRules.BatteryId)} carried)";
-                return PowerManager.WiringFrom == s ? "Stop laying cable" : $"Lay cable from here  ({Carried(PowerRules.CableId)} ft of Buried Cable carried)";
+                return "How to wire a building";   // buried utilities (2026-12-27): runs go in trenches now; R says how
             case PileKind.SolarRack:
                 return Carried(PowerRules.PanelId) > 0 && s.Count(PowerRules.PanelId) < PowerRules.PanelsPerRack ? $"Mount Solar Panels  ({Carried(PowerRules.PanelId)} carried)" : "";
             case PileKind.Generator:
@@ -105,16 +105,8 @@ public static class PowerStructures
             ToolStatus.Flash($"{(s.kind == PileKind.PowerShed ? "Installed" : s.kind == PileKind.SolarRack ? "Mounted" : "Loaded")} {removed} {ItemDatabase.Get(id)?.DisplayName ?? id} ({s.Count(id)}/{cap})", 2.5f);
             return;
         }
-        if (s.kind == PileKind.PowerShed && PowerManager.Instance != null)
-        {
-            if (PowerManager.WiringFrom == s)
-            {
-                PowerManager.StopWiring();
-                ToolStatus.Flash("Stopped laying cable", 2f);
-            }
-            else
-                PowerManager.Instance.StartWiring(s);
-        }
+        if (s.kind == PileKind.PowerShed)
+            ToolStatus.Flash(PowerRules.DigToWire, 6f);
     }
 
     // --- The look ---

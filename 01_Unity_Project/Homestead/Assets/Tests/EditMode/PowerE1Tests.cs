@@ -103,7 +103,7 @@ public class PowerE1Tests
     {
         Assert.That(PowerRules.CableFeet(10f), Is.EqualTo(33));
         Assert.That(PowerRules.CableFeet(0f), Is.EqualTo(0));
-        Assert.That(PowerRules.CableNeeded(33), Is.EqualTo("33 ft of Buried Cable"));
+        Assert.That(PowerRules.CableNeeded(33), Is.EqualTo("33 ft of Building Wire"));   // renamed for conduit (buried utilities, 2026-12-27)
         Assert.That(PowerRules.Percent(5120f, 2), Is.EqualTo("50%"));
         Assert.That(PowerRules.Kwh(5120f), Is.EqualTo("5.1 kWh"));
     }
