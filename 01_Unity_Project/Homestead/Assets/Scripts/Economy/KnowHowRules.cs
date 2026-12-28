@@ -467,6 +467,10 @@ public static class KnowHowRules
             case PowerRules.CableId: return "1 ft each. Pulled through conduit from the Power Shed to a panel.";
             case UtilityRules.ConduitId: return "A 10 ft stick. Laid in a dug trench from the Power Shed to a panel.";
             case UtilityRules.SweepId: return "A long 90. A run takes two: up out of the trench at each end.";
+            case LightRules.CeilingId: return "An LED ceiling light, 15 W. Mount it from Build (Power) inside a building.";
+            case LightRules.ShopId: return "A 4 ft LED shop light, 40 W, for barns and work rooms. Mount it from Build (Power).";
+            case LightRules.OutdoorId: return "A wall light that comes on at dusk by itself, 15 W. Mount it on an outside wall.";
+            case LightRules.SwitchId: return "Turns a building's lights on and off. Mount it on an inside wall by the door.";
             case UtilityRules.PanelId: return "A building's panel, on an inside wall. Fit it from Build (Power).";
             case UtilityRules.OutdoorPanelId: return "A weatherproof panel for an outside wall. Fit it from Build (Power).";
             case UtilityRules.DisconnectId: return "For the Drilled Well's pump, on a post. Fit it from Build (Power).";

@@ -305,6 +305,11 @@ public static class MarketCatalog
         Row(UtilityRules.PanelId, MarketGroup.Stocked, UtilityRules.PanelCents, MarketKind.Stocked),
         Row(UtilityRules.OutdoorPanelId, MarketGroup.Stocked, UtilityRules.OutdoorPanelCents, MarketKind.Stocked),
         Row(UtilityRules.DisconnectId, MarketGroup.Stocked, UtilityRules.DisconnectCents, MarketKind.Stocked),
+        // Light fixtures (2026-12-28): a powered building is dark until these are mounted (LightRules has the prices).
+        Row(LightRules.CeilingId, MarketGroup.Stocked, LightRules.CeilingCents, MarketKind.Stocked),
+        Row(LightRules.ShopId, MarketGroup.Stocked, LightRules.ShopCents, MarketKind.Stocked),
+        Row(LightRules.OutdoorId, MarketGroup.Stocked, LightRules.OutdoorCents, MarketKind.Stocked),
+        Row(LightRules.SwitchId, MarketGroup.Stocked, LightRules.SwitchCents, MarketKind.Stocked),
         // Powered upgrades E2 (2026-11-28).
         Row(PoweredRules.ControllerId, MarketGroup.Stocked, PoweredRules.ControllerCents, MarketKind.Stocked),
         Row(PoweredRules.HeaterId, MarketGroup.Stocked, PoweredRules.HeaterCents, MarketKind.Stocked),

@@ -1294,6 +1294,34 @@ MonoBehaviour:
     kind: 0
     seasonalBuy: 0
     sellCents: 0
+  - itemId: light_ceiling
+    group: 7
+    pool: light_ceiling
+    baseCents: 2500
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: light_shop
+    group: 7
+    pool: light_shop
+    baseCents: 4000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: light_outdoor
+    group: 7
+    pool: light_outdoor
+    baseCents: 3000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: light_switch
+    group: 7
+    pool: light_switch
+    baseCents: 300
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
   - itemId: thermostat_controller
     group: 7
     pool: thermostat_controller
