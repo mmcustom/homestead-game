@@ -82,7 +82,7 @@ public class FishingManager : MonoBehaviour
     // Which water a point is in: the spring pool holds no fish, the pond zone is the pond, the rest is creek.
     public static FishWater WaterAt(WaterSource source, Vector3 point)
     {
-        if (source == null)
+        if (source == null || source.IsDug) // no fish live in a dug pond yet (dug ponds, 2026-12-29)
             return FishWater.None;
         string zone = source.ZoneAt(point);
         if (zone == null)

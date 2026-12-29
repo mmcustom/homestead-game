@@ -155,6 +155,11 @@ public class TrapSetter : MonoBehaviour
         WaterSource water = surface != null ? surface.GetComponentInParent<WaterSource>() : null;
         if (type == TrapType.FishTrap)
         {
+            if (water != null && water.IsDug)
+            {
+                reason = "No fish live in a dug pond yet."; // dug ponds, 2026-12-29 (Claude's call)
+                return false;
+            }
             if (water == null || FishingManager.WaterAt(water, point) == FishWater.None)
             {
                 reason = water == null ? $"{name} — aim at water close by" : "Too shallow for fish here";

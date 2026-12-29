@@ -175,7 +175,7 @@ public class PondManager : MonoBehaviour, ISaveable
     // Every pond zone of the property's water gets a level (full), so a pond nobody has looked at still dries.
     void RefreshKnownPonds()
     {
-        WaterSource source = FindAnyObjectByType<WaterSource>();
+        WaterSource source = WaterSource.Property;
         if (source == null)
             return;
         foreach (WaterSource.QualityZone zone in source.Zones)
@@ -247,6 +247,9 @@ public class PondManager : MonoBehaviour, ISaveable
     }
 
     public bool IsDug(string pond) => pond != null && dugPonds.Contains(pond);
+
+    // Whether a pond has a level of its own (a pond with none reads full).
+    public bool HasLevel(string pond) => pond != null && levels.ContainsKey(pond);
 
     // A dug pond that is gone: its level, overflow and mark go with it.
     public void Forget(string pond)
@@ -352,7 +355,7 @@ public class PondManager : MonoBehaviour, ISaveable
     // The pond zone nearest a point (by distance to its centre), or null if the property has none. For the debug keys.
     public static string NearestPond(Vector3 position)
     {
-        WaterSource source = FindAnyObjectByType<WaterSource>();
+        WaterSource source = WaterSource.Property;
         if (source == null)
             return null;
         string best = null;
