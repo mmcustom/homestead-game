@@ -118,6 +118,35 @@ public class PondRulesTests
         Assert.That(PondRules.RainVolume(4f, 10f, 2f), Is.EqualTo(0.12f).Within(0.0001f));
     }
 
+    // --- The water's surface (Task 4) ---
+
+    [Test]
+    public void BowlSurfaceCoversItsCells()
+    {
+        var g = Grid(15, 15, (x, z) => Ground, Hole(4, 10, 4, 10, 1f));
+        var b = Find(g)[0];
+        var (vertices, triangles) = PondRules.SurfaceMesh(b, g.w, 9.6f);
+        Assert.That(triangles.Count, Is.EqualTo(64 * 2 * 3));
+        foreach (var v in vertices)
+            Assert.That(v.y, Is.EqualTo(9.6f));
+        Assert.That(vertices.Count, Is.EqualTo(9 * 9)); // shared between quads
+    }
+
+    [Test]
+    public void NoQuadOverLowerGroundBeyondTheRim()
+    {
+        var g = Grid(15, 15, (x, z) => Ground + 0.2f * x, (x, z) => x >= 4 && x <= 10 && z >= 4 && z <= 10 ? 1.2f : 0f);
+        var b = Find(g)[0];
+        var inPond = new HashSet<int>(b.points);
+        var (vertices, triangles) = PondRules.SurfaceMesh(b, g.w, b.spill);
+        for (int t = 0; t < triangles.Count; t++)
+        {
+            var v = vertices[triangles[t]];
+            int x = (int)Math.Round(v.x / PondRules.Cell), z = (int)Math.Round(v.z / PondRules.Cell);
+            Assert.That(inPond.Contains(z * g.w + x) || g[x, z] >= b.spill - 0.0001f, Is.True, $"corner {x},{z} below the water outside the pond");
+        }
+    }
+
     [Test]
     public void HeapSplitsOneIntoTwo()
     {

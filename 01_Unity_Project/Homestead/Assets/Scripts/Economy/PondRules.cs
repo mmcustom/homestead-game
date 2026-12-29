@@ -142,6 +142,124 @@ public static class PondRules
     // One hour's rain into a pond: what falls on it and on the ground draining into it (catchmentPerArea times its own area; 2 by the design).
     public static float RainVolume(float mmPerHour, float area, float catchmentPerArea) => mmPerHour / 1000f * area * (1f + catchmentPerArea);
 
+    // --- Keeping the water when the ground changes (cells are world height-point indices) ---
+
+    public const float MatchWithin = 3f; // a saved pond is matched to the pond whose lowest point is within 3 m of its own
+
+    // The ponds after a change, each with its name and water: a new pond takes the water of every old pond sharing cells with it (an old pond split
+    // between new ones shares its water by how many cells each takes); the old pond it shares most with gives it its name; a pond sharing nothing is
+    // new, empty, and takes the next number. Old ponds sharing nothing are gone with their water.
+    public static List<(string name, float volume)> CarryWater(List<(string name, HashSet<int> cells, float volume)> before, List<HashSet<int>> after,
+        ref int nextNumber)
+    {
+        var overlap = new int[before.Count, after.Count];
+        var shared = new int[before.Count];
+        for (int o = 0; o < before.Count; o++)
+            for (int n = 0; n < after.Count; n++)
+            {
+                int count = 0;
+                foreach (int c in after[n])
+                    if (before[o].cells.Contains(c))
+                        count++;
+                overlap[o, n] = count;
+                shared[o] += count;
+            }
+
+        var result = new (string name, float volume)[after.Count];
+        var named = new HashSet<string>();
+        var order = new List<int>();
+        for (int n = 0; n < after.Count; n++)
+            order.Add(n);
+        order.Sort((a, b) => after[b].Count.CompareTo(after[a].Count)); // the biggest new pond keeps the old name
+        foreach (int n in order)
+        {
+            float volume = 0f;
+            string name = null;
+            int best = 0;
+            for (int o = 0; o < before.Count; o++)
+            {
+                if (overlap[o, n] == 0)
+                    continue;
+                volume += before[o].volume * overlap[o, n] / shared[o];
+                if (overlap[o, n] > best && !named.Contains(before[o].name))
+                {
+                    best = overlap[o, n];
+                    name = before[o].name;
+                }
+            }
+            if (name == null)
+                name = "Dug pond " + nextNumber++;
+            named.Add(name);
+            result[n] = (name, volume);
+        }
+        return new List<(string name, float volume)>(result);
+    }
+
+    // The saved pond whose lowest point is nearest this one's and within MatchWithin, or -1.
+    public static int MatchSaved(List<(string name, int lowestWorld)> saved, int lowestWorld, int resolution)
+    {
+        int found = -1;
+        double best = double.MaxValue;
+        int x = lowestWorld % resolution, z = lowestWorld / resolution;
+        for (int i = 0; i < saved.Count; i++)
+        {
+            int sx = saved[i].lowestWorld % resolution, sz = saved[i].lowestWorld / resolution;
+            double d = Math.Sqrt((sx - x) * (sx - x) + (sz - z) * (sz - z)) * Cell;
+            if (d <= MatchWithin && d < best)
+            {
+                best = d;
+                found = i;
+            }
+        }
+        return found;
+    }
+
+    // --- The water's surface ---
+
+    // A flat surface at waterHeight over every grid cell (x..x+1, z..z+1) with a corner in the pond, in window-local metres, vertices shared, faces up.
+    // No shoreline cutting: the ground hides the surface wherever it stands above the water, and the 8-connected flood leaves no covered corner below
+    // the water outside the pond.
+    public static (List<(float x, float y, float z)> vertices, List<int> triangles) SurfaceMesh(Basin b, int width, float waterHeight)
+    {
+        var cells = new HashSet<int>();
+        foreach (int i in b.points)
+        {
+            int px = i % width, pz = i / width;
+            for (int dz = -1; dz <= 0; dz++)
+                for (int dx = -1; dx <= 0; dx++)
+                {
+                    int cx = px + dx, cz = pz + dz;
+                    if (cx >= 0 && cz >= 0 && cx < width - 1)
+                        cells.Add(cz * width + cx);
+                }
+        }
+        var vertices = new List<(float x, float y, float z)>();
+        var triangles = new List<int>();
+        var index = new Dictionary<int, int>();
+        int Vertex(int x, int z)
+        {
+            int key = z * width + x;
+            if (!index.TryGetValue(key, out int v))
+            {
+                v = vertices.Count;
+                index[key] = v;
+                vertices.Add((x * Cell, waterHeight, z * Cell));
+            }
+            return v;
+        }
+        var ordered = new List<int>(cells);
+        ordered.Sort();
+        foreach (int c in ordered)
+        {
+            int x = c % width, z = c / width;
+            int a = Vertex(x, z), bb = Vertex(x + 1, z), cc = Vertex(x + 1, z + 1), d = Vertex(x, z + 1);
+            // clockwise seen from above, so the face looks up in Unity
+            triangles.Add(a); triangles.Add(d); triangles.Add(cc);
+            triangles.Add(a); triangles.Add(cc); triangles.Add(bb);
+        }
+        return (vertices, triangles);
+    }
+
     // A small binary min-heap of (height, index): the flood's queue.
     sealed class MinHeap
     {
