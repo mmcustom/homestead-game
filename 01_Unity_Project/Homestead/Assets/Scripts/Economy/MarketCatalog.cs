@@ -314,6 +314,8 @@ public static class MarketCatalog
             Row(LightRules.ThreeWayId, MarketGroup.Stocked, LightRules.ThreeWayCents, MarketKind.Stocked),
             Row(LightWiring.Cable2Id, MarketGroup.Stocked, LightWiring.Cable2CentsPerFoot, MarketKind.Stocked),
             Row(LightWiring.Cable3Id, MarketGroup.Stocked, LightWiring.Cable3CentsPerFoot, MarketKind.Stocked),
+            // Water pipe in trenches (2026-12-29): one kit of PEX fittings and a shut-off valve for each water run.
+            Row(WaterRules.FittingsKitId, MarketGroup.Stocked, WaterRules.FittingsKitCents, MarketKind.Stocked),
         // Powered upgrades E2 (2026-11-28).
         Row(PoweredRules.ControllerId, MarketGroup.Stocked, PoweredRules.ControllerCents, MarketKind.Stocked),
         Row(PoweredRules.HeaterId, MarketGroup.Stocked, PoweredRules.HeaterCents, MarketKind.Stocked),

@@ -299,10 +299,8 @@ public class PlayerController : MonoBehaviour, ISaveable
             GetDown();
         if (!placing && focus != null && interactAction.WasPressedThisFrame())
         {
-            // Laying pipe from a Drilled Well (E2): E on a fitting or sink plumbs it instead. (Cable goes in trenches now, 2026-12-27.)
-            WoodPileState wireTo = focus is PlacedStructure ps ? ps.State : focus is WoodPile wp ? wp.State : null;
-            if (PowerManager.PipingFrom == null || PowerManager.Instance == null || !PowerManager.Instance.TryConnect(wireTo))
-                focus.Interact(this);
+            // Cable and pipe both go in trenches now (2026-12-27, 2026-12-29), so E is always the thing's own.
+            focus.Interact(this);
             ToolEvents.RaiseReach(); // new hands H1: the hand reaches for it
         }
         else if (!placing && focus is ISecondaryInteractable secondary && interactAltAction != null &&

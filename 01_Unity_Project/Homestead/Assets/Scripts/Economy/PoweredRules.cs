@@ -92,7 +92,8 @@ public static class PoweredRules
     public static string WellPumpLine(bool fitted, bool wired, bool powered) =>
         !fitted ? "" : !wired ? "pump fitted - wire the well to the Power Shed" : powered ? "pump on: running water to its pipes" : "pump has no power - pump by hand";
     public static string FitPumpPrompt(int carried) => carried > 0 ? "Fit the Well Pump and pressure tank" : "";
-    public static string PipePrompt(bool laying, int feet) => laying ? "Stop laying pipe" : $"Lay pipe from here  ({feet} ft of PEX Pipe carried)";
+    public const string PipePrompt = "Lay out a water run to a fitting";   // in a pipe trench since 2026-12-29
+    public const string TeePrompt = "Run water from here to another fitting";
 
     public static string SinkHeader(bool piped, bool flowing, int litres) =>
         $"{SinkName} - {(!piped ? "no pipe yet - lay PEX Pipe from a Drilled Well with a pump" : flowing ? $"running water ({litres} L in the well)" : "no water: the well pump has no power")}";

@@ -113,7 +113,7 @@ public class PoweredE2Tests
         Assert.That(vents, Is.LessThan(controller), "after the wax openers");
         Assert.That(controller, Is.LessThan(heat), "before the heat it sets");
         string power = SourceText("Scripts/Managers/PowerManager.cs");
-        Assert.That(power, Does.Contain("public bool TryPipe(WoodPileState target)"));
+        Assert.That(power, Does.Contain("public void AddTrenchPipe("), "pipe goes in trenches now (water pipe in trenches, 2026-12-29)");
         Assert.That(power, Does.Contain("float load = LoadWattsNow() + state.pendingWh;"), "the pump and heaters count in the hour");
         string water = SourceText("Scripts/World/WateringFittings.cs");
         Assert.That(water, Does.Contain("PoweredUpgrades.PumpedSource(fitting)"), "a plumbed fitting draws from the pumped well first");

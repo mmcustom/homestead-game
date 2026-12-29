@@ -21,6 +21,7 @@ public class TrenchStaking : MonoBehaviour
     public static bool Active => instance != null && (instance.staking || Time.frameCount <= instance.endedFrame + 1);
 
     bool staking, fromSource;
+    TrenchRules.Kind kind = TrenchRules.Kind.Cable;   // a pipe trench for a water run (2026-12-29)
     int beganFrame = -10, endedFrame = -10;
     int at;
     List<(int source, int target)> pairs = new List<(int source, int target)>();
@@ -127,7 +128,7 @@ public class TrenchStaking : MonoBehaviour
             ToolStatus.Flash(why, 3f);
             return;
         }
-        Start(found.ConvertAll(s => (s, targetId)), false);
+        Start(found.ConvertAll(s => (s, targetId)), false, TrenchRules.Kind.Cable);
     }
 
     // R on a powered building's panel or at the Power Shed: a run from it, to the nearest building with its panel fitted (Q the next). False when there
@@ -147,11 +148,43 @@ public class TrenchStaking : MonoBehaviour
         List<int> targets = TargetsFor(sourceId, TargetCandidates(sourceId));
         if (targets.Count == 0)
             return false;
-        Start(targets.ConvertAll(t => (sourceId, t)), true);
+        Start(targets.ConvertAll(t => (sourceId, t)), true, TrenchRules.Kind.Cable);
         return true;
     }
 
-    static void Start(List<(int source, int target)> pairs, bool fromSource)
+    // Water pipe in trenches (2026-12-29; Mike: "run with it"): R at the Drilled Well (its pump fitted) or at a sink with water stakes a pipe trench to
+    // the nearest fitting waiting for water (Q the next). False when none is waiting (the caller says so).
+    public static bool BeginPipeFrom(int sourceId)
+    {
+        Earthworks works = Earthworks.Instance;
+        PowerManager power = PowerManager.Instance;
+        WoodManager wood = WoodManager.Instance;
+        if (works == null || power == null || wood == null)
+            return false;
+        if (Earthworks.PipeSource != null && !Earthworks.PipeSource(sourceId))
+        {
+            ToolStatus.Flash(WaterRules.NoWater(NameOf(sourceId)), 3f);
+            return true;
+        }
+        var source = PowerManager.BoxOf(sourceId);
+        var found = new List<(int id, float distance)>();
+        foreach (WoodPileState p in wood.Piles)
+        {
+            if (p.id == sourceId || !PowerManager.Pipeable(p.kind) || PowerManager.HasTrenchPipeIn(power.State, p.id) || works.TrenchStakedTo(p.id) != null)
+                continue;
+            var box = PowerManager.BoxOf(p.id);
+            float d = Vector2.Distance(new Vector2(box.centre.x, box.centre.z), new Vector2(source.centre.x, source.centre.z));
+            if (d <= TrenchRules.MaxLength)
+                found.Add((p.id, d));
+        }
+        if (found.Count == 0)
+            return false;
+        found.Sort((a, b) => a.distance.CompareTo(b.distance));
+        Start(found.ConvertAll(f => (sourceId, f.id)), true, TrenchRules.Kind.Pipe);
+        return true;
+    }
+
+    static void Start(List<(int source, int target)> pairs, bool fromSource, TrenchRules.Kind kind)
     {
         if (instance == null)
         {
@@ -161,6 +194,7 @@ public class TrenchStaking : MonoBehaviour
         }
         instance.pairs = pairs;
         instance.fromSource = fromSource;
+        instance.kind = kind;
         instance.at = 0;
         instance.staking = true;
         instance.beganFrame = Time.frameCount;
@@ -170,7 +204,9 @@ public class TrenchStaking : MonoBehaviour
 
     void Reroute()
     {
-        route = Earthworks.Instance.RouteBetween(pairs[at].source, pairs[at].target, out problem);
+        route = kind == TrenchRules.Kind.Pipe
+            ? Earthworks.Instance.RouteFor(pairs[at].source, pairs[at].target, out problem, kind)
+            : Earthworks.Instance.RouteBetween(pairs[at].source, pairs[at].target, out problem);
         Draw();
     }
 
@@ -286,10 +322,11 @@ public class TrenchStaking : MonoBehaviour
 
         string from = NameOf(pairs[at].source), to = NameOf(pairs[at].target);
         int bends = route != null ? Mathf.Max(0, route.Count - 2) : 0;
+        string what = kind == TrenchRules.Kind.Pipe ? "Pipe trench (1.0 m)" : "Trench";
         string head = route != null
-            ? $"Trench from the {from} to the {to}: {TrenchRules.Length(route):0.0} m, {bends} bend{(bends == 1 ? "" : "s")}"
-            : $"Trench from the {from} to the {to} - {problem}";
-        ToolStatus.Report(head + "\n" + (fromSource ? KeysFrom : Keys), -1f, true, true);
+            ? $"{what} from the {from} to the {to}: {TrenchRules.Length(route):0.0} m, {bends} bend{(bends == 1 ? "" : "s")}"
+            : $"{what} from the {from} to the {to} - {problem}";
+        ToolStatus.Report(head + "\n" + (kind == TrenchRules.Kind.Pipe ? WaterRules.KeysFrom : fromSource ? KeysFrom : Keys), -1f, true, true);
 
         if (!settled || mouse == null || !mouse.leftButton.wasPressedThisFrame)
             return;
@@ -298,7 +335,7 @@ public class TrenchStaking : MonoBehaviour
             ToolStatus.Flash(problem, 2.5f);
             return;
         }
-        Earthworks.Instance.AddRoutedTrench(TrenchRules.Kind.Cable, new List<(float x, float z)>(route), pairs[at].source, pairs[at].target);
+        Earthworks.Instance.AddRoutedTrench(kind, new List<(float x, float z)>(route), pairs[at].source, pairs[at].target);
         End($"Trench staked out ({TrenchRules.Length(route):0} m) - dig it a metre at a time: Shovel, hold click on the line.");
     }
 }

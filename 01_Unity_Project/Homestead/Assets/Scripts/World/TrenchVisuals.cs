@@ -91,6 +91,8 @@ public class TrenchVisuals : MonoBehaviour
             DrawStretches(root.transform, t, trench);
             if (trench.laid == "conduit")
                 DrawRun(root.transform, t, trench);
+            if (trench.piped)
+                DrawPex(root.transform, t, trench);
         }
         if (spoilsPending)
         {
@@ -181,6 +183,55 @@ public class TrenchVisuals : MonoBehaviour
     public const string ConduitArt = "Art/util_conduit", SweepArt = "Art/util_sweep90", StrutArt = "Art/util_strut";
     const float ConduitRadius = 0.017f;   // 1 in Schedule 40: 1.315 in outside
     static readonly Color Pvc = new Color(0.62f, 0.63f, 0.64f), Steel = new Color(0.55f, 0.56f, 0.58f);
+
+    // The PEX in a pipe trench (water pipe in trenches, 2026-12-29): blue 1 in pipe along the open stretches' floor, and a stub-up out of the ground at
+    // each end (WaterRules.StubUpMetres above it).
+    static readonly Color PexBlue = new Color(0.16f, 0.36f, 0.78f);
+    const float PexRadius = 0.0143f;   // 1 in PEX: 1.125 in outside
+
+    static void DrawPex(Transform root, Terrain t, TrenchSave trench)
+    {
+        var run = new GameObject("Pex Run").transform;
+        run.SetParent(root, false);
+        List<TrenchRules.Stretch> stretches = TrenchRules.Stretches(trench.Points);
+        for (int i = 0; i < stretches.Count && i < trench.dug.Count; i++)
+        {
+            if (!trench.dug[i] || trench.filled[i])
+                continue;
+            TrenchRules.Stretch s = stretches[i];
+            Quaternion turn = Quaternion.Euler(0f, s.yaw, 0f);
+            Vector3 centre = new Vector3(s.cx, Earthworks.StretchGround(t, s), s.cz);
+            int n = Mathf.Max(1, Mathf.CeilToInt(s.length / 0.5f));
+            for (int k = 0; k < n; k++)
+            {
+                float z0 = -s.length / 2f + s.length * k / n, z1 = -s.length / 2f + s.length * (k + 1) / n;
+                Vector3 a = centre + turn * new Vector3(0.06f, TrenchRules.FloorY(s, trench.Kind, z0) + PexRadius + 0.01f, z0);
+                Vector3 b = centre + turn * new Vector3(0.06f, TrenchRules.FloorY(s, trench.Kind, z1) + PexRadius + 0.01f, z1);
+                PexLeg(run, a, b);
+            }
+        }
+        foreach (int end in new[] { 0, trench.xs.Count - 1 })
+        {
+            Vector3 top = Ground(t, trench.xs[end], trench.zs[end]);
+            PexLeg(run, top + Vector3.down * TrenchRules.Depth(trench.Kind), top + Vector3.up * WaterRules.StubUpMetres);
+        }
+    }
+
+    static void PexLeg(Transform parent, Vector3 a, Vector3 b)
+    {
+        float length = Vector3.Distance(a, b);
+        if (length < 0.01f)
+            return;
+        GameObject leg = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        leg.name = "PEX";
+        Object.Destroy(leg.GetComponent<Collider>());
+        leg.transform.SetParent(parent, false);
+        leg.transform.SetPositionAndRotation((a + b) * 0.5f, Quaternion.FromToRotation(Vector3.up, (b - a) / length));
+        leg.transform.localScale = new Vector3(PexRadius * 2f, length * 0.5f, PexRadius * 2f);
+        var block = new MaterialPropertyBlock();
+        block.SetColor("_BaseColor", PexBlue);
+        leg.GetComponent<MeshRenderer>().SetPropertyBlock(block);
+    }
 
     static void DrawRun(Transform root, Terrain t, TrenchSave trench)
     {
@@ -441,6 +492,8 @@ public class TrenchStake : MonoBehaviour, IInteractable, ISecondaryInteractable
             if (t == null)
                 return "";
             Earthworks works = Earthworks.Instance;
+            if (t.Kind == TrenchRules.Kind.Pipe && t.plannedTo != 0)
+                return PipePromptFor(t.piped, t.piped ? WaterRules.PipeLaid : works.PipeLayProblem(t.id), Earthworks.NameOf != null ? Earthworks.NameOf(t.plannedTo) : "fitting");
             bool laid = t.laid == "conduit";
             return PromptFor(t.Kind, laid, t.wired, laid ? UtilityRules.Laid : works.LayProblem(t.id), TargetName(works, t));
         }
@@ -467,6 +520,30 @@ public class TrenchStake : MonoBehaviour, IInteractable, ISecondaryInteractable
         return tells ? $"{label}: {layProblem}" : label;
     }
 
+    // A pipe trench's stake (water pipe in trenches, 2026-12-29): E lays the pipe once it is dug; otherwise it says what stands in the way.
+    public static string PipePromptFor(bool piped, string problem, string target)
+    {
+        if (!piped && problem == null)
+            return $"Lay the pipe to the {target}";
+        const string label = "Trench stake (pipe, 1.0 m)";
+        return !piped && problem != UtilityRules.TrenchNotDug ? $"{label}: {problem}" : label;
+    }
+
+    public static string PipeStatusFor(float totalMetres, float dugMetres, float filledMetres, bool piped, string target)
+    {
+        string head = $"Pipe trench to the {target}, {totalMetres:0} m";
+        string fillPart = filledMetres > 0.01f ? $"; {filledMetres:0} of {totalMetres:0} m filled" : "";
+        if (dugMetres <= 0.01f)
+            return $"{head}, not dug yet. Dig it with the Shovel: hold click on the line, a metre at a time.";
+        if (dugMetres < totalMetres - 0.01f)
+            return $"{head}: {dugMetres:0} of {totalMetres:0} m dug. Keep digging with the Shovel.";
+        if (!piped)
+            return $"{head}, all dug{fillPart}. Next: E on a stake lays the PEX and a {WaterRules.FittingsKitName}.";
+        if (filledMetres < totalMetres - 0.01f)
+            return $"{head}, pipe laid{fillPart}. Next: fill it with the Shovel (R) and the water runs.";
+        return $"{head}, pipe laid and filled: the water runs.";
+    }
+
     public bool CanInteract(PlayerController player) => Trench != null;
 
     public void Interact(PlayerController player)
@@ -475,6 +552,11 @@ public class TrenchStake : MonoBehaviour, IInteractable, ISecondaryInteractable
         Earthworks works = Earthworks.Instance;
         if (t == null || works == null)
             return;
+        if (t.Kind == TrenchRules.Kind.Pipe && t.plannedTo != 0)
+        {
+            InteractPipe(t, works);
+            return;
+        }
         bool laid = t.laid == "conduit";
         string why;
         if (!laid && works.LayProblem(t.id) == null)
@@ -498,6 +580,30 @@ public class TrenchStake : MonoBehaviour, IInteractable, ISecondaryInteractable
         // What stands in the way of the next step, when something does (a panel to fit, parts short, the wrong ends).
         string blocker = !laid ? works.LayProblem(t.id) : !t.wired ? works.PullProblem(t.id) : null;
         if (blocker != null && blocker != UtilityRules.TrenchNotDug && dug >= TrenchRules.Length(t.Points) - 0.01f)
+            status += "\n(" + blocker + ")";
+        ToolStatus.Flash(status, 6f);
+    }
+
+    void InteractPipe(TrenchSave t, Earthworks works)
+    {
+        if (!t.piped && works.PipeLayProblem(t.id) == null)
+        {
+            ToolStatus.Flash(works.LayPipe(t.id, out string why) ? WaterRules.PipeLaid : why, 4f);
+            return;
+        }
+        List<TrenchRules.Stretch> stretches = TrenchRules.Stretches(t.Points);
+        float dug = 0f, filled = 0f;
+        for (int i = 0; i < stretches.Count && i < t.dug.Count; i++)
+        {
+            if (t.dug[i])
+                dug += stretches[i].length;
+            if (t.filled[i])
+                filled += stretches[i].length;
+        }
+        float total = TrenchRules.Length(t.Points);
+        string status = PipeStatusFor(total, dug, filled, t.piped, Earthworks.NameOf != null ? Earthworks.NameOf(t.plannedTo) : "fitting");
+        string blocker = t.piped ? null : works.PipeLayProblem(t.id);
+        if (blocker != null && blocker != UtilityRules.TrenchNotDug && dug >= total - 0.01f)
             status += "\n(" + blocker + ")";
         ToolStatus.Flash(status, 6f);
     }

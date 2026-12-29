@@ -33,6 +33,9 @@ public class TrenchSave
     // Auto-routed conduit trenches (2026-12-28): the two buildings a trench was staked between from a panel (plannedFrom feeds plannedTo); 0 for a
     // trench laid out by hand or from an older save, which is joined by its ends as before.
     public int plannedFrom, plannedTo;
+    // Water pipe in trenches (2026-12-29, appended): PEX laid in a pipe trench staked from plannedFrom (the Drilled Well, or a fitting with water) to
+    // the fitting plannedTo. Its water runs once every stretch is filled.
+    public bool piped;
 
     public TrenchRules.Kind Kind => (TrenchRules.Kind)kind;
 
@@ -178,7 +181,7 @@ public class Earthworks : MonoBehaviour, ISaveable
     public void RemoveTrench(int id)
     {
         TrenchSave trench = TrenchById(id);
-        if (trench == null || trench.laid == "conduit")   // a trench carrying a run is never taken up
+        if (trench == null || trench.laid == "conduit" || trench.piped)   // a trench carrying a run (or pipe) is never taken up
             return;
         trenches.Remove(trench);
         if (trench.spoilPileId > 0)
@@ -489,6 +492,81 @@ public class Earthworks : MonoBehaviour, ISaveable
         return true;
     }
 
+    // --- Water pipe in trenches (2026-12-29; Mike: "run with it") ---
+    // Staked from the Drilled Well (its pump fitted) or a fitting with water, to a fitting with none; dug; then E on a stake lays the PEX and a PEX
+    // Fittings Kit; the water runs once every stretch is filled. Hooks replaceable for tests.
+
+    // Whether a pile can give water to a new run: the Drilled Well with its pump fitted, or a fitting whose water runs.
+    public static Func<int, bool> PipeSource = id =>
+    {
+        WoodPileState p = PileState(id);
+        if (p == null || PowerManager.Instance == null)
+            return false;
+        if (p.kind == PileKind.DrilledWell)
+            return PoweredUpgrades.PumpFitted(p);
+        return PowerManager.Instance.PipedWell(p) != null;
+    };
+    // Whether a fitting has its water run in a trench already.
+    public static Func<int, bool> PipeRunTo = id => PowerManager.Instance != null && PowerManager.HasTrenchPipeIn(PowerManager.Instance.State, id);
+    // The water system hears of a laid run: from its source (the well, or the fitting it tees off) to the fitting, along the trench.
+    public static Action<int, int, float, int> AddPipeRun = (source, target, metres, trenchId) =>
+    {
+        if (PowerManager.Instance != null)
+            PowerManager.Instance.AddTrenchPipe(source, target, metres, trenchId);
+    };
+
+    public event Action<int> PipeLaidIn;
+
+    // Why the pipe can't be laid in a trench now (null when it can).
+    public string PipeLayProblem(int trenchId)
+    {
+        TrenchSave t = TrenchById(trenchId);
+        if (t == null)
+            return WaterRules.NoPipeEnds;
+        if (t.piped)
+            return WaterRules.PipeLaid;
+        if (t.Kind != TrenchRules.Kind.Pipe)
+            return WaterRules.CableTrench;
+        if (t.dug.Count == 0 || t.dug.Contains(false) || t.filled.Contains(true))
+            return UtilityRules.TrenchNotDug;
+        if (t.plannedFrom == 0 || t.plannedTo == 0 || BoxOfPile == null || !BoxOfPile(t.plannedFrom).exists || !BoxOfPile(t.plannedTo).exists)
+            return WaterRules.NoPipeEnds;
+        if (PipeSource == null || !PipeSource(t.plannedFrom))
+            return WaterRules.NoWater(NameOf != null ? NameOf(t.plannedFrom) : "well");
+        if (PipeRunTo != null && PipeRunTo(t.plannedTo))
+            return WaterRules.AlreadyPiped(NameOf != null ? NameOf(t.plannedTo) : "fitting");
+        return WaterRules.Missing(WaterRules.PexFeet(TrenchRules.Length(t.Points)), Count(PoweredRules.PipeId), Count(WaterRules.FittingsKitId));
+    }
+
+    public bool LayPipe(int trenchId, out string why)
+    {
+        why = PipeLayProblem(trenchId);
+        if (why != null)
+            return false;
+        TrenchSave t = TrenchById(trenchId);
+        float metres = TrenchRules.Length(t.Points);
+        PartsTake(PoweredRules.PipeId, WaterRules.PexFeet(metres));
+        PartsTake(WaterRules.FittingsKitId, 1);
+        t.piped = true;
+        AddPipeRun?.Invoke(t.plannedFrom, t.plannedTo, metres, t.id);
+        TrenchChanged();
+        PipeLaidIn?.Invoke(t.id);
+        RunsChanged?.Invoke();
+        return true;
+    }
+
+    // A trench's pipe is live once it is laid and every stretch is filled.
+    public bool PipeLive(int trenchId)
+    {
+        TrenchSave t = TrenchById(trenchId);
+        if (t == null || !t.piped || t.filled.Count == 0)
+            return false;
+        foreach (bool f in t.filled)
+            if (!f)
+                return false;
+        return true;
+    }
+
     // --- Digging and filling a trench (T8) ---
 
     public const float OnLineReach = 0.6f;   // the Shovel finds a trench's stretch this near its staked line
@@ -599,8 +677,8 @@ public class Earthworks : MonoBehaviour, ISaveable
         trench.ridgeDays[stretch] = 0f;
         LiftOutOf(s);
         TrenchChanged();
-        if (trench.laid == "conduit")
-            RunsChanged?.Invoke();   // the last stretch filled over a wired run powers its building
+        if (trench.laid == "conduit" || trench.piped)
+            RunsChanged?.Invoke();   // the last stretch filled over a wired run powers its building (or over pipe, waters its fitting)
         return true;
     }
 
@@ -785,7 +863,10 @@ public class Earthworks : MonoBehaviour, ISaveable
     // A cable trench routed from one building's panel to another's (auto-routed conduit trenches, 2026-12-28; Mike: "from panel A to panel B"): each
     // end TrenchEndOut outside the wall nearest its panel (the Power Shed's toward the other building), round anything the layout rules forbid, and
     // checked by RoutedLayoutProblem. Null with why when there is no such line.
-    public List<(float x, float z)> RouteBetween(int sourceId, int targetId, out string problem)
+    // A pipe trench (water pipe in trenches, 2026-12-29) is routed the same way, from the well or fitting to the fitting itself (no panels).
+    public List<(float x, float z)> RouteBetween(int sourceId, int targetId, out string problem) => RouteFor(sourceId, targetId, out problem, TrenchRules.Kind.Cable);
+
+    public List<(float x, float z)> RouteFor(int sourceId, int targetId, out string problem, TrenchRules.Kind kind)
     {
         problem = null;
         var s = BoxOfPile != null ? BoxOfPile(sourceId) : default;
@@ -795,13 +876,14 @@ public class Earthworks : MonoBehaviour, ISaveable
             problem = UtilityRules.NoEnds;
             return null;
         }
-        var panel = PanelSpot != null ? PanelSpot(targetId) : default;
+        bool pipe = kind == TrenchRules.Kind.Pipe;
+        (bool has, float x, float z) panel = pipe ? (true, g.cx, g.cz) : PanelSpot != null ? PanelSpot(targetId) : default;
         if (!panel.has)
         {
             problem = UtilityRules.NoPanel(NameOf != null ? NameOf(targetId) : "building");
             return null;
         }
-        var sourcePanel = PanelSpot != null ? PanelSpot(sourceId) : default;
+        var sourcePanel = !pipe && PanelSpot != null ? PanelSpot(sourceId) : default;
         (float x, float z) toward = sourcePanel.has ? (sourcePanel.x, sourcePanel.z) : (g.cx, g.cz);
         Terrain t = Ground();
         // Review I1: the two buildings' boxes are looked up once, not at every spot the search asks about.
@@ -855,7 +937,7 @@ public class Earthworks : MonoBehaviour, ISaveable
         List<(float x, float z)> points = TrenchRouter.Route(start.Value, end.Value, Blocked, out problem);
         if (points == null)
             return null;
-        problem = RoutedLayoutProblem(TrenchRules.Kind.Cable, points, sourceId, targetId);
+        problem = RoutedLayoutProblem(kind, points, sourceId, targetId);
         return problem == null ? points : null;
     }
 

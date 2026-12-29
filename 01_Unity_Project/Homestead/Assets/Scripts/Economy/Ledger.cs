@@ -154,6 +154,7 @@ public static class LedgerCategories
         { LightRules.CeilingId, LedgerCategory.BuyBuildingMaterials }, { LightRules.ShopId, LedgerCategory.BuyBuildingMaterials },
         { LightRules.OutdoorId, LedgerCategory.BuyBuildingMaterials }, { LightRules.SwitchId, LedgerCategory.BuyBuildingMaterials },
         { LightRules.ThreeWayId, LedgerCategory.BuyBuildingMaterials }, { LightWiring.Cable2Id, LedgerCategory.BuyBuildingMaterials }, { LightWiring.Cable3Id, LedgerCategory.BuyBuildingMaterials },
+        { WaterRules.FittingsKitId, LedgerCategory.BuyBuildingMaterials },
         // Powered upgrades E2 (2026-11-28): the greenhouse gear as other goods (like the stove and heater), the plumbing as building materials.
         { PoweredRules.ControllerId, LedgerCategory.BuyOtherGoods }, { PoweredRules.HeaterId, LedgerCategory.BuyOtherGoods }, { PoweredRules.FanId, LedgerCategory.BuyOtherGoods },
         // Cordless tools E3 (2026-11-28): the tools, their packs and the charger.

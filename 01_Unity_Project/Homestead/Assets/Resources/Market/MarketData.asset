@@ -1343,6 +1343,13 @@ MonoBehaviour:
     kind: 0
     seasonalBuy: 0
     sellCents: 0
+  - itemId: pex_fittings_kit
+    group: 7
+    pool: pex_fittings_kit
+    baseCents: 2500
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
   - itemId: thermostat_controller
     group: 7
     pool: thermostat_controller

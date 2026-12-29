@@ -7,8 +7,8 @@ using UnityEngine.Rendering.HighDefinition;
 // with the world. Every game hour: the Solar Panel Racks' watt-hours by the sun, the sky and their shade; the loads of everything wired to the Power Shed;
 // the Generator by its own switch; the batteries' charge. While the system is powered, wired buildings have their lights on from dusk.
 // Wiring (buried utilities, 2026-12-27): a building is fed by one run of conduit in a dug trench from the shed to the building's panel (Earthworks lays it,
-// UtilityRules has the parts), live once the trench is filled. Runs from before trenches stay live along their straight line. The pipe from a Drilled Well
-// is still laid the E2 way: R at the well, E on a fitting.
+// UtilityRules has the parts), live once the trench is filled. Runs from before trenches stay live along their straight line. Water runs are PEX in
+// pipe trenches too (2026-12-29): R at the Drilled Well stakes one to a fitting.
 public class PowerManager : MonoBehaviour, ISaveable
 {
     public static PowerManager Instance { get; private set; }
@@ -502,7 +502,6 @@ public class PowerManager : MonoBehaviour, ISaveable
     {
         if (Instance != this || GameManager.Instance == null || !GameManager.Instance.InGame || TimeManager.Instance == null || WoodManager.Instance == null)
             return;
-        UpdateWiring();
         long hour = (long)System.Math.Floor(TimeManager.Instance.TotalHours);
         if (lastHour < 0 || hour < lastHour)
             lastHour = hour;
@@ -629,16 +628,6 @@ public class PowerManager : MonoBehaviour, ISaveable
 
     // --- Wiring ---
 
-    void UpdateWiring()
-    {
-        if (PipingFrom == null)
-            return;
-        if (Pile(PipingFrom.id) == null || GameManager.Instance.State != GameState.Playing)
-            PipingFrom = null;
-        else
-            ToolStatus.Report($"Laying pipe from the Drilled Well  ({Carried(PoweredRules.PipeId)} ft of PEX Pipe carried)  -  E on a Hose Bib, Hose Reel or Sink to plumb it, R at the well to stop");
-    }
-
     // The electrician (E4) runs the cable: no cable from the pack (it was billed by the foot).
     public void WireByCrew(WoodPileState shed, WoodPileState target)
     {
@@ -651,32 +640,49 @@ public class PowerManager : MonoBehaviour, ISaveable
         Changed?.Invoke();
     }
 
-    // --- Water lines (slice E2) ---
-
-    // The pipe being laid (null when not): the Drilled Well it starts from.
-    public static WoodPileState PipingFrom { get; private set; }
-
-    static int Carried(string id) => InventoryManager.Instance != null ? InventoryManager.Instance.Player.Count(id) : 0;
-
-    public void StartPiping(WoodPileState well)
-    {
-        PipingFrom = well;
-        ToolStatus.Flash("Laying pipe from the Drilled Well - press E on a Hose Bib, Hose Reel or Sink to plumb it; R at the well to stop", 5f);
-    }
-
-    public static void StopPiping() => PipingFrom = null;
+    // --- Water lines (slice E2; in trenches since 2026-12-29, docs/superpowers/specs/2026-12-29-water-pipe-trenches-design.md) ---
+    // A water run is PEX in a pipe trench (Earthworks.LayPipe), from the Drilled Well or a fitting with water to a fitting. Its WireRun keeps the well it
+    // draws from (shedId) and the trench it lies in; a run from an older save (trenchId 0) counts as buried and always flows.
 
     public static bool Pipeable(PileKind kind) => kind == PileKind.HoseBib || kind == PileKind.HoseReel || kind == PileKind.SinkFaucet || kind == PileKind.SlopSink;
 
     public bool IsPiped(WoodPileState target) => target != null && state.pipes.Exists(p => p.targetId == target.id);
 
-    // The Drilled Well a fitting is plumbed to, or null.
+    public static bool HasTrenchPipeIn(PowerState s, int targetId) => s?.pipes != null && s.pipes.Exists(p => p.targetId == targetId && p.trenchId != 0);
+
+    // Replaceable for tests: whether a trench's pipe is laid and filled, and what it was staked from (the well, or the fitting it tees off).
+    public static Func<int, bool> PipeLiveOf = id => Earthworks.Instance != null && Earthworks.Instance.PipeLive(id);
+    public static Func<int, int> PipeUpstreamOf = id => Earthworks.Instance != null && Earthworks.Instance.TrenchById(id) != null ? Earthworks.Instance.TrenchById(id).plannedFrom : 0;
+
+    // Whether water reaches a fitting: its run is live, and so is every run back to the well.
+    public static bool PipeFlows(PowerState s, int targetId, Func<int, bool> trenchLive, Func<int, int> upstreamOf)
+    {
+        for (int hops = 0; hops < 32; hops++)
+        {
+            WireRun run = s?.pipes?.Find(p => p.targetId == targetId);
+            if (run == null)
+                return false;
+            if (run.trenchId == 0)
+                return true;
+            if (trenchLive == null || !trenchLive(run.trenchId))
+                return false;
+            int up = upstreamOf != null ? upstreamOf(run.trenchId) : 0;
+            if (up == 0 || up == run.shedId)
+                return true;
+            targetId = up;
+        }
+        return false;
+    }
+
+    // The Drilled Well whose water reaches a fitting, or null (no run, or a run not filled in yet).
     public WoodPileState PipedWell(WoodPileState target)
     {
         if (target == null)
             return null;
         WireRun run = state.pipes.Find(p => p.targetId == target.id);
-        return run != null ? Pile(run.shedId) : null;
+        if (run == null || !PipeFlows(state, target.id, PipeLiveOf, PipeUpstreamOf))
+            return null;
+        return Pile(run.shedId);
     }
 
     public float PipeMetres(WoodPileState target)
@@ -685,97 +691,21 @@ public class PowerManager : MonoBehaviour, ISaveable
         return run != null ? run.metres : 0f;
     }
 
-    // E while laying pipe: connects the thing aimed at if it can be. Returns whether E was used.
-    public bool TryConnect(WoodPileState target)
+    // A pipe laid in a trench (Earthworks.LayPipe): from the well or a fitting with water (whose well it draws from) to the fitting; an older straight
+    // run to the same fitting gives way.
+    public void AddTrenchPipe(int sourceId, int targetId, float metres, int trenchId)
     {
-        if (PipingFrom != null)
-            return TryPipe(target);
-        return false;
-    }
-
-    public bool TryPipe(WoodPileState target)
-    {
-        if (PipingFrom == null || target == null || target.id == PipingFrom.id)
-            return false;
-        if (!Pipeable(target.kind))
-        {
-            ToolStatus.Flash(PoweredRules.NotPipeable, 3f);
-            return true;
-        }
-        if (IsPiped(target))
-        {
-            ToolStatus.Flash($"The {WoodManager.PileName(target.kind)} is plumbed already", 3f);
-            return true;
-        }
-        float metres = Vector3.Distance(PipingFrom.position, target.position);
-        if (metres > PoweredRules.MaxPipeMetres)
-        {
-            ToolStatus.Flash($"Too far - {metres:0} m; a pipe run can be up to {PoweredRules.MaxPipeMetres:0} m", 3f);
-            return true;
-        }
-        int feet = PoweredRules.PipeFeet(metres);
-        int carried = Carried(PoweredRules.PipeId);
-        if (carried < feet)
-        {
-            ToolStatus.Flash($"That run needs {feet} ft of PEX Pipe - you carry {carried} ft", 3.5f);
-            return true;
-        }
-        InventoryManager.Instance.RemoveFromPlayer(PoweredRules.PipeId, feet);
-        var run = new WireRun { shedId = PipingFrom.id, targetId = target.id, metres = metres };
-        state.pipes.Add(run);
-        DrawTrench(run, PipeColour);
-        ToolStatus.Flash($"Plumbed the {WoodManager.PileName(target.kind)} - {feet} ft of pipe buried", 3.5f);
+        WoodPileState source = Pile(sourceId);
+        int well = source != null && source.kind == PileKind.DrilledWell ? sourceId
+                 : state.pipes.Find(p => p.targetId == sourceId)?.shedId ?? sourceId;
+        state.pipes.RemoveAll(p => p.targetId == targetId);
+        state.pipes.Add(new WireRun { shedId = well, targetId = targetId, metres = metres, trenchId = trenchId });
         if (JournalManager.Instance != null)
             JournalManager.Instance.NoteHappening(KnowHowRules.Happening.PoweredPlaced);
-        WoodManager.Instance.NotifyChanged(target);
+        WoodPileState target = Pile(targetId);
+        if (target != null && WoodManager.Instance != null)
+            WoodManager.Instance.NotifyChanged(target);
         Changed?.Invoke();
-        return true;
-    }
-
-    // --- The trench lines ---
-
-    static readonly Color PipeColour = new Color(0.2f, 0.22f, 0.26f);
-
-    readonly List<GameObject> trenches = new List<GameObject>();
-
-    void DrawTrenches()
-    {
-        foreach (GameObject t in trenches)
-            if (t != null)
-                Destroy(t);
-        trenches.Clear();
-        // Wire runs are no longer painted on the grass (2026-12-27): new ones show in their trench, old ones are simply buried.
-        foreach (WireRun p in state.pipes)
-            DrawTrench(p, PipeColour);
-    }
-
-    void DrawTrench(WireRun w, Color colour)
-    {
-        WoodPileState a = Pile(w.shedId), b = Pile(w.targetId);
-        if (a == null || b == null)
-            return;
-        var root = new GameObject($"Cable Trench {w.shedId}-{w.targetId}");
-        trenches.Add(root);
-        Terrain terrain = Terrain.activeTerrain;
-        int n = Mathf.Max(1, Mathf.CeilToInt(w.metres / 2f));
-        for (int i = 0; i < n; i++)
-        {
-            Vector3 p0 = Vector3.Lerp(a.position, b.position, i / (float)n), p1 = Vector3.Lerp(a.position, b.position, (i + 1) / (float)n);
-            if (terrain != null)
-            {
-                p0.y = terrain.SampleHeight(p0) + terrain.transform.position.y;
-                p1.y = terrain.SampleHeight(p1) + terrain.transform.position.y;
-            }
-            GameObject seg = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Destroy(seg.GetComponent<Collider>());
-            seg.transform.SetParent(root.transform, true);
-            seg.transform.position = (p0 + p1) / 2f + Vector3.up * 0.01f;
-            seg.transform.rotation = Quaternion.LookRotation(p1 - p0);
-            seg.transform.localScale = new Vector3(0.25f, 0.03f, Vector3.Distance(p0, p1) + 0.05f);
-            var block = new MaterialPropertyBlock();
-            block.SetColor("_BaseColor", colour);
-            seg.GetComponent<MeshRenderer>().SetPropertyBlock(block);
-        }
     }
 
     // --- Saving ---
@@ -784,12 +714,10 @@ public class PowerManager : MonoBehaviour, ISaveable
     {
         state = new PowerState();
         lastHour = -1;
-        PipingFrom = null;
         foreach (var pair in lights)
             if (pair.Value != null)
                 Destroy(pair.Value);
         lights.Clear();
-        DrawTrenches();
         Changed?.Invoke();
     }
 
@@ -811,7 +739,6 @@ public class PowerManager : MonoBehaviour, ISaveable
             pendingDraw = false;
             int before = state.panels.Count;
             Migrate(state, BoxOf);   // a save from before trenches: every building already wired gets its panel (2026-12-27)
-            DrawTrenches();
             RefreshLights();
             if (state.panels.Count != before)
                 Changed?.Invoke();
