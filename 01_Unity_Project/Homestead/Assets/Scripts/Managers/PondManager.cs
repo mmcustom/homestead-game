@@ -158,6 +158,8 @@ public class PondManager : MonoBehaviour, ISaveable
 
         foreach (string pond in new List<string>(levels.Keys))
         {
+            if (dugPonds.Contains(pond))
+                continue; // a dug pond never overflows (2026-12-29)
             bool overflowing = state >= StreamState.HighWater && levels[pond] >= fullLevel;
             if (overflowing)
                 overflowHours[pond] = overflowMurkHours;
@@ -215,14 +217,45 @@ public class PondManager : MonoBehaviour, ISaveable
             levels[pond] = Mathf.Clamp01(Mathf.Max(levels[pond] - loss, FloorOf(pond)));
     }
 
-    // One game hour of weather on every pond that has a level (a pond not listed is full and stays full).
+    // One game hour of weather on every pond that has a level (a pond not listed is full and stays full). A dug pond's rain comes from DugPonds
+    // (by volume, with the ground draining into it), so it is skipped here; HourApplied tells DugPonds the hour has come.
     public void ApplyHour(WeatherType precipitation)
     {
         float gain = RainGainFor(precipitation);
-        if (gain <= 0f)
+        if (gain > 0f)
+        {
+            foreach (string pond in new List<string>(levels.Keys))
+                if (!dugPonds.Contains(pond))
+                    levels[pond] = Mathf.Clamp01(levels[pond] + gain);
+        }
+        HourApplied?.Invoke(precipitation);
+    }
+
+    // --- Dug ponds (2026-12-29, docs/superpowers/specs/2026-12-29-dug-ponds-design.md) ---
+    // A dug pond's level lives here like any pond's (evaporation, Low and Very Low, the save), but DugPonds gives it its rain and it never overflows
+    // (nothing floods this round). The marks aren't saved: DugPonds marks its ponds again on a load.
+
+    readonly HashSet<string> dugPonds = new HashSet<string>();
+
+    // Raised at the end of every rain hour, rain or not.
+    public event Action<WeatherType> HourApplied;
+
+    public void MarkDug(string pond)
+    {
+        if (!string.IsNullOrEmpty(pond))
+            dugPonds.Add(pond);
+    }
+
+    public bool IsDug(string pond) => pond != null && dugPonds.Contains(pond);
+
+    // A dug pond that is gone: its level, overflow and mark go with it.
+    public void Forget(string pond)
+    {
+        if (pond == null)
             return;
-        foreach (string pond in new List<string>(levels.Keys))
-            levels[pond] = Mathf.Clamp01(levels[pond] + gain);
+        levels.Remove(pond);
+        overflowHours.Remove(pond);
+        dugPonds.Remove(pond);
     }
 
     // --- Levels ---
@@ -259,6 +292,7 @@ public class PondManager : MonoBehaviour, ISaveable
     {
         levels.Clear();
         overflowHours.Clear();
+        dugPonds.Clear();
     }
 
     // Tiers worse a zone's water is from its pond: Low is one tier, Very Low reaches Unsafe from anywhere, and an overflowing

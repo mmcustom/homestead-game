@@ -108,6 +108,40 @@ public static class PondRules
     public static bool IsPond(Basin b) =>
         b != null && b.spill - b.bottom >= MinDepth && b.points.Count * Cell * Cell >= Math.PI * (MinAcross / 2f) * (MinAcross / 2f);
 
+    // --- Water (volumes in cubic metres, heights in metres) ---
+
+    // The water a pond holds when it stands at waterHeight.
+    public static float VolumeBelow(Basin b, float[] heights, float waterHeight)
+    {
+        float v = 0f;
+        foreach (int i in b.points)
+            v += Math.Max(0f, waterHeight - heights[i]);
+        return v * Cell * Cell;
+    }
+
+    public static float Capacity(Basin b, float[] heights) => VolumeBelow(b, heights, b.spill);
+
+    public static float Area(Basin b) => b.points.Count * Cell * Cell;
+
+    // The water height that holds a volume (bottom when empty, spill when full or over).
+    public static float HeightForVolume(Basin b, float[] heights, float volume)
+    {
+        if (volume <= 0f)
+            return b.bottom;
+        float lo = b.bottom, hi = b.spill;
+        if (volume >= VolumeBelow(b, heights, hi))
+            return hi;
+        for (int step = 0; step < 24; step++)
+        {
+            float mid = (lo + hi) / 2f;
+            if (VolumeBelow(b, heights, mid) < volume) lo = mid; else hi = mid;
+        }
+        return (lo + hi) / 2f;
+    }
+
+    // One hour's rain into a pond: what falls on it and on the ground draining into it (catchmentPerArea times its own area; 2 by the design).
+    public static float RainVolume(float mmPerHour, float area, float catchmentPerArea) => mmPerHour / 1000f * area * (1f + catchmentPerArea);
+
     // A small binary min-heap of (height, index): the flood's queue.
     sealed class MinHeap
     {

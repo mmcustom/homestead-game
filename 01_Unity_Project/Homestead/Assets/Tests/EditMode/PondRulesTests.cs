@@ -90,6 +90,34 @@ public class PondRulesTests
         Assert.That(Find(g).Count, Is.EqualTo(1));
     }
 
+    // --- Water arithmetic (Task 2) ---
+
+    [Test]
+    public void CapacityOfABowl()
+    {
+        var g = Grid(15, 15, (x, z) => Ground, Hole(4, 10, 4, 10, 1f));
+        var b = Find(g)[0];
+        Assert.That(PondRules.Capacity(b, g.h), Is.EqualTo(49 * PondRules.Cell * PondRules.Cell * 1f).Within(0.01f));
+        Assert.That(PondRules.Area(b), Is.EqualTo(49 * PondRules.Cell * PondRules.Cell).Within(0.001f));
+    }
+
+    [Test]
+    public void HeightForHalfTheVolumeIsHalfway()
+    {
+        var g = Grid(15, 15, (x, z) => Ground, Hole(4, 10, 4, 10, 1f));
+        var b = Find(g)[0];
+        float half = PondRules.Capacity(b, g.h) / 2f;
+        Assert.That(PondRules.HeightForVolume(b, g.h, half), Is.EqualTo(9.5f).Within(0.01f));
+        Assert.That(PondRules.HeightForVolume(b, g.h, 0f), Is.EqualTo(9f).Within(0.01f));
+        Assert.That(PondRules.HeightForVolume(b, g.h, 1e6f), Is.EqualTo(10f).Within(0.01f));
+    }
+
+    [Test]
+    public void RainWithCatchment()
+    {
+        Assert.That(PondRules.RainVolume(4f, 10f, 2f), Is.EqualTo(0.12f).Within(0.0001f));
+    }
+
     [Test]
     public void HeapSplitsOneIntoTwo()
     {
