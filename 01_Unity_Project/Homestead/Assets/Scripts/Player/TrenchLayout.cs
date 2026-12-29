@@ -179,18 +179,34 @@ public class TrenchLayout : MonoBehaviour
         return Mathf.Sqrt(dx * dx + dz * dz);
     }
 
-    // The ground under the crosshair.
-    static bool Aim(out Vector3 at)
+    // A hit this near the terrain's surface is the ground (Mike, 2026-12-28: "i can't get a green ghost at all"): dug ground, ground cuts and grass
+    // count, a wall or a fence doesn't.
+    public const float GroundTolerance = 0.2f;
+
+    public static bool IsGroundHit(float hitY, float terrainY) => Mathf.Abs(hitY - terrainY) <= GroundTolerance;
+
+    // The ground under the crosshair: the nearest hit, looking through the homesteader (and what they hold), that is terrain or at its surface.
+    bool Aim(out Vector3 at)
     {
         at = Vector3.zero;
         Camera cam = Camera.main;
         if (cam == null)
             return false;
         var ray = new Ray(cam.transform.position, cam.transform.forward);
-        if (!Physics.Raycast(ray, out RaycastHit hit, AimRange, ~0, QueryTriggerInteraction.Ignore) || !(hit.collider is TerrainCollider))
-            return false;
-        at = hit.point;
-        return true;
+        RaycastHit[] hits = Physics.RaycastAll(ray, AimRange, ~0, QueryTriggerInteraction.Ignore);
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+        Terrain t = Terrain.activeTerrain;
+        foreach (RaycastHit hit in hits)
+        {
+            if (player != null && hit.collider.transform.IsChildOf(player.transform))
+                continue;
+            float ground = t != null ? t.SampleHeight(hit.point) + t.transform.position.y : hit.point.y;
+            if (!(hit.collider is TerrainCollider) && !IsGroundHit(hit.point.y, ground))
+                return false;   // something standing in the way
+            at = hit.point;
+            return true;
+        }
+        return false;
     }
 
     // The line along the ground, a point every half metre so it follows the slope.

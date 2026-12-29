@@ -85,6 +85,41 @@ public class TrenchLayoutTests
     static string Problem(Component w, TrenchRules.Kind kind, List<(float x, float z)> points) =>
         (string)E.GetMethod("TrenchLayoutProblem", Any).Invoke(w, new object[] { kind, points });
 
+    // Playtest A (Mike, 2026-12-27): "E does nothing on the trench stake". E says how far along the trench is and what comes next.
+    [Test]
+    public void TheStakeTellsTheTrenchsStateOnE()
+    {
+        MethodInfo status = Game("TrenchStake").GetMethod("StatusFor", Any);
+        string Say(string kind, float total, float dug, float filled, bool laid) => (string)status.Invoke(null, new object[] { kind, total, dug, filled, laid, false });
+        string fresh = Say("cable", 12f, 0f, 0f, false);
+        StringAssert.Contains("Cable trench, 12 m", fresh);
+        StringAssert.Contains("Shovel", fresh);
+        string part = Say("cable", 12f, 4f, 0f, false);
+        StringAssert.Contains("4 of 12 m dug", part);
+        string dug = Say("pipe", 12f, 12f, 0f, false);
+        StringAssert.Contains("all dug", dug);
+        StringAssert.Contains("conduit", dug);
+        StringAssert.Contains("E on a stake", dug, "says how to lay it");
+        string filling = Say("cable", 12f, 12f, 5f, true);
+        StringAssert.Contains("5 of 12 m filled", filling);
+    }
+
+    // Mike, 2026-12-28: "i can't get a green ghost at all" - the aim only took bare terrain, so dug ground, cuts and the homesteader's own colliders
+    // read as "aim at the ground". Any hit on or within 0.2 m of the terrain's surface counts, and the homesteader is looked through.
+    [Test]
+    public void AimCountsAnythingAtTheGroundsSurface()
+    {
+        Type layout = Game("TrenchLayout");
+        Assert.That((float)layout.GetField("GroundTolerance", Any).GetValue(null), Is.EqualTo(0.2f));
+        MethodInfo isGround = layout.GetMethod("IsGroundHit", Any);
+        Assert.That(isGround.Invoke(null, new object[] { 10.1f, 10f }), Is.True);
+        Assert.That(isGround.Invoke(null, new object[] { 9.85f, 10f }), Is.True, "just below, on dug ground");
+        Assert.That(isGround.Invoke(null, new object[] { 10.5f, 10f }), Is.False, "a wall or a fence, above the ground");
+        string src = Source("Scripts/Player/TrenchLayout.cs");
+        StringAssert.Contains("Physics.RaycastAll(", src);
+        StringAssert.Contains("IsGroundHit(", src);
+    }
+
     [Test]
     public void TwoBuildEntries()
     {

@@ -896,6 +896,102 @@ public class CraftingScreen : GameScreen
                 entries.Add(t);
             }
 
+        // Buried utilities (2026-12-27): a building's panel, inside or out, and the Drilled Well's disconnect, fitted with the Hammer from the pack.
+        if (PowerManager.Instance != null)
+            foreach (UtilityRules.Mount mount in new[] { UtilityRules.Mount.Indoor, UtilityRules.Mount.Outdoor, UtilityRules.Mount.Disconnect })
+            {
+                UtilityRules.Mount chosen = mount;
+                string item = UtilityRules.MountItem(mount);
+                int carried = WoodManager.Have(item);
+                bool hammer = inventory != null && inventory.Player.Has(WoodManager.HammerId);
+                var p = new Entry
+                {
+                    key = "panel_" + item,
+                    name = UtilityRules.MountName(mount),
+                    category = BuildCategories[6],
+                    help = mount == UtilityRules.Mount.Indoor ? "A building's electrical panel on an inside wall (cabins, barns, the Workshop, Potter Shed and Smithy). " + PanelHelp
+                         : mount == UtilityRules.Mount.Outdoor ? "A weatherproof panel on a building's outside wall, for any building that can be powered. " + PanelHelp
+                         : "The Drilled Well's pump is fed through a fused disconnect on a post by the well. " + PanelHelp,
+                    info = "Aim at the building's wall: a ghost shows where it goes.",
+                    cost = $"1 {ItemName(item)}",
+                    actionLabel = "Fit",
+                    failHeading = "Can't fit it yet",
+                    can = carried > 0 && hammer,
+                    reason = carried <= 0 ? $"Buy a {ItemName(item)} at the Trading Post." : !hammer ? "Carry the Hammer to fit it." : null,
+                };
+                p.sets.Add(new List<MaterialLine> { new MaterialLine(ItemName(item), carried, 1) });
+                p.act = () =>
+                {
+                    banner.Hide();
+                    Close();
+                    PanelFitting.Begin(chosen);
+                };
+                entries.Add(p);
+            }
+
+        // Light fixtures (2026-12-28; Mike: "just because a building has electric to it, doesn't mean there are lights in the building"): a building
+        // with power is dark until these are mounted, with the Hammer, the part from the pack (then the barns).
+        if (PowerManager.Instance != null)
+            foreach (LightRules.Kind kind in new[] { LightRules.Kind.Ceiling, LightRules.Kind.Shop, LightRules.Kind.Outdoor, LightRules.Kind.Switch, LightRules.Kind.ThreeWay })
+            {
+                LightRules.Kind chosen = kind;
+                string item = LightRules.ItemOf(kind);
+                int carried = WoodManager.Have(item);
+                bool hammer = inventory != null && inventory.Player.Has(WoodManager.HammerId);
+                var l = new Entry
+                {
+                    key = "light_" + item,
+                    name = LightRules.NameOf(kind),
+                    category = BuildCategories[6],
+                    help = kind == LightRules.Kind.Ceiling ? "An LED ceiling light, 15 W. Stand inside a building and aim up where it goes. " + LightHelp
+                         : kind == LightRules.Kind.Shop ? "A 4 ft LED shop light, 40 W, bright enough for a barn or a shop. Stand inside and aim up. " + LightHelp
+                         : kind == LightRules.Kind.Outdoor ? "A wall light for an outside wall, 15 W. It comes on at dusk and goes off at dawn by itself. " + LightHelp
+                         : kind == LightRules.Kind.Switch ? "Mount it on an inside wall by the door: E on it turns the lights wired to it on and off. " + LightHelp
+                         : "Mount one at each door and wire the two together with 14/3: either one flips the lights wired to them. " + LightHelp,
+                    info = LightRules.Overhead(kind) ? "Inside the building, aim up: a ghost shows where it goes." : "Aim at the building's wall: a ghost shows where it goes.",
+                    cost = $"1 {LightRules.NameOf(kind)}",
+                    actionLabel = "Mount",
+                    failHeading = "Can't mount it yet",
+                    can = carried > 0 && hammer,
+                    reason = carried <= 0 ? $"Buy a {LightRules.NameOf(kind)} at the Trading Post." : !hammer ? "Carry the Hammer to mount it." : null,
+                };
+                l.sets.Add(new List<MaterialLine> { new MaterialLine(LightRules.NameOf(kind), carried, 1) });
+                l.act = () =>
+                {
+                    banner.Hide();
+                    Close();
+                    LightFitting.Begin(chosen);
+                };
+                entries.Add(l);
+            }
+
+        // Light switch wiring (2026-12-28; Mike: "lights should come from either a single pole or 3-way switch, which should get wired to the panel").
+        if (PowerManager.Instance != null)
+        {
+            int two = WoodManager.Have(LightWiring.Cable2Id), three = WoodManager.Have(LightWiring.Cable3Id);
+            var w = new Entry
+            {
+                key = "light_wiring",
+                name = "Wire lights and switches",
+                category = BuildCategories[6],
+                help = WireHelp,
+                info = "Click a light or a switch, then what it goes to.",
+                cost = "14/2 or 14/3 Cable by the foot",
+                actionLabel = "Wire",
+                failHeading = "Can't wire yet",
+                can = two + three > 0,
+                reason = two + three > 0 ? null : "Buy 14/2 Cable (and 14/3 for 3-way switches) at the Trading Post.",
+            };
+            w.sets.Add(new List<MaterialLine> { new MaterialLine(LightWiring.Cable2Name, two, 1), new MaterialLine(LightWiring.Cable3Name, three, 0) });
+            w.act = () =>
+            {
+                banner.Hide();
+                Close();
+                WireLinking.Begin();
+            };
+            entries.Add(w);
+        }
+
         if (fires != null)
         {
             var e = new Entry
@@ -1154,7 +1250,14 @@ public class CraftingScreen : GameScreen
 
     // --- Descriptions ---
 
-    public const string TrenchHelp = "Click its start, each bend (up to 8) and its end, up to 80 m; E finishes. Then dig it a metre at a time: Shovel, hold " +
+    public const string PanelHelp = "Everything powered in the building runs off it. Then E on the panel (or R at the Power Shed, or on a powered building's " +
+                                    "panel) lays out a trench to it: dig it, lay the conduit, pull the wire, fill it and turn on both breakers. Mount lights to light it.";
+    // Light fixtures (2026-12-28), wired through a switch to the panel since light switch wiring (2026-12-28).
+    public const string LightHelp = "Then wire it (Wire lights and switches): a light to a switch, the switch to the panel. R with the Hammer takes it down.";
+    public const string WireHelp = "Click one thing, then the other: a light and a switch (14/2 Cable), a switch and its building's panel (14/2), or two 3-Way " +
+                                   "Switches (14/3), so either one flips the lights. The cable runs up to the ceiling, across and down; its length comes from " +
+                                   "your pack, then the barns. A light lights only through a switch wired to the panel.";
+    public const string TrenchHelp = "Click its start, each bend (up to 8) and its end, up to 150 m; E finishes. Then dig it a metre at a time: Shovel, hold " +
                                      "click on the line. Its earth heaps on a spoil bank beside it (E takes Dirt from it), and R with the Shovel fills a " +
                                      "stretch back in. Walk in and out at its sloped ends. The Hammer takes up a trench not yet dug.";
     public const string CampfireHelp = "builds where you aim. Light it with Flint and Steel, or a Bow Drill.";
@@ -1221,7 +1324,7 @@ public class CraftingScreen : GameScreen
             case PileKind.PoleBarnSiteMedium:
             case PileKind.PoleBarnSiteLarge: return BarnRules.SiteHelp(WoodManager.BarnSizeOf(kind));
             case PileKind.DrilledWellSite: return DrillRules.SiteHelp(0f);
-            case PileKind.PowerShed: return "a small shed for the power system: the Inverter on its wall (6,000 W) and a rack for up to 8 Battery Modules (5 kWh each; R installs them). R also lays Buried Cable from it to the buildings it powers; E opens its panel.";
+            case PileKind.PowerShed: return "a small shed for the power system: the Inverter on its wall (6,000 W) and a rack for up to 8 Battery Modules (5 kWh each; R installs them). Its main panel feeds each building through a conduit run laid in a trench to that building's own panel; E opens its panel.";
             case PileKind.SolarRack: return "a tilted frame on open ground for four 400 W Solar Panels (R mounts them). Trees within about 12 m shade it. Its power goes to the Power Shed.";
             case PileKind.Generator: return "a 5,000 W gasoline generator, the backup: it starts by itself when the batteries fall below 20% and stops at 80%, burning about half a gallon an hour. R loads Gasoline (up to 5 cans).";
             case PileKind.StorageBin: return "store Cordage, hides, furs, arrows and the like (R), take them back (E).";

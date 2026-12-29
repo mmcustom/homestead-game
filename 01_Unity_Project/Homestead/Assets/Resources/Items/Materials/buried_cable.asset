@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: buried_cable
   m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
   id: buried_cable
-  displayName: Buried Cable
+  displayName: Building Wire
   category: 3
   weightKg: 0.07
   shelfLifeDays: 0

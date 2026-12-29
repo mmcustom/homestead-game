@@ -1259,6 +1259,97 @@ MonoBehaviour:
     kind: 0
     seasonalBuy: 0
     sellCents: 0
+  - itemId: pvc_conduit
+    group: 7
+    pool: pvc_conduit
+    baseCents: 1200
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: conduit_sweep
+    group: 7
+    pool: conduit_sweep
+    baseCents: 400
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: load_center
+    group: 7
+    pool: load_center
+    baseCents: 9500
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: load_center_outdoor
+    group: 7
+    pool: load_center_outdoor
+    baseCents: 11000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: fused_disconnect
+    group: 7
+    pool: fused_disconnect
+    baseCents: 3500
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: light_ceiling
+    group: 7
+    pool: light_ceiling
+    baseCents: 2500
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: light_shop
+    group: 7
+    pool: light_shop
+    baseCents: 4000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: light_outdoor
+    group: 7
+    pool: light_outdoor
+    baseCents: 3000
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: light_switch
+    group: 7
+    pool: light_switch
+    baseCents: 300
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: light_switch3
+    group: 7
+    pool: light_switch3
+    baseCents: 500
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: cable_14_2
+    group: 7
+    pool: cable_14_2
+    baseCents: 45
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: cable_14_3
+    group: 7
+    pool: cable_14_3
+    baseCents: 70
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: pex_fittings_kit
+    group: 7
+    pool: pex_fittings_kit
+    baseCents: 2500
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
   - itemId: thermostat_controller
     group: 7
     pool: thermostat_controller

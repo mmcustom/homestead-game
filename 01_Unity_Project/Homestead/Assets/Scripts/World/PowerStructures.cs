@@ -47,7 +47,7 @@ public static class PowerStructures
             case PileKind.PowerShed:
                 if (Carried(PowerRules.BatteryId) > 0 && s.Count(PowerRules.BatteryId) < PowerRules.BatteriesPerShed)
                     return $"Install Battery Modules  ({Carried(PowerRules.BatteryId)} carried)";
-                return PowerManager.WiringFrom == s ? "Stop laying cable" : $"Lay cable from here  ({Carried(PowerRules.CableId)} ft of Buried Cable carried)";
+                return "Run power to a building";   // 2026-12-28: R lays out a trench to a building's panel (TrenchStaking.BeginFrom)
             case PileKind.SolarRack:
                 return Carried(PowerRules.PanelId) > 0 && s.Count(PowerRules.PanelId) < PowerRules.PanelsPerRack ? $"Mount Solar Panels  ({Carried(PowerRules.PanelId)} carried)" : "";
             case PileKind.Generator:
@@ -105,16 +105,9 @@ public static class PowerStructures
             ToolStatus.Flash($"{(s.kind == PileKind.PowerShed ? "Installed" : s.kind == PileKind.SolarRack ? "Mounted" : "Loaded")} {removed} {ItemDatabase.Get(id)?.DisplayName ?? id} ({s.Count(id)}/{cap})", 2.5f);
             return;
         }
-        if (s.kind == PileKind.PowerShed && PowerManager.Instance != null)
-        {
-            if (PowerManager.WiringFrom == s)
-            {
-                PowerManager.StopWiring();
-                ToolStatus.Flash("Stopped laying cable", 2f);
-            }
-            else
-                PowerManager.Instance.StartWiring(s);
-        }
+        // Mike, 2026-12-28 ("from panel A to panel B"): R at the shed lays out a run from here to a building with its panel fitted; with none, how to.
+        if (s.kind == PileKind.PowerShed && !TrenchStaking.BeginFrom(s.id))
+            ToolStatus.Flash(PowerRules.DigToWire, 6f);
     }
 
     // --- The look ---
@@ -215,7 +208,14 @@ public static class PowerStructures
         PowerState s = power.State;
         int batteries = shed.Count(PowerRules.BatteryId);
         rows.Add(("Status", s.powered ? "Powered" : batteries <= 0 ? "No batteries - R installs Battery Modules at the shed" : "Off - the batteries are empty"));
-        rows.Add(("Batteries", batteries <= 0 ? "none" : $"{PowerRules.Percent(s.chargeWh, batteries)} of {PowerRules.Kwh(PowerRules.CapacityWh(batteries))} ({batteries} module{(batteries == 1 ? "" : "s")})"));
+        // Electrical realism (2026-12-28; Mike: "i do want to be true as possible to the actual systems equipment and hardware").
+        float volts = CircuitRules.BatteryVolts(batteries <= 0 ? 0f : s.chargeWh / PowerRules.CapacityWh(batteries));
+        rows.Add(("Batteries", batteries <= 0 ? "none" : $"{PowerRules.Percent(s.chargeWh, batteries)} of {PowerRules.Kwh(PowerRules.CapacityWh(batteries))} - {batteries} x {CircuitRules.BusVoltsNominal} V {CircuitRules.ModuleAh} Ah LiFePO4 ({CircuitRules.BankAh(batteries)} Ah), {volts:0.0} V now"));
+        if (batteries > 0)
+        {
+            float amps = CircuitRules.DcAmps(Mathf.Abs(s.lastNetWh), volts);
+            rows.Add(("DC bus", amps < 0.05f ? "steady" : $"{(s.lastNetWh > 0f ? "charging" : "discharging")} {amps:0.0} A at {volts:0.0} V (last hour)"));
+        }
         int racks = 0, panels = 0;
         foreach (WoodPileState p in wood.Piles)
             if (p.kind == PileKind.SolarRack)
@@ -223,7 +223,8 @@ public static class PowerStructures
                 racks++;
                 panels += p.Count(PowerRules.PanelId);
             }
-        rows.Add(("Solar", $"{panels} panel{(panels == 1 ? "" : "s")} on {racks} rack{(racks == 1 ? "" : "s")} ({panels * PowerRules.PanelWatts} W) - making {power.SolarWhNow():0} W now"));
+        rows.Add(("Solar", $"{panels} panel{(panels == 1 ? "" : "s")} on {racks} rack{(racks == 1 ? "" : "s")} ({panels * PowerRules.PanelWatts} W of the MPPT's {PowerRules.PvInputWatts} W input) - making {power.SolarWhNow():0} W now"));
+        rows.Add(("Inverter", $"{PowerRules.InverterWatts / 1000} kW hybrid, 120/240 V split phase - {s.lastLoadWh:0} W out, {s.lastDcWh:0} W from the batteries ({PowerRules.InverterEfficiency * 100f:0}%, {PowerRules.InverterIdleWatts:0} W idle) last hour"));
         rows.Add(("Using", $"{power.LoadWattsNow():0} W now (lights); {s.lastLoadWh:0} Wh last hour with the pump and heaters"));
         WoodPileState gen = null;
         foreach (WoodPileState p in wood.Piles)
@@ -234,14 +235,17 @@ public static class PowerStructures
         foreach (WireRun w in s.wires)
             foreach (WoodPileState p in wood.Piles)
                 if (p.id == w.targetId)
-                    wired.Add(WoodManager.PileName(p.kind));
+                {
+                    float drop = power.DropPercent(p.id);
+                    wired.Add($"{WoodManager.PileName(p.kind)} ({CircuitRules.FeederAmps} A, {CircuitRules.FeederAmpsDrawn(power.BuildingWatts(p.id)):0.0} A drawn, {drop:0.0}% drop{(drop > CircuitRules.DropWarnPercent ? " - high" : "")})");
+                }
         rows.Add(("Wired", wired.Count == 0 ? "nothing yet - R at the shed lays cable" : string.Join(", ", wired)));
         if (s.pipes != null && s.pipes.Count > 0)
         {
             var piped = new List<string>();
             foreach (WireRun p in s.pipes)
                 foreach (WoodPileState q in wood.Piles)
-                    if (q.id == p.targetId)
+                    if (q.id == p.targetId && power.PipedWell(q) != null)   // only where the water runs (review, 2026-12-29)
                         piped.Add(WoodManager.PileName(q.kind));
             rows.Add(("Running water", string.Join(", ", piped)));
         }
@@ -309,7 +313,7 @@ public class PowerPanel : MonoBehaviour
         var sb = new System.Text.StringBuilder("<b><size=32>Power Shed</size></b>\n\n");
         foreach (var row in PowerStructures.Summary())
             sb.Append($"<color=#9FC8FF>{row.label}</color>   {row.value}\n");
-        sb.Append("\n<size=20><color=#BBBBBB>E closes this. R lays cable or installs Battery Modules.</color></size>");
+        sb.Append("\n<size=20><color=#BBBBBB>E closes this. R runs power to a building or installs Battery Modules.</color></size>");
         body.text = sb.ToString();
     }
 

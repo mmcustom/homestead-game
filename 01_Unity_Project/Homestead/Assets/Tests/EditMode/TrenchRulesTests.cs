@@ -34,7 +34,9 @@ public class TrenchRulesTests
             tenPoints.Add((i * 3f, (i % 2) * 3f));
         Assert.That(TrenchRules.LayoutProblem(tenPoints), Is.EqualTo("too many bends"));
         Assert.That(TrenchRules.LayoutProblem(Pts(0, 0, 0, 5, 0.8f, 5)), Is.EqualTo("each stretch must be at least 1 m"));
-        Assert.That(TrenchRules.LayoutProblem(Pts(0, 0, 0, 41, 40, 41)), Is.EqualTo("a trench can be at most 80 m"));
+        // Auto-routed trenches (2026-12-28): 150 m, as the buried-utilities design.
+        Assert.That(TrenchRules.LayoutProblem(Pts(0, 0, 0, 76, 75, 76)), Is.EqualTo("a trench can be at most 150 m"));
+        Assert.That(TrenchRules.LayoutProblem(Pts(0, 0, 0, 74, 74, 74)), Is.Null, "148 m is fine");
         Assert.That(TrenchRules.LayoutProblem(Pts(0, 0, 6, 6, 6, 0, 0, 6)), Is.EqualTo("the trench can't cross itself"));
         Assert.That(TrenchRules.LayoutProblem(Pts(0, 0)), Is.EqualTo("a trench needs a start and an end"));
         Assert.That(TrenchRules.LayoutProblem(Pts(0, 0, 0, 5, 4, 5)), Is.Null, "an L of 5 m and 4 m");

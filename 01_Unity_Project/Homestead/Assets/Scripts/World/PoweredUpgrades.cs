@@ -89,7 +89,7 @@ public static class PoweredUpgrades
                     wood.NotifyChanged(pile);
                 continue;
             }
-            Power.AddLoadWh(PoweredRules.ControllerWatts);
+            Power.AddLoadWh(PoweredRules.ControllerWatts, house.id);
             bool torn = WoodManager.IsHoopHouse(house.kind) && WoodManager.HoopIsTorn(house);
             bool open = GardenBeds.CoverOpen(house);
             if (!torn)
@@ -109,7 +109,7 @@ public static class PoweredUpgrades
             if (Has(pile, Fan) && PoweredRules.FanRuns(GardenBeds.InsideIf(house, airC, open), VentAbove(pile)))
             {
                 pile.cropFlags |= FanRunning;
-                Power.AddLoadWh(PoweredRules.FanWatts);
+                Power.AddLoadWh(PoweredRules.FanWatts, house.id);
             }
             if (Has(pile, FanRunning) != wasRunning)
                 wood.NotifyChanged(pile);
@@ -135,7 +135,7 @@ public static class PoweredUpgrades
             return 0;
         well.litres -= given;
         if (Power != null)
-            Power.AddLoadWh(PoweredRules.PumpWh(given));
+            Power.AddLoadWh(PoweredRules.PumpWh(given), well.id);
         if (WoodManager.Instance != null)
             WoodManager.Instance.NotifyChanged(well);
         return given;
@@ -152,7 +152,7 @@ public static class PoweredUpgrades
     {
         if (!PumpFitted(well))
             return PoweredRules.FitPumpPrompt(Carried(PoweredRules.PumpId));
-        return PoweredRules.PipePrompt(PowerManager.PipingFrom == well, Carried(PoweredRules.PipeId));
+        return PoweredRules.PipePrompt;   // a water run in a trench (2026-12-29)
     }
 
     public static void WellSecondary(WoodPileState well)
@@ -172,13 +172,9 @@ public static class PoweredUpgrades
             ToolStatus.Flash("Fitted the Well Pump and pressure tank - wire the well from the Power Shed, then lay pipe from here (R)", 5f);
             return;
         }
-        if (PowerManager.PipingFrom == well)
-        {
-            PowerManager.StopPiping();
-            ToolStatus.Flash("Stopped laying pipe", 2f);
-        }
-        else
-            Power.StartPiping(well);
+        // Water pipe in trenches (2026-12-29): R stakes a pipe trench from here to the nearest fitting waiting for water (Q the next).
+        if (!TrenchStaking.BeginPipeFrom(well.id))
+            ToolStatus.Flash(WaterRules.NoFittings, 3.5f);
     }
 
     // --- Prompts ---
@@ -191,6 +187,8 @@ public static class PoweredUpgrades
             return PoweredRules.ControllerHeader(Has(s, On), house != null && Powered(house), HeatBelow(s), VentAbove(s), Has(s, Fan), Has(s, FanRunning));
         }
         WoodPileState well = Power != null ? Power.PipedWell(s) : null;
+        if (well == null && Power != null && Power.IsPiped(s))
+            return $"{PoweredRules.SinkName} - {WaterRules.FillToFlow}";
         return PoweredRules.SinkHeader(well != null, PumpedSource(s) != null, well != null ? well.litres : 0);
     }
 
@@ -202,6 +200,9 @@ public static class PoweredUpgrades
             return $"Take the {WoodManager.PileName(s.kind)} out  (it comes back whole)";
         if (s.kind == PileKind.ThermostatController && !Has(s, Fan))
             return PoweredRules.FanPrompt(Carried(PoweredRules.FanId));
+        // A sink with water tees a run on to another fitting (water pipe in trenches, 2026-12-29).
+        if (s.kind == PileKind.SinkFaucet && Power != null && Power.PipedWell(s) != null)
+            return PoweredRules.TeePrompt;
         return "";
     }
 
@@ -219,6 +220,12 @@ public static class PoweredUpgrades
 
     public static void Secondary(WoodPileState s)
     {
+        if (s.kind == PileKind.SinkFaucet && !WoodManager.HammerEquipped && Power != null && Power.PipedWell(s) != null)
+        {
+            if (!TrenchStaking.BeginPipeFrom(s.id))
+                ToolStatus.Flash(WaterRules.NoFittings, 3.5f);
+            return;
+        }
         if (s.kind != PileKind.ThermostatController || Has(s, Fan) || Carried(PoweredRules.FanId) <= 0 || WoodManager.Instance == null)
             return;
         Inventory.Player.Remove(PoweredRules.FanId, 1);
@@ -249,7 +256,7 @@ public static class PoweredUpgrades
         WoodPileState piped = Power != null ? Power.PipedWell(sink) : null;
         if (piped == null)
         {
-            ToolStatus.Flash("No pipe yet - lay PEX Pipe to it from a Drilled Well with a Well Pump", 3.5f);
+            ToolStatus.Flash(Power != null && Power.IsPiped(sink) ? WaterRules.FillToFlow : "No pipe yet - R at a Drilled Well with a Well Pump lays out a water run to it", 3.5f);
             return;
         }
         WoodPileState well = PumpedSource(sink);

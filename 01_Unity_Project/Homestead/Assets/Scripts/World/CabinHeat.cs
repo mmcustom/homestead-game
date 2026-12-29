@@ -156,7 +156,7 @@ public static class CabinHeat
             }
             else if (Powered(pile))
             {
-                PowerManager.Instance.AddLoadWh(HearthRules.ElectricWh(outside, Target(pile), hours));
+                PowerManager.Instance.AddLoadWh(HearthRules.ElectricWh(outside, Target(pile), hours), CabinOf(pile)?.id ?? 0);
             }
         }
     }

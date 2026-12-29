@@ -97,7 +97,7 @@ public static class GreenhouseHeat
                 {
                     pile.cropFlags |= Burning;
                     if (PowerManager.Instance != null)
-                        PowerManager.Instance.AddLoadWh(PoweredRules.ElectricWh(gain, size));
+                        PowerManager.Instance.AddLoadWh(PoweredRules.ElectricWh(gain, size), house.id);
                 }
             }
             else if (pile.kind == PileKind.GreenhouseStove)

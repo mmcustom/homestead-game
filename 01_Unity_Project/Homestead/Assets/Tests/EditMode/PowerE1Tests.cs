@@ -30,10 +30,10 @@ public class PowerE1Tests
     [Test]
     public void ThePanelsFollowTheSunTheSkyAndTheShade()
     {
-        Assert.That(PowerRules.SolarWh(4, 1f, 1f, 0f), Is.EqualTo(1280f).Within(0.01f), "four panels at noon in a clear sky, after 80% system losses");
-        Assert.That(PowerRules.SolarWh(4, 0.5f, 1f, 0f), Is.EqualTo(320f).Within(0.01f), "the sun's height counts twice");
-        Assert.That(PowerRules.SolarWh(4, 1f, 0.5f, 0f), Is.EqualTo(640f).Within(0.01f), "cloud");
-        Assert.That(PowerRules.SolarWh(4, 1f, 1f, 0.3f), Is.EqualTo(896f).Within(0.01f), "shade");
+        Assert.That(PowerRules.SolarWh(4, 1f, 1f, 0f), Is.EqualTo(1332.8f).Within(0.01f), "four panels at noon in a clear sky, after 85% array losses and the 98% MPPT (electrical realism, 2026-12-28)");
+        Assert.That(PowerRules.SolarWh(4, 0.5f, 1f, 0f), Is.EqualTo(333.2f).Within(0.01f), "the sun's height counts twice");
+        Assert.That(PowerRules.SolarWh(4, 1f, 0.5f, 0f), Is.EqualTo(666.4f).Within(0.01f), "cloud");
+        Assert.That(PowerRules.SolarWh(4, 1f, 1f, 0.3f), Is.EqualTo(932.96f).Within(0.01f), "shade");
         Assert.That(PowerRules.SolarWh(0, 1f, 1f, 0f), Is.EqualTo(0f));
         Assert.That(PowerRules.SolarWh(4, 0f, 1f, 0f), Is.EqualTo(0f), "night");
         Assert.That(PowerRules.Shade(0), Is.EqualTo(0f));
@@ -48,12 +48,13 @@ public class PowerE1Tests
         Assert.That(cap, Is.EqualTo(10240f));
         var h = PowerRules.Hour(5000f, 2, true, 0f, 200f, false, false);
         Assert.That(h.powered, Is.True);
-        Assert.That(h.chargeWh, Is.EqualTo(4800f).Within(0.01f));
+        Assert.That(h.chargeWh, Is.EqualTo(5000f - 200f / 0.94f - 50f).Within(0.01f), "the inverter at 94% and its 50 W idle (electrical realism, 2026-12-28)");
+        Assert.That(h.dcWh, Is.EqualTo(200f / 0.94f + 50f).Within(0.01f), "what came out of the batteries");
         h = PowerRules.Hour(5000f, 2, true, 1000f, 200f, false, false);
-        Assert.That(h.chargeWh, Is.EqualTo(5800f).Within(0.01f), "the sun charges what the loads leave");
+        Assert.That(h.chargeWh, Is.EqualTo(6000f - 200f / 0.94f - 50f).Within(0.01f), "the sun charges what the loads leave");
         h = PowerRules.Hour(10000f, 2, true, 1000f, 200f, false, false);
         Assert.That(h.chargeWh, Is.EqualTo(cap), "full");
-        Assert.That(h.spillWh, Is.EqualTo(560f).Within(0.01f), "and the rest is spilled");
+        Assert.That(h.spillWh, Is.EqualTo(11000f - 200f / 0.94f - 50f - cap).Within(0.01f), "and the rest is spilled");
         h = PowerRules.Hour(1100f, 2, true, 0f, 200f, false, false);
         Assert.That(h.powered, Is.False, "below the 10% floor the lights go out");
         Assert.That(h.problem, Is.EqualTo(PowerRules.BatteriesLow));
@@ -79,6 +80,7 @@ public class PowerE1Tests
         Assert.That(h.generatorOn, Is.True, "on below 20%");
         Assert.That(h.generatorWh, Is.EqualTo(3500f).Within(0.01f), "the loads plus the charger's 3,000 W");
         Assert.That(h.gallons, Is.EqualTo(PowerRules.GallonsPerHour(0.7f)).Within(0.0001f));
+        Assert.That(h.chargeWh, Is.EqualTo(cap * 0.15f + 3000f * 0.92f - 50f).Within(0.01f), "the loads pass straight through; the charger puts 92% in; the inverter idles");
         h = PowerRules.Hour(cap * 0.5f, 2, true, 0f, 500f, true, true);
         Assert.That(h.generatorOn, Is.True, "it keeps running until 80%");
         h = PowerRules.Hour(cap * 0.85f, 2, true, 0f, 500f, true, true);
@@ -103,7 +105,7 @@ public class PowerE1Tests
     {
         Assert.That(PowerRules.CableFeet(10f), Is.EqualTo(33));
         Assert.That(PowerRules.CableFeet(0f), Is.EqualTo(0));
-        Assert.That(PowerRules.CableNeeded(33), Is.EqualTo("33 ft of Buried Cable"));
+        Assert.That(PowerRules.CableNeeded(33), Is.EqualTo("33 ft of Building Wire"));   // renamed for conduit (buried utilities, 2026-12-27)
         Assert.That(PowerRules.Percent(5120f, 2), Is.EqualTo("50%"));
         Assert.That(PowerRules.Kwh(5120f), Is.EqualTo("5.1 kWh"));
     }

@@ -299,6 +299,23 @@ public static class MarketCatalog
         Row(PowerRules.InverterId, MarketGroup.Stocked, PowerRules.InverterCents, MarketKind.Stocked),
         Row(PowerRules.GeneratorId, MarketGroup.Stocked, PowerRules.GeneratorCents, MarketKind.Stocked),
         Row(PowerRules.CableId, MarketGroup.Stocked, PowerRules.CableCentsPerFoot, MarketKind.Stocked),
+        // Buried utilities part 1 (2026-12-27): conduit, sweeps, the two load centers and the well pump's disconnect (UtilityRules has the prices).
+        Row(UtilityRules.ConduitId, MarketGroup.Stocked, UtilityRules.ConduitCents, MarketKind.Stocked),
+        Row(UtilityRules.SweepId, MarketGroup.Stocked, UtilityRules.SweepCents, MarketKind.Stocked),
+        Row(UtilityRules.PanelId, MarketGroup.Stocked, UtilityRules.PanelCents, MarketKind.Stocked),
+        Row(UtilityRules.OutdoorPanelId, MarketGroup.Stocked, UtilityRules.OutdoorPanelCents, MarketKind.Stocked),
+        Row(UtilityRules.DisconnectId, MarketGroup.Stocked, UtilityRules.DisconnectCents, MarketKind.Stocked),
+        // Light fixtures (2026-12-28): a powered building is dark until these are mounted (LightRules has the prices).
+        Row(LightRules.CeilingId, MarketGroup.Stocked, LightRules.CeilingCents, MarketKind.Stocked),
+        Row(LightRules.ShopId, MarketGroup.Stocked, LightRules.ShopCents, MarketKind.Stocked),
+        Row(LightRules.OutdoorId, MarketGroup.Stocked, LightRules.OutdoorCents, MarketKind.Stocked),
+        Row(LightRules.SwitchId, MarketGroup.Stocked, LightRules.SwitchCents, MarketKind.Stocked),
+            // Light switch wiring (2026-12-28): the 3-Way Switch and the cable from lights to switches to the panel, by the foot.
+            Row(LightRules.ThreeWayId, MarketGroup.Stocked, LightRules.ThreeWayCents, MarketKind.Stocked),
+            Row(LightWiring.Cable2Id, MarketGroup.Stocked, LightWiring.Cable2CentsPerFoot, MarketKind.Stocked),
+            Row(LightWiring.Cable3Id, MarketGroup.Stocked, LightWiring.Cable3CentsPerFoot, MarketKind.Stocked),
+            // Water pipe in trenches (2026-12-29): one kit of PEX fittings and a shut-off valve for each water run.
+            Row(WaterRules.FittingsKitId, MarketGroup.Stocked, WaterRules.FittingsKitCents, MarketKind.Stocked),
         // Powered upgrades E2 (2026-11-28).
         Row(PoweredRules.ControllerId, MarketGroup.Stocked, PoweredRules.ControllerCents, MarketKind.Stocked),
         Row(PoweredRules.HeaterId, MarketGroup.Stocked, PoweredRules.HeaterCents, MarketKind.Stocked),
