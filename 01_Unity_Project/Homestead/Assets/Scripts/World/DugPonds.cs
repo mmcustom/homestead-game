@@ -49,6 +49,15 @@ public class DugPonds : MonoBehaviour, ISaveable
 
     public event Action PondsChanged;
 
+    // The map's water layer includes dug ponds, but building the map image is costly: at most once every few seconds, not on every Shovel blow.
+    const float MinimapEvery = 5f;
+    bool minimapDue;
+    float nextMinimap;
+
+    void OnEnable() => PondsChanged += NoteMinimap;
+    void OnDisable() => PondsChanged -= NoteMinimap;
+    void NoteMinimap() => minimapDue = true;
+
     public IReadOnlyList<string> Names
     {
         get
@@ -116,6 +125,12 @@ public class DugPonds : MonoBehaviour, ISaveable
                 linkedWorks.GroundChanged += OnGround;
             dirtyAll = true;
         }
+        if (minimapDue && Time.unscaledTime >= nextMinimap)
+        {
+            minimapDue = false;
+            nextMinimap = Time.unscaledTime + MinimapEvery;
+            MinimapTerrain.Invalidate();
+        }
         if (Time.unscaledTime >= nextCheck)
         {
             nextCheck = Time.unscaledTime + 1f;
@@ -161,7 +176,24 @@ public class DugPonds : MonoBehaviour, ISaveable
                 continue;
             pm.SetLevel(p.name, pm.LevelOf(p.name) + PondRules.RainVolume(mm, p.area, catchmentPerArea) / p.capacity);
             ShowLevel(p);
+            NoteFilled(p);
         }
+    }
+
+    // The first time a dug pond holds water: a Water Sources entry in the journal and the "Digging a Pond" Know-how (once each; both managers
+    // ignore repeats).
+    static void NoteFilled(Pond p)
+    {
+        if (p.go == null || !p.go.activeSelf)
+            return;
+        if (DiscoveryManager.Instance != null && !DiscoveryManager.Instance.IsDiscovered("dug_pond"))
+        {
+            WaterSource source = p.go.GetComponent<WaterSource>();
+            Vector3 at = source != null && source.Zones.Length > 0 ? source.Zones[0].center : p.origin;
+            DiscoveryManager.Instance.Discover("dug_pond", "Dug pond", DiscoveryCategory.WaterSource, at);
+        }
+        if (JournalManager.Instance != null && !JournalManager.Instance.HasKnowHow(KnowHowRules.DugPond))
+            JournalManager.Instance.NoteHappening(KnowHowRules.Happening.PondFilled);
     }
 
     // --- Finding the ponds ---
@@ -350,11 +382,16 @@ public class DugPonds : MonoBehaviour, ISaveable
         float level = pm != null ? pm.LevelOf(p.name) : 0f;
         if (level <= 0f || p.capacity <= 0f)
         {
-            if (p.go != null)
+            if (p.go != null && p.go.activeSelf)
+            {
                 p.go.SetActive(false);
+                minimapDue = true; // dried up: off the map
+            }
             p.shown = float.NaN;
             return;
         }
+        if (p.go == null || !p.go.activeSelf)
+            minimapDue = true; // water at last: on the map
         float height = PondRules.HeightForVolume(p.basin, p.heights, level * p.capacity);
         if (p.go != null && p.go.activeSelf && !float.IsNaN(p.shown) && Mathf.Abs(height - p.shown) < rebuildStep)
             return;

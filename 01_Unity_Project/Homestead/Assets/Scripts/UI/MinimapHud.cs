@@ -52,11 +52,21 @@ public class MinimapHud : MonoBehaviour
 
         terrainImage = MinimapTerrain.Get(Terrain.activeTerrain, map.WorldMin, map.WorldSize, terrainImageSize);
         mapImage.texture = terrainImage;
+        imageVersion = MinimapTerrain.Version;
     }
+
+    int imageVersion;
 
     void LateUpdate()
     {
         MapManager map = MapManager.Instance;
+        // The image was built again (a dug pond came, changed or went; 2026-12-29): show the new one.
+        if (map != null && terrainImage != null && imageVersion != MinimapTerrain.Version)
+        {
+            terrainImage = MinimapTerrain.Get(Terrain.activeTerrain, map.WorldMin, map.WorldSize, terrainImageSize);
+            mapImage.texture = terrainImage;
+            imageVersion = MinimapTerrain.Version;
+        }
         if (player == null && Time.unscaledTime >= nextPlayerSearch)
         {
             nextPlayerSearch = Time.unscaledTime + 1f;

@@ -27,6 +27,17 @@ public static class MinimapTerrain
     static Terrain cachedTerrain;
     static int cachedSize;
 
+    // Bumped whenever the image must be built again (a dug pond appears, changes or goes; 2026-12-29), so a holder of the old image fetches a new one.
+    public static int Version { get; private set; }
+
+    public static void Invalidate()
+    {
+        if (cached != null)
+            Object.Destroy(cached);
+        cached = null;
+        Version++;
+    }
+
     // The image for this terrain, built on first use and shared by the minimap and World Map. A newly loaded World
     // has a new Terrain instance, so its image is rebuilt then.
     public static Texture2D Get(Terrain terrain, Vector2 worldMin, float worldSize, int size)

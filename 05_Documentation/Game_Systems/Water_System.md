@@ -931,3 +931,15 @@ Mike runs `Creek_Crossing_Playtest_Checklist.md` in Play Mode (back up `slot1` f
 
 
 **DECISION 2026-10-19 (Mike):** the "while you slept, the creek flooded" wake-up message stays as built, for now. Earlier "OPEN" notes about removing it are closed (he can revisit it later).
+
+## DUG PONDS AND A MOVING BASS HOLE BUILT 2026-12-29 (branch dug-ponds, waiting for Mike's playtest)
+
+Spec: docs/superpowers/specs/2026-12-29-dug-ponds-design.md. Plan: docs/superpowers/plans/2026-12-29-dug-ponds.md.
+
+- Any Shovel-dug hole at least 3 m across and 0.5 m deep (rim's lowest point to its bottom) is a pond. It starts empty and holds water only up to the lowest point of its rim. Natural hollows alone never fill.
+- Rain fills it by volume: the hour's rain (the weather's mm/h) on the pond plus a catchment of twice its own area. Evaporation, Heat Waves and the Low / Very Low states are PondManager's, as for the Bass Hole; floor 0, so it can dry up. It never overflows.
+- Still water: Questionable, worse when low. Drink, fill the Bucket and Canteen, wade in. No fish (no bites, Fish Traps refused). Digging deeper or wider keeps its water; heaping Dirt in to the rim ends it.
+- Each pond has its own flat water surface and WaterSource (zone "Dug pond N"), on the minimap, a Water Sources journal entry and the "Digging a Pond" Know-how.
+- The Bass Hole's surface now moves with its level: full is today's height, a 1.5 m usable depth below that (its 0.35 floor is about 1 m down), 0.25 m up when it overflows; it never moves where the creek joins it. The creek still doesn't rise (next round).
+- Files: Scripts/Economy/PondRules.cs, BassHoleRules.cs; Scripts/World/DugPonds.cs, BassHoleSurface.cs; WaterSource.Property / ConfigureDug; PondManager.MarkDug / Forget / HourApplied; Earthworks.DugPatches / HeightWindow.
+- Still not built: fish in dug ponds, livestock or wildlife drinking from them, liners, freezing, feeding a pond from the creek, spring or a pipe, the creek rising.
