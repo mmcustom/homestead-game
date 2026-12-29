@@ -49,6 +49,25 @@ public static class LightRules
         return (true, camX + dirX * t, camZ + dirZ * t);
     }
 
+    // --- Hanging height (Mike's first playtest, 2026-12-28: "the light is too low, i can't walk under it") ---
+
+    // Clear space a hanging light leaves above the floor.
+    public const float Headroom = 2.4f;
+    public const string TooLow = "too low to walk under - aim higher";
+
+    // Where an overhead light hangs: on the ceiling or the underside of the roof the aim hits (a face looking down), else at the building's light
+    // height; ok when that leaves Headroom above the floor. All heights are world heights.
+    public static (bool ok, float y) CeilingSpot(bool hit, float hitY, float hitNormalY, float floorY, float lightHeightY)
+    {
+        float y = hit && hitNormalY < -0.5f ? hitY : lightHeightY;
+        // a low building (a walk-in) takes a light at its own light height
+        return (y - floorY >= Math.Min(Headroom, lightHeightY - floorY) - 1e-4f, y);
+    }
+
+    // --- Glow (Mike: "lights are very bright"; the held Torch is 70 and the Lantern 120 in the same units) ---
+    public static float Intensity(Kind k) => k == Kind.Shop ? 300f : k == Kind.Ceiling ? 150f : k == Kind.Outdoor ? 90f : 0f;
+    public static float Range(Kind k) => k == Kind.Shop ? 12f : k == Kind.Ceiling || k == Kind.Outdoor ? 7f : 0f;
+
     // --- Words ---
     public const string StandInside = "stand inside a building that can be powered";
     public const string AimUp = "aim up at the ceiling";

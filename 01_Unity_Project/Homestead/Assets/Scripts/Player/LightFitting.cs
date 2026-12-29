@@ -123,6 +123,29 @@ public class LightFitting : MonoBehaviour
         return null;
     }
 
+    // The first thing overhead along the aim, skipping the homesteader.
+    bool CeilingHit(Transform cam, out RaycastHit found)
+    {
+        found = default;
+        if (cam == null)
+            return false;
+        RaycastHit[] hits = Physics.RaycastAll(new Ray(cam.position, cam.forward), AimRange, ~0, QueryTriggerInteraction.Ignore);
+        float best = float.MaxValue;
+        foreach (RaycastHit h in hits)
+        {
+            if (player != null && h.collider.transform.IsChildOf(player.transform))
+                continue;
+            if (h.collider.GetComponentInParent<LightFixtureSwitch>() != null)
+                continue;
+            if (h.distance < best)
+            {
+                best = h.distance;
+                found = h;
+            }
+        }
+        return best < float.MaxValue;
+    }
+
     static float Ground(float x, float z)
     {
         Terrain t = Terrain.activeTerrain;
@@ -165,14 +188,27 @@ public class LightFitting : MonoBehaviour
             else
             {
                 var box = PowerManager.BoxOf(building.id);
-                float height = building.position.y + PowerManager.LightHeight(building.kind);
                 Transform cam = Camera.main != null ? Camera.main.transform : null;
-                (bool ok, float x, float z) spot = cam != null
-                    ? LightRules.OverheadSpot(cam.position.x, cam.position.y, cam.position.z, cam.forward.x, cam.forward.y, cam.forward.z, height)
-                    : (false, 0f, 0f);
+                // On the ceiling or the roof's underside where the aim hits it, else at the building's light height; never below head height
+                // (Mike's first playtest, 2026-12-28: "the light is too low, i can't walk under it").
+                bool hitUp = CeilingHit(cam, out RaycastHit up);
+                var hang = LightRules.CeilingSpot(hitUp, up.point.y, up.normal.y, building.position.y,
+                                                  building.position.y + PowerManager.LightHeight(building.kind));
+                float height = hang.y;
+                (bool ok, float x, float z) spot = cam == null ? (false, 0f, 0f)
+                    : hitUp && up.normal.y < -0.5f ? (true, up.point.x, up.point.z)
+                    : LightRules.OverheadSpot(cam.position.x, cam.position.y, cam.position.z, cam.forward.x, cam.forward.y, cam.forward.z, height);
+                if (spot.ok && !hang.ok)
+                {
+                    problem = LightRules.TooLow;
+                    spot.ok = false;
+                }
                 // a shop light runs along the building's length
                 yaw = box.yaw + (box.half.x > box.half.z ? 90f : 0f);
-                if (!spot.ok)
+                if (problem != null)
+                {
+                }
+                else if (!spot.ok)
                     problem = LightRules.AimUp;
                 else if (UtilityRules.WallDistance(box.centre.x, box.centre.z, box.half.x, box.half.z, box.yaw, spot.x, spot.z) > 0f)
                     problem = LightRules.AimUp;
@@ -207,7 +243,7 @@ public class LightFitting : MonoBehaviour
         else if (problem == null && !InventoryManager.Instance.Player.Has(WoodManager.HammerId))
             problem = LightRules.NeedsHammer;
 
-        bool show = building != null && (problem == null || problem == LightRules.Needs(kind) || problem == LightRules.NeedsHammer || problem == "too far" ||
+        bool show = building != null && (problem == null || problem == LightRules.Needs(kind) || problem == LightRules.NeedsHammer || problem == "too far" || problem == LightRules.TooLow ||
                                          (!LightRules.Overhead(kind) && problem != LightRules.AimAtWall));
         if (ghost != null)
         {

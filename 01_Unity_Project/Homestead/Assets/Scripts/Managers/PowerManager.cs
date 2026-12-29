@@ -522,10 +522,9 @@ public class PowerManager : MonoBehaviour, ISaveable
                     Light l = go.AddComponent<Light>();
                     l.type = LightType.Point;
                     l.color = new Color(1f, 0.9f, 0.75f);
-                    l.range = f.Kind == LightRules.Kind.Shop ? 14f : 8f;
+                    l.range = LightRules.Range(f.Kind);
                     l.shadows = LightShadows.None;
-                    // the same units as the held Torch (70) and Lantern (120): an LED fixture is much brighter
-                    l.intensity = f.Kind == LightRules.Kind.Shop ? 900f : f.Kind == LightRules.Kind.Ceiling ? 450f : 300f;
+                    l.intensity = LightRules.Intensity(f.Kind);   // softer after Mike's first playtest (2026-12-28)
                     go.AddComponent<HDAdditionalLightData>();
                     lights[f] = go;
                 }
@@ -544,7 +543,7 @@ public class PowerManager : MonoBehaviour, ISaveable
 
     // The height overhead lights hang at in a building (light fixtures mount at it).
     public static float LightHeight(PileKind kind) =>
-        WoodManager.IsBarn(kind) ? BarnRules.EaveHeight(WoodManager.BarnSizeOf(kind)) - 0.3f : WoodManager.IsWalkIn(kind) ? 2f : 2.2f;
+        WoodManager.IsBarn(kind) ? BarnRules.EaveHeight(WoodManager.BarnSizeOf(kind)) - 0.3f : WoodManager.IsWalkIn(kind) ? 2f : 2.5f;   // 2.5 (was 2.2): above head height (Mike's first playtest, 2026-12-28)
 
     // --- Wiring ---
 

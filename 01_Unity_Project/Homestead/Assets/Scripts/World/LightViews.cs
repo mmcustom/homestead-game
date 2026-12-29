@@ -10,7 +10,7 @@ public class LightViews : MonoBehaviour
 
     PowerManager subscribed;
     readonly List<GameObject> drawn = new List<GameObject>();
-    bool dirty = true;
+    bool dirty = true, cableShown;
 
     public static string ArtPath(LightRules.Kind k) =>
         "Art/util_light_" + (k == LightRules.Kind.Ceiling ? "ceiling" : k == LightRules.Kind.Shop ? "shop" : k == LightRules.Kind.Outdoor ? "outdoor" : k == LightRules.Kind.ThreeWay ? "switch3" : "switch");
@@ -41,6 +41,9 @@ public class LightViews : MonoBehaviour
                 power.Changed += MarkDirty;
             dirty = true;
         }
+        // the cable shows only while wiring (Mike's first playtest, 2026-12-28)
+        if (WireLinking.Active != cableShown)
+            dirty = true;
         if (dirty && power != null)
             Rebuild(power);
     }
@@ -90,8 +93,23 @@ public class LightViews : MonoBehaviour
             if (box.GetComponentInChildren<Collider>() == null)
                 box.AddComponent<BoxCollider>();
             box.AddComponent<LightFixtureSwitch>().fit = f;
+            LetThrough(box);
         }
-        DrawCable(power);
+        cableShown = WireLinking.Active;
+        if (cableShown)
+            DrawCable(power);
+    }
+
+    // The homesteader walks through fixtures and switches; the E/R aim still finds them (Mike's first playtest, 2026-12-28: "i can't walk under it").
+    static void LetThrough(GameObject box)
+    {
+        PlayerController player = FindFirstObjectByType<PlayerController>();
+        if (player == null)
+            return;
+        Collider[] mine = player.GetComponentsInChildren<Collider>();
+        foreach (Collider c in box.GetComponentsInChildren<Collider>())
+            foreach (Collider m in mine)
+                Physics.IgnoreCollision(c, m);
     }
 
     static readonly Color Cable = new Color(0.85f, 0.85f, 0.8f);
