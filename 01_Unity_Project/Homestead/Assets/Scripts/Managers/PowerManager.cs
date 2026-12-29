@@ -524,6 +524,7 @@ public class PowerManager : MonoBehaviour, ISaveable
         WoodPileState shed = Shed;
         // Wires and pipes to things that are gone are taken off the list, and the panels of buildings that are gone.
         Prune(state, id => Pile(id) != null);
+        PruneTees(state, PipeUpstreamOf);
         if (shed == null)
         {
             state.powered = false;
@@ -672,6 +673,22 @@ public class PowerManager : MonoBehaviour, ISaveable
             targetId = up;
         }
         return false;
+    }
+
+    // A tee off a fitting whose own run is gone goes too, so the fitting can be plumbed again (review, 2026-12-29).
+    public static void PruneTees(PowerState s, Func<int, int> upstreamOf)
+    {
+        if (s?.pipes == null || upstreamOf == null)
+            return;
+        bool dropped = true;
+        while (dropped)
+            dropped = s.pipes.RemoveAll(r =>
+            {
+                if (r.trenchId == 0)
+                    return false;
+                int up = upstreamOf(r.trenchId);
+                return up != 0 && up != r.shedId && !s.pipes.Exists(p => p.targetId == up);
+            }) > 0;
     }
 
     // The Drilled Well whose water reaches a fitting, or null (no run, or a run not filled in yet).

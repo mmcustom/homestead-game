@@ -492,7 +492,7 @@ public class TrenchStake : MonoBehaviour, IInteractable, ISecondaryInteractable
             if (t == null)
                 return "";
             Earthworks works = Earthworks.Instance;
-            if (t.Kind == TrenchRules.Kind.Pipe && t.plannedTo != 0)
+            if (t.Kind == TrenchRules.Kind.Pipe)
                 return PipePromptFor(t.piped, t.piped ? WaterRules.PipeLaid : works.PipeLayProblem(t.id), Earthworks.NameOf != null ? Earthworks.NameOf(t.plannedTo) : "fitting");
             bool laid = t.laid == "conduit";
             return PromptFor(t.Kind, laid, t.wired, laid ? UtilityRules.Laid : works.LayProblem(t.id), TargetName(works, t));
@@ -552,7 +552,7 @@ public class TrenchStake : MonoBehaviour, IInteractable, ISecondaryInteractable
         Earthworks works = Earthworks.Instance;
         if (t == null || works == null)
             return;
-        if (t.Kind == TrenchRules.Kind.Pipe && t.plannedTo != 0)
+        if (t.Kind == TrenchRules.Kind.Pipe)
         {
             InteractPipe(t, works);
             return;

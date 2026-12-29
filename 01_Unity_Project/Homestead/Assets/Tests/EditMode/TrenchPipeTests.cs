@@ -159,6 +159,7 @@ public class TrenchPipeTests
         FillAll(id);
         Assert.That(Live(id), Is.True);
         Assert.That(changed, Is.GreaterThan(0), "the water system hears of it");
+        Swap("PipeRunOfTrench", (Func<int, bool>)(t => true));   // its run is in the water system
         E.GetMethod("RemoveTrench", Any).Invoke(works, new object[] { id });
         Assert.That(Trench(id), Is.Not.Null, "a trench carrying pipe is never taken up");
     }
@@ -206,6 +207,44 @@ public class TrenchPipeTests
         Assert.That(Flows(Sink), Is.True);
         Assert.That(Flows(11), Is.True);
         Assert.That(Flows(99), Is.False, "no run at all");
+    }
+
+    // Review (2026-12-29): a piped trench whose run is gone (its well or fitting taken down) no longer locks its fitting, and can be taken up.
+    [Test]
+    public void AnOrphanedPipeTrenchLetsGo()
+    {
+        int id = Staked();
+        DigAll(id);
+        parts[PoweredRules.PipeId] = 50;
+        parts[WaterRules.FittingsKitId] = 1;
+        Assert.That(Lay(id, out string why), Is.True, why);
+        Assert.That(E.GetMethod("TrenchStakedTo", Any).Invoke(works, new object[] { Sink }), Is.Null, "a laid pipe trench is no longer 'staked to' its fitting");
+        bool hasRun = true;
+        Swap("PipeRunOfTrench", (Func<int, bool>)(t => hasRun));
+        E.GetMethod("RemoveTrench", Any).Invoke(works, new object[] { id });
+        Assert.That(Trench(id), Is.Not.Null, "its run is still there");
+        hasRun = false;
+        E.GetMethod("RemoveTrench", Any).Invoke(works, new object[] { id });
+        Assert.That(Trench(id), Is.Null, "nothing flows through it any more: it can be taken up");
+    }
+
+    [Test]
+    public void ATeeGoesWithTheFittingItCameFrom()
+    {
+        var s = new PowerState
+        {
+            pipes = new List<WireRun>
+            {
+                new WireRun { shedId = Well, targetId = 11, metres = 5f, trenchId = 2 },   // teed off the sink, whose run is gone
+                new WireRun { shedId = Well, targetId = 12, metres = 5f, trenchId = 3 },   // teed off 11
+                new WireRun { shedId = Well, targetId = 13, metres = 5f, trenchId = 4 },   // from the well
+            },
+        };
+        Func<int, int> upstream = t => t == 2 ? Sink : t == 3 ? 11 : Well;
+        PM.GetMethod("PruneTees", Any).Invoke(null, new object[] { s, upstream });
+        Assert.That(s.pipes.ConvertAll(p => p.targetId), Is.EquivalentTo(new[] { 13 }), "the tee and the tee off it both go; they can be plumbed again");
+        StringAssert.Contains("PruneTees(state, PipeUpstreamOf)", Source("Scripts/Managers/PowerManager.cs"), "every hour, after the prune");
+        StringAssert.Contains("power.IsPiped(p)", Source("Scripts/Player/TrenchStaking.cs"), "a fitting with water already is no target (no loops)");
     }
 
     [Test]

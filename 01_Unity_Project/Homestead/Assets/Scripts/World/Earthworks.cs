@@ -172,7 +172,7 @@ public class Earthworks : MonoBehaviour, ISaveable
     {
         if (targetId == 0)
             return null;
-        TrenchSave routed = trenches.Find(t => t.plannedTo == targetId && t.laid != "conduit");
+        TrenchSave routed = trenches.Find(t => t.plannedTo == targetId && t.laid != "conduit" && !t.piped);   // a laid pipe trench is done (review, 2026-12-29)
         if (routed != null)
             return routed;
         return trenches.Find(t => t.plannedTo == 0 && t.laid != "conduit" && RunEnds(t, out _, out int target) && Mathf.Abs(target) == targetId);
@@ -181,7 +181,8 @@ public class Earthworks : MonoBehaviour, ISaveable
     public void RemoveTrench(int id)
     {
         TrenchSave trench = TrenchById(id);
-        if (trench == null || trench.laid == "conduit" || trench.piped)   // a trench carrying a run (or pipe) is never taken up
+        // a trench carrying a run is never taken up, nor one with pipe that still carries water to a fitting (review, 2026-12-29: an orphan can go)
+        if (trench == null || trench.laid == "conduit" || (trench.piped && (PipeRunOfTrench == null || PipeRunOfTrench(trench.id))))
             return;
         trenches.Remove(trench);
         if (trench.spoilPileId > 0)
@@ -513,6 +514,30 @@ public class Earthworks : MonoBehaviour, ISaveable
     {
         if (PowerManager.Instance != null)
             PowerManager.Instance.AddTrenchPipe(source, target, metres, trenchId);
+    };
+
+    // Whether the water system still has a run along a trench (none once its well or fitting is gone).
+    public static Func<int, bool> PipeRunOfTrench = id => PowerManager.Instance != null && PowerManager.Instance.State.pipes.Exists(p => p.trenchId == id);
+
+    // A fitting mounted on or in a building (a Hose Bib on a greenhouse wall, the Kitchen's Slop Sink): that building, whose wall the pipe trench comes
+    // to (review, 2026-12-29); 0 for one on open ground.
+    public static Func<int, int> HostOf = id =>
+    {
+        WoodPileState fit = PileState(id);
+        WoodManager wood = WoodManager.Instance;
+        if (fit == null || wood == null)
+            return 0;
+        var own = PowerManager.BoxOf(id);
+        foreach (WoodPileState p in wood.Piles)
+        {
+            if (p.id == id || PowerManager.Pipeable(p.kind))
+                continue;
+            var box = PowerManager.BoxOf(p.id);
+            if (box.exists && box.half.x * box.half.z > 4f * own.half.x * own.half.z &&
+                UtilityRules.WallDistance(box.centre.x, box.centre.z, box.half.x, box.half.z, box.yaw, fit.position.x, fit.position.z) <= 0.3f)
+                return p.id;
+        }
+        return 0;
     };
 
     public event Action<int> PipeLaidIn;
@@ -870,14 +895,17 @@ public class Earthworks : MonoBehaviour, ISaveable
     {
         problem = null;
         var s = BoxOfPile != null ? BoxOfPile(sourceId) : default;
-        var g = BoxOfPile != null ? BoxOfPile(targetId) : default;
+        bool pipeRoute = kind == TrenchRules.Kind.Pipe;
+        int host = pipeRoute && HostOf != null ? HostOf(targetId) : 0;
+        var g = BoxOfPile != null ? BoxOfPile(host != 0 ? host : targetId) : default;
         if (!s.exists || !g.exists || sourceId == targetId)
         {
             problem = UtilityRules.NoEnds;
             return null;
         }
         bool pipe = kind == TrenchRules.Kind.Pipe;
-        (bool has, float x, float z) panel = pipe ? (true, g.cx, g.cz) : PanelSpot != null ? PanelSpot(targetId) : default;
+        // a pipe trench comes to the fitting's (or its building's) side facing the source (review, 2026-12-29)
+        (bool has, float x, float z) panel = pipe ? (true, s.cx, s.cz) : PanelSpot != null ? PanelSpot(targetId) : default;
         if (!panel.has)
         {
             problem = UtilityRules.NoPanel(NameOf != null ? NameOf(targetId) : "building");

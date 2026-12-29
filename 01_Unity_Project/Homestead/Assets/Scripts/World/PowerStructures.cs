@@ -245,7 +245,7 @@ public static class PowerStructures
             var piped = new List<string>();
             foreach (WireRun p in s.pipes)
                 foreach (WoodPileState q in wood.Piles)
-                    if (q.id == p.targetId)
+                    if (q.id == p.targetId && power.PipedWell(q) != null)   // only where the water runs (review, 2026-12-29)
                         piped.Add(WoodManager.PileName(q.kind));
             rows.Add(("Running water", string.Join(", ", piped)));
         }

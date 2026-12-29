@@ -170,7 +170,8 @@ public class TrenchStaking : MonoBehaviour
         var found = new List<(int id, float distance)>();
         foreach (WoodPileState p in wood.Piles)
         {
-            if (p.id == sourceId || !PowerManager.Pipeable(p.kind) || PowerManager.HasTrenchPipeIn(power.State, p.id) || works.TrenchStakedTo(p.id) != null)
+            // a fitting with any water run already is no target (review, 2026-12-29: no loops of tees)
+            if (p.id == sourceId || !PowerManager.Pipeable(p.kind) || power.IsPiped(p) || works.TrenchStakedTo(p.id) != null)
                 continue;
             var box = PowerManager.BoxOf(p.id);
             float d = Vector2.Distance(new Vector2(box.centre.x, box.centre.z), new Vector2(source.centre.x, source.centre.z));
