@@ -1,5 +1,7 @@
 # Water pipe in trenches - playtest checklist (2026-12-29)
 
+**PASSED - played and approved by Mike 2026-12-29.**
+
 Have: a Drilled Well with its Well Pump fitted and wired, an Outdoor Sink (and a Hose Bib or Hose Reel), the Shovel, about 120 ft of PEX Pipe and two PEX Fittings Kits (Trading Post, $25 each).
 
 1. R at the well: a pipe trench is drawn to the nearest fitting with no water yet. Q switches to the next. Left click stakes it; Esc cancels.

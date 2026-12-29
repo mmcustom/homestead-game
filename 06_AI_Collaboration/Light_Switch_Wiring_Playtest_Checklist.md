@@ -1,5 +1,7 @@
 # Light switch wiring - playtest checklist (2026-12-28)
 
+**PASSED - played and approved by Mike 2026-12-29.**
+
 Buy at the Trading Post: a Ceiling Light, a Single Pole Switch, two 3-Way Switches, an LED Shop Light, about 60 ft of 14/2 Cable and 30 ft of 14/3 Cable. Carry the Hammer.
 
 ## Single pole (cabin)
