@@ -1322,6 +1322,27 @@ MonoBehaviour:
     kind: 0
     seasonalBuy: 0
     sellCents: 0
+  - itemId: light_switch3
+    group: 7
+    pool: light_switch3
+    baseCents: 500
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: cable_14_2
+    group: 7
+    pool: cable_14_2
+    baseCents: 45
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
+  - itemId: cable_14_3
+    group: 7
+    pool: cable_14_3
+    baseCents: 70
+    kind: 0
+    seasonalBuy: 0
+    sellCents: 0
   - itemId: thermostat_controller
     group: 7
     pool: thermostat_controller
