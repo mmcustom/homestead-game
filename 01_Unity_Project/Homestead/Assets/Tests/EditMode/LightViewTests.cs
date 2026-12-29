@@ -53,5 +53,8 @@ public class LightViewTests
         StringAssert.Contains("\"Wire lights and switches\"", build);
         StringAssert.Contains("LightRules.Kind.ThreeWay", build, "the 3-Way Switch can be mounted");
         StringAssert.Contains("WireLinking.Active", Source("Scripts/Player/PlacementMode.cs"));
+        string wiring = Source("Scripts/Player/WireLinking.cs");
+        StringAssert.DoesNotContain("QueryTriggerInteraction.Collide", wiring, "a trigger in the way mustn't hide the switch (review, 2026-12-28)");
+        StringAssert.Contains("PutBack(cable, spent)", wiring, "cable spent short is put back, not lost (review, 2026-12-28)");
     }
 }

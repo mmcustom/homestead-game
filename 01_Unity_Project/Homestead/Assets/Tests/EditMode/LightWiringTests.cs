@@ -70,14 +70,14 @@ public class LightWiringTests
         Assert.That(LightWiring.CableFor(light, sw), Is.EqualTo(LightWiring.Cable2Id));
         LightWiring.Connect(s, light, sw, 12);
         Assert.That(LightWiring.Live(s, light), Is.False, "the switch isn't fed from the panel yet");
-        Assert.That(LightWiring.PanelProblem(sw, false), Is.EqualTo(LightWiring.NoPanel));
-        Assert.That(LightWiring.PanelProblem(sw, true), Is.Null);
+        Assert.That(LightWiring.PanelProblem(s, sw, false), Is.EqualTo(LightWiring.NoPanel));
+        Assert.That(LightWiring.PanelProblem(s, sw, true), Is.Null);
         LightWiring.ConnectPanel(sw, 8);
         Assert.That(LightWiring.Live(s, light), Is.True, "switches start on");
         Assert.That(LightWiring.Flip(s, sw), Is.False);
         Assert.That(LightWiring.Live(s, light), Is.False);
         Assert.That(LightWiring.Flip(s, sw), Is.True);
-        Assert.That(LightWiring.PanelProblem(sw, true), Is.EqualTo(LightWiring.AlreadyOnPanel));
+        Assert.That(LightWiring.PanelProblem(s, sw, true), Is.EqualTo(LightWiring.AlreadyOnPanel));
         Assert.That(LightWiring.Problem(s, light, sw), Is.EqualTo(LightWiring.AlreadyWired));
     }
 
@@ -92,6 +92,7 @@ public class LightWiringTests
         LightWiring.Connect(s, light, b, 6);
         LightWiring.ConnectPanel(a, 5);
         Assert.That(LightWiring.Live(s, light), Is.True, "fed through the partner");
+        Assert.That(LightWiring.PanelProblem(s, b, true), Is.EqualTo(LightWiring.FedByPartner), "one feed for the pair (review, 2026-12-28)");
         LightWiring.Flip(s, a);
         Assert.That(LightWiring.Live(s, light), Is.False);
         LightWiring.Flip(s, b);
@@ -126,7 +127,7 @@ public class LightWiringTests
         Assert.That(LightWiring.Problem(s, sw, sw2), Is.EqualTo(LightWiring.SwitchToSwitch));
         Assert.That(LightWiring.Problem(s, sw, three), Is.EqualTo(LightWiring.SwitchToSwitch), "only two 3-ways pair");
         Assert.That(LightWiring.Problem(s, light, light), Is.EqualTo(LightWiring.Same));
-        Assert.That(LightWiring.PanelProblem(light, true), Is.EqualTo(LightWiring.LightToPanel));
+        Assert.That(LightWiring.PanelProblem(s, light, true), Is.EqualTo(LightWiring.LightToPanel));
     }
 
     [Test]

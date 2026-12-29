@@ -54,7 +54,7 @@ public class WireLinking : MonoBehaviour
         panelOf = 0;
         at = Vector3.zero;
         Camera cam = Camera.main;
-        if (cam == null || !Physics.Raycast(new Ray(cam.transform.position, cam.transform.forward), out RaycastHit hit, AimRange, ~0, QueryTriggerInteraction.Collide))
+        if (cam == null || !Physics.Raycast(new Ray(cam.transform.position, cam.transform.forward), out RaycastHit hit, AimRange, ~0, QueryTriggerInteraction.Ignore))
             return;
         at = hit.point;
         LightFixtureSwitch part = hit.collider.GetComponentInParent<LightFixtureSwitch>();
@@ -69,6 +69,13 @@ public class WireLinking : MonoBehaviour
     }
 
     static string NameOf(LightFit f) => LightRules.NameOf(f.Kind);
+
+    // Cable spent short of a run goes back to the pack (review, 2026-12-28), not lost.
+    static void PutBack(string cable, int spent)
+    {
+        if (spent > 0 && InventoryManager.Instance != null)
+            InventoryManager.Instance.AddToPlayer(cable, spent);
+    }
 
     void LateUpdate()
     {
@@ -110,7 +117,7 @@ public class WireLinking : MonoBehaviour
             else
             {
                 PanelFit panel = power.PanelOf(panelOf);
-                problem = panelOf != first.buildingId ? LightWiring.OtherBuilding : LightWiring.PanelProblem(first, panel != null);
+                problem = panelOf != first.buildingId ? LightWiring.OtherBuilding : LightWiring.PanelProblem(power.State, first, panel != null);
                 cable = LightWiring.Cable2Id;
                 if (panel != null)
                     feet = LightWiring.Feet(LightWiring.Path(first.x, first.y, first.z, panel.x, panel.y, panel.z, PowerManager.CeilingY(first.buildingId)));
@@ -144,8 +151,10 @@ public class WireLinking : MonoBehaviour
             first = fit;
             return;
         }
-        if (WoodManager.Spend(cable, feet) < feet)
+        int spent = WoodManager.Spend(cable, feet);
+        if (spent < feet)
         {
+            PutBack(cable, spent);
             ToolStatus.Flash($"needs {feet} ft of {LightWiring.CableName(cable)}", 2.5f);
             return;
         }

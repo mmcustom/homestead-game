@@ -16,6 +16,7 @@ public static class LightWiring
     // --- Words ---
     public const string NoPanel = "mount a panel in this building first";
     public const string AlreadyOnPanel = "that switch is wired to the panel already";
+    public const string FedByPartner = "its 3-way partner is fed from the panel already";
     public const string AlreadyWired = "that light is wired to a switch already";
     public const string AlreadyPaired = "that 3-way switch is paired already";
     public const string OtherBuilding = "they're in different buildings";
@@ -148,12 +149,14 @@ public static class LightWiring
     }
 
     // Why a part can't be wired to its building's panel (null when it can).
-    public static string PanelProblem(LightFit f, bool buildingHasPanel)
+    public static string PanelProblem(PowerState s, LightFit f, bool buildingHasPanel)
     {
         if (!IsSwitch(f))
             return LightToPanel;
         if (f.panelFeet > 0)
             return AlreadyOnPanel;
+        if (Fed(s, f))
+            return FedByPartner;   // one feed for a 3-way pair (review, 2026-12-28)
         return buildingHasPanel ? null : NoPanel;
     }
 
