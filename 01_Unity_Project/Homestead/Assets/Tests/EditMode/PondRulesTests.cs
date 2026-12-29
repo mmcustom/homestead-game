@@ -1,0 +1,103 @@
+using System;
+using System.Collections.Generic;
+using NUnit.Framework;
+
+// Dug ponds (2026-12-29, docs/superpowers/specs/2026-12-29-dug-ponds-design.md; Mike: "lets go with ponds"). PondRules finds the ponds that dug ground
+// holds: an 8-connected priority flood from the window's border, kept only where a component holds a dug point. PondRules is in Homestead.Economy.
+public class PondRulesTests
+{
+    const float Ground = 10f;
+
+    sealed class G
+    {
+        public float[] h; public bool[] dug; public int w, d;
+        public float this[int x, int z] { get => h[z * w + x]; set => h[z * w + x] = value; }
+    }
+
+    static G Grid(int w, int d, Func<int, int, float> ground, Func<int, int, float> cut = null)
+    {
+        var g = new G { w = w, d = d, h = new float[w * d], dug = new bool[w * d] };
+        for (int z = 0; z < d; z++)
+            for (int x = 0; x < w; x++)
+            {
+                float c = cut != null ? cut(x, z) : 0f;
+                g.h[z * w + x] = ground(x, z) - c;
+                g.dug[z * w + x] = c > 0f;
+            }
+        return g;
+    }
+
+    static Func<int, int, float> Hole(int x0, int x1, int z0, int z1, float depth) =>
+        (x, z) => x >= x0 && x <= x1 && z >= z0 && z <= z1 ? depth : 0f;
+
+    static List<PondRules.Basin> Find(G g) => PondRules.Find(g.h, g.dug, g.w, g.d);
+
+    [Test]
+    public void BowlHoldsToItsRim()
+    {
+        var g = Grid(15, 15, (x, z) => Ground, Hole(4, 10, 4, 10, 1f));
+        var ponds = Find(g);
+        Assert.That(ponds.Count, Is.EqualTo(1));
+        Assert.That(ponds[0].spill, Is.EqualTo(10f).Within(0.001f));
+        Assert.That(ponds[0].bottom, Is.EqualTo(9f).Within(0.001f));
+        Assert.That(ponds[0].points.Count, Is.EqualTo(49));
+    }
+
+    [Test]
+    public void SlopeHoldsOnlyItsLowSide()
+    {
+        var g = Grid(15, 15, (x, z) => Ground + 0.2f * x, (x, z) => x >= 4 && x <= 10 && z >= 4 && z <= 10 ? 1.2f : 0f);
+        var ponds = Find(g);
+        Assert.That(ponds.Count, Is.EqualTo(1));
+        Assert.That(ponds[0].spill, Is.EqualTo(Ground + 0.2f * 3).Within(0.001f));
+        Assert.That(ponds[0].points.Count, Is.LessThan(49));
+        Assert.That(ponds[0].points.Count, Is.EqualTo(35));
+    }
+
+    [Test]
+    public void OpenSideHoldsNothing()
+    {
+        var g = Grid(15, 15, (x, z) => Ground, Hole(4, 10, 0, 10, 1f));
+        Assert.That(Find(g), Is.Empty);
+    }
+
+    [Test]
+    public void TooSmallIsNotAPond()
+    {
+        var g = Grid(15, 15, (x, z) => Ground, Hole(6, 7, 6, 7, 1f));
+        Assert.That(Find(g), Is.Empty);
+    }
+
+    [Test]
+    public void TooShallowIsNotAPond()
+    {
+        var g = Grid(15, 15, (x, z) => Ground, Hole(4, 10, 4, 10, 0.4f));
+        Assert.That(Find(g), Is.Empty);
+    }
+
+    [Test]
+    public void NaturalHollowAloneIsNotAPond()
+    {
+        var g = Grid(15, 15, (x, z) => Ground - Hole(4, 10, 4, 10, 1f)(x, z));
+        Assert.That(Find(g), Is.Empty);
+    }
+
+    [Test]
+    public void TwoHolesJoinedAreOnePond()
+    {
+        Func<int, int, float> a = Hole(3, 5, 4, 10, 1f), b = Hole(9, 11, 4, 10, 1f), channel = Hole(6, 8, 7, 7, 0.6f);
+        var g = Grid(15, 15, (x, z) => Ground, (x, z) => Math.Max(a(x, z), Math.Max(b(x, z), channel(x, z))));
+        Assert.That(Find(g).Count, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void HeapSplitsOneIntoTwo()
+    {
+        Func<int, int, float> hole = Hole(4, 10, 4, 18, 1f);
+        var g = Grid(15, 23, (x, z) => Ground, (x, z) => z == 11 ? 0f : hole(x, z));
+        var ponds = Find(g);
+        Assert.That(ponds.Count, Is.EqualTo(2));
+        Assert.That(ponds[0].points.Count, Is.EqualTo(49));
+        Assert.That(ponds[1].points.Count, Is.EqualTo(49));
+    }
+}
