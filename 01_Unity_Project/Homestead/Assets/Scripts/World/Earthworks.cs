@@ -1109,6 +1109,93 @@ public class Earthworks : MonoBehaviour, ISaveable
 
     public int Resolution => resolution;
 
+    // --- Dug ponds (2026-12-29): the dug ground a pond can stand in ---
+
+    const float DugBelow = -0.01f;  // a point lowered more than this is dug
+    const int ClusterGap = 3;       // dug points this close (in points) belong to one patch
+    const int PondMargin = 8;       // the window round a patch, so its rim and the ground beyond are in it
+
+    // The windows (height-point rectangles x0, z0, x1, z1) round each patch of dug ground; only patches touching `area` when it is given.
+    public List<(int x0, int z0, int x1, int z1)> DugPatches(Bounds? area)
+    {
+        var result = new List<(int, int, int, int)>();
+        Terrain t = Ground();
+        TerrainData data = t != null ? DataOf(t) : null;
+        if (data == null || resolution == 0)
+            return result;
+        int res = resolution;
+        var dug = new HashSet<int>();
+        foreach (KeyValuePair<int, Point> p in points)
+            if (p.Value.change < DugBelow)
+                dug.Add(p.Key);
+        int ax0 = 0, az0 = 0, ax1 = res - 1, az1 = res - 1;
+        if (area.HasValue)
+        {
+            Vector3 corner = t.transform.position;
+            float sx = data.size.x / (res - 1), sz = data.size.z / (res - 1);
+            ax0 = Mathf.FloorToInt((area.Value.min.x - corner.x) / sx) - ClusterGap;
+            az0 = Mathf.FloorToInt((area.Value.min.z - corner.z) / sz) - ClusterGap;
+            ax1 = Mathf.CeilToInt((area.Value.max.x - corner.x) / sx) + ClusterGap;
+            az1 = Mathf.CeilToInt((area.Value.max.z - corner.z) / sz) + ClusterGap;
+        }
+        var seen = new HashSet<int>();
+        var stack = new Stack<int>();
+        foreach (int start in dug)
+        {
+            int sx0 = start % res, sz0 = start / res;
+            if (seen.Contains(start) || sx0 < ax0 || sx0 > ax1 || sz0 < az0 || sz0 > az1)
+                continue;
+            int x0 = sx0, z0 = sz0, x1 = sx0, z1 = sz0;
+            seen.Add(start);
+            stack.Push(start);
+            while (stack.Count > 0)
+            {
+                int k = stack.Pop();
+                int px = k % res, pz = k / res;
+                x0 = Mathf.Min(x0, px); x1 = Mathf.Max(x1, px);
+                z0 = Mathf.Min(z0, pz); z1 = Mathf.Max(z1, pz);
+                for (int dz = -ClusterGap; dz <= ClusterGap; dz++)
+                    for (int dx = -ClusterGap; dx <= ClusterGap; dx++)
+                    {
+                        int x = px + dx, z = pz + dz;
+                        if (x < 0 || z < 0 || x >= res || z >= res)
+                            continue;
+                        int j = z * res + x;
+                        if (dug.Contains(j) && seen.Add(j))
+                            stack.Push(j);
+                    }
+            }
+            result.Add((Mathf.Max(0, x0 - PondMargin), Mathf.Max(0, z0 - PondMargin), Mathf.Min(res - 1, x1 + PondMargin), Mathf.Min(res - 1, z1 + PondMargin)));
+        }
+        return result;
+    }
+
+    // The ground in a window as world heights (row-major, z * width + x), which points are dug, and the world position of its first point.
+    public bool HeightWindow(int x0, int z0, int x1, int z1, out float[] heights, out bool[] dug, out Vector3 origin)
+    {
+        heights = null;
+        dug = null;
+        origin = Vector3.zero;
+        Terrain t = Ground();
+        TerrainData data = t != null ? DataOf(t) : null;
+        if (data == null || resolution == 0)
+            return false;
+        int res = resolution, w = x1 - x0 + 1, h = z1 - z0 + 1;
+        float[,] now = data.GetHeights(x0, z0, w, h);
+        Vector3 corner = t.transform.position;
+        float sx = data.size.x / (res - 1), sz = data.size.z / (res - 1);
+        heights = new float[w * h];
+        dug = new bool[w * h];
+        for (int j = 0; j < h; j++)
+            for (int i = 0; i < w; i++)
+            {
+                heights[j * w + i] = corner.y + now[j, i] * data.size.y;
+                dug[j * w + i] = points.TryGetValue((z0 + j) * res + x0 + i, out Point p) && p.change < DugBelow;
+            }
+        origin = new Vector3(corner.x + x0 * sx, 0f, corner.z + z0 * sz);
+        return true;
+    }
+
     void OnDayChanged() => AdvanceDay(TimeManager.Instance != null && TimeManager.Instance.CurrentSeason == Season.Winter);
 
     // A game day passes: outside Winter every changed point's soil ages a day; a point back where it started whose soil has grassed over is forgotten.
