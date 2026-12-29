@@ -99,8 +99,74 @@ public static class LightWiring
         if (light == null || IsSwitch(light))
             return false;
         LightFit sw = Find(s, light.link);
-        return IsSwitch(sw) && Fed(s, sw) && Closed(s, sw);
+        return IsSwitch(sw) && Fed(s, sw) && Closed(s, sw) && !Tripped(s, sw);
     }
+
+    // --- The 15 A lighting circuit (electrical realism, 2026-12-28) ---
+
+    // The switch whose run to the panel is the circuit's (itself, or its 3-way partner), or null when not fed.
+    public static LightFit CircuitOf(PowerState s, LightFit sw)
+    {
+        if (!IsSwitch(sw))
+            return null;
+        if (sw.panelFeet > 0)
+            return sw;
+        LightFit p = PartnerOf(s, sw);
+        return p != null && p.panelFeet > 0 ? p : null;
+    }
+
+    public static bool Tripped(PowerState s, LightFit sw)
+    {
+        LightFit c = CircuitOf(s, sw);
+        return c != null && c.tripped;
+    }
+
+    // What a circuit's lights draw while it is closed (each of them, day or night: the worst case its breaker sees); nothing once it has tripped.
+    public static float CircuitWatts(PowerState s, LightFit sw)
+    {
+        LightFit c = CircuitOf(s, sw);
+        if (c == null || c.tripped || !Closed(s, c))
+            return 0f;
+        LightFit p = PartnerOf(s, c);
+        float watts = 0f;
+        foreach (LightFit f in s.fixtures)
+            if (f != null && !IsSwitch(f) && f.link != 0 && (f.link == c.id || (p != null && f.link == p.id)))
+                watts += LightRules.Watts(f.Kind);
+        return watts;
+    }
+
+    // Trips every circuit carrying more than its breaker holds; returns the circuits that tripped.
+    public static List<LightFit> TripOverloaded(PowerState s)
+    {
+        var tripped = new List<LightFit>();
+        if (s?.fixtures == null)
+            return tripped;
+        foreach (LightFit f in s.fixtures)
+            if (IsSwitch(f) && f.panelFeet > 0 && !f.tripped && CircuitWatts(s, f) > CircuitRules.BranchTripWatts)
+            {
+                f.tripped = true;
+                tripped.Add(f);
+            }
+        return tripped;
+    }
+
+    // Resets a building's tripped lighting breakers; returns how many.
+    public static int ResetBreakers(PowerState s, int buildingId)
+    {
+        int n = 0;
+        if (s?.fixtures != null)
+            foreach (LightFit f in s.fixtures)
+                if (f != null && f.buildingId == buildingId && f.tripped)
+                {
+                    f.tripped = false;
+                    n++;
+                }
+        return n;
+    }
+
+    // A building's lighting circuits (switches wired to its panel), and how many have tripped.
+    public static int Circuits(PowerState s, int buildingId) => s?.fixtures == null ? 0 : s.fixtures.FindAll(f => IsSwitch(f) && f.buildingId == buildingId && f.panelFeet > 0).Count;
+    public static int TrippedIn(PowerState s, int buildingId) => s?.fixtures == null ? 0 : s.fixtures.FindAll(f => f != null && f.buildingId == buildingId && f.tripped).Count;
 
     // Flips a switch; returns whether its lights' circuit is now closed.
     public static bool Flip(PowerState s, LightFit sw)

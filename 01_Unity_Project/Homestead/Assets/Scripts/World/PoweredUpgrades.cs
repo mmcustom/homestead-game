@@ -89,7 +89,7 @@ public static class PoweredUpgrades
                     wood.NotifyChanged(pile);
                 continue;
             }
-            Power.AddLoadWh(PoweredRules.ControllerWatts);
+            Power.AddLoadWh(PoweredRules.ControllerWatts, house.id);
             bool torn = WoodManager.IsHoopHouse(house.kind) && WoodManager.HoopIsTorn(house);
             bool open = GardenBeds.CoverOpen(house);
             if (!torn)
@@ -109,7 +109,7 @@ public static class PoweredUpgrades
             if (Has(pile, Fan) && PoweredRules.FanRuns(GardenBeds.InsideIf(house, airC, open), VentAbove(pile)))
             {
                 pile.cropFlags |= FanRunning;
-                Power.AddLoadWh(PoweredRules.FanWatts);
+                Power.AddLoadWh(PoweredRules.FanWatts, house.id);
             }
             if (Has(pile, FanRunning) != wasRunning)
                 wood.NotifyChanged(pile);
@@ -135,7 +135,7 @@ public static class PoweredUpgrades
             return 0;
         well.litres -= given;
         if (Power != null)
-            Power.AddLoadWh(PoweredRules.PumpWh(given));
+            Power.AddLoadWh(PoweredRules.PumpWh(given), well.id);
         if (WoodManager.Instance != null)
             WoodManager.Instance.NotifyChanged(well);
         return given;

@@ -162,6 +162,10 @@ public class PowerManager : MonoBehaviour, ISaveable
         if (s.fixtures == null)
             s.fixtures = new List<LightFit>();
         LightWiring.EnsureIds(s);
+        if (s.lastLoads == null)
+            s.lastLoads = new List<BuildingLoad>();
+        if (s.pendingLoads == null)
+            s.pendingLoads = new List<BuildingLoad>();
     }
 
     // Runs to or from something gone are dead and dropped, and so is the panel of a building that is gone, and its light fixtures (2026-12-28).
@@ -275,8 +279,10 @@ public class PowerManager : MonoBehaviour, ISaveable
     }
 
     // Slice E2: watt-hours used by something that runs only part of the hour (the pump, the Electric Heater, the controller and its fan), added to the next hour's load.
-    public void AddLoadWh(float wh)
+    public void AddLoadWh(float wh, int buildingId = 0)
     {
+        if (buildingId != 0)
+            AddTo(state.pendingLoads ?? (state.pendingLoads = new List<BuildingLoad>()), buildingId, wh);
         if (wh > 0f)
             state.pendingWh += wh;
     }
@@ -318,6 +324,10 @@ public class PowerManager : MonoBehaviour, ISaveable
         f.id = 0;
         s.fixtures.Add(f);
         LightWiring.EnsureIds(s);
+        if (s.lastLoads == null)
+            s.lastLoads = new List<BuildingLoad>();
+        if (s.pendingLoads == null)
+            s.pendingLoads = new List<BuildingLoad>();
     }
 
     public static bool RemoveFixture(PowerState s, LightFit f)
@@ -375,6 +385,61 @@ public class PowerManager : MonoBehaviour, ISaveable
         Changed?.Invoke();
     }
 
+    // --- Each building's load, its feeder and its breakers (electrical realism, 2026-12-28) ---
+
+    static void AddTo(List<BuildingLoad> list, int buildingId, float wh)
+    {
+        BuildingLoad b = list.Find(l => l.buildingId == buildingId);
+        if (b == null)
+            list.Add(new BuildingLoad { buildingId = buildingId, wh = wh });
+        else
+            b.wh += wh;
+    }
+
+    // The hour is over: each building's lights and what it drew besides become last hour's loads.
+    void CloseHourLoads()
+    {
+        TimeManager time = TimeManager.Instance;
+        bool dark = time != null && PowerRules.LightsOn(time.HourOfDay, time.SunriseHour, time.SunsetHour);
+        var loads = new List<BuildingLoad>();
+        if (state.pendingLoads != null)
+            foreach (BuildingLoad b in state.pendingLoads)
+                AddTo(loads, b.buildingId, b.wh);
+        if (state.fixtures != null)
+            foreach (LightFit f in state.fixtures)
+                if (Wants(state, f, dark))
+                    AddTo(loads, f.buildingId, LightRules.Watts(f.Kind));
+        state.lastLoads = loads;
+        state.pendingLoads = new List<BuildingLoad>();
+    }
+
+    // What a building drew on average last hour (watts).
+    public static float BuildingWattsIn(PowerState s, int buildingId)
+    {
+        BuildingLoad b = s?.lastLoads?.Find(l => l.buildingId == buildingId);
+        return b != null ? b.wh : 0f;
+    }
+
+    public float BuildingWatts(int buildingId) => BuildingWattsIn(state, buildingId);
+
+    // The voltage drop on the feeder to a building at last hour's load (0 with no run).
+    public static float DropPercentIn(PowerState s, int buildingId)
+    {
+        WireRun w = s?.wires?.Find(r => r.targetId == buildingId);
+        return w == null ? 0f : CircuitRules.DropPercent(w.metres, BuildingWattsIn(s, buildingId));
+    }
+
+    public float DropPercent(int buildingId) => DropPercentIn(state, buildingId);
+
+    // Resets a building's tripped lighting breakers; returns how many.
+    public int ResetBreakers(int buildingId)
+    {
+        int n = LightWiring.ResetBreakers(state, buildingId);
+        if (n > 0)
+            Redraw();
+        return n;
+    }
+
     // The height cable runs at in a building (its light height), from the building's floor.
     public static float CeilingY(int buildingId)
     {
@@ -395,7 +460,7 @@ public class PowerManager : MonoBehaviour, ISaveable
         foreach (WoodPileState rack in wood.Piles)
             if (rack.kind == PileKind.SolarRack)
                 wh += PowerRules.SolarWh(rack.Count(PowerRules.PanelId), height, clear, PowerRules.Shade(TreesNear(rack.position)));
-        return wh;
+        return PowerRules.ClipToMppt(wh);   // the inverter's MPPT takes at most 8,000 W (electrical realism, 2026-12-28)
     }
 
     static int TreesNear(Vector3 at)
@@ -466,12 +531,17 @@ public class PowerManager : MonoBehaviour, ISaveable
         state.pendingWh = 0f;
         PowerHour h = PowerRules.Hour(state.chargeWh, shed.Count(PowerRules.BatteryId), true, SolarWhNow(), load, state.generatorOn, fuel);
         bool wasPowered = state.powered;
+        state.lastNetWh = h.chargeWh - state.chargeWh;
         state.chargeWh = h.chargeWh;
         state.powered = h.powered;
         state.generatorOn = h.generatorOn;
         state.lastSolarWh = h.solarWh;
         state.lastLoadWh = h.loadWh;
         state.lastGeneratorWh = h.generatorWh;
+        state.lastDcWh = h.dcWh;
+        CloseHourLoads();
+        if (LightWiring.TripOverloaded(state).Count > 0)
+            ToolStatus.Banner(CircuitRules.TripBanner, 6f);
         if (h.generatorOn && gen != null)
             Burn(gen, h.gallons);
         CordlessTools.Hour(WoodManager.Instance); // the Battery Chargers (E3): one pack an hour on a powered building

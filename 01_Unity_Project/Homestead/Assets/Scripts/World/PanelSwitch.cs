@@ -101,10 +101,34 @@ public class PanelSwitch : MonoBehaviour, IInteractable, ISecondaryInteractable
         get
         {
             if (!NoRunYet())
-                return PromptFor(mainPanel ? "main" : "building", TargetName, CanPull(), IsOn());
+                return PromptFor(mainPanel ? "main" : "building", TargetName, CanPull(), IsOn()) + Info();
             string source = StakedSource();
             return source != null ? StakedPrompt(source) : StakePrompt(TargetName);
         }
+    }
+
+    // Electrical realism (2026-12-28; Mike: "i do want to be true as possible to the actual systems equipment and hardware"): a building's panel shows its
+    // 60 A main, its 15 A lighting circuits, last hour's load and amps, and the voltage drop on its feeder; the shed's breaker its feeder.
+    public static string InfoLine(int circuits, int tripped, float watts, float drop)
+    {
+        string line = $"{CircuitRules.FeederAmps} A main, 120/240 V - {circuits} lighting circuit{(circuits == 1 ? "" : "s")} ({CircuitRules.BranchAmps} A) - " +
+                      $"{watts:0} W ({CircuitRules.FeederAmpsDrawn(watts):0.0} A) - {drop:0.0}% voltage drop";
+        if (drop > CircuitRules.DropWarnPercent)
+            line += $" (over {CircuitRules.DropWarnPercent:0}%: a long run for this load)";
+        return tripped > 0 ? line + " - " + CircuitRules.Tripped(tripped) : line;
+    }
+
+    string Info()
+    {
+        PowerManager power = PowerManager.Instance;
+        if (power == null)
+            return "";
+        if (mainPanel)
+        {
+            WireRun run = power.RunOfTrench(trenchId);
+            return run == null ? "" : $"\n{CircuitRules.FeederAmps} A double-pole breaker, {CircuitRules.FeederWire}, {run.metres:0} m - {power.DropPercent(run.targetId):0.0}% voltage drop";
+        }
+        return "\n" + InfoLine(LightWiring.Circuits(power.State, buildingId), LightWiring.TrippedIn(power.State, buildingId), power.BuildingWatts(buildingId), power.DropPercent(buildingId));
     }
 
     public bool CanInteract(PlayerController player) => PowerManager.Instance != null;
@@ -131,6 +155,16 @@ public class PanelSwitch : MonoBehaviour, IInteractable, ISecondaryInteractable
             if (why != UtilityRules.AlreadyWired)
             {
                 ToolStatus.Flash(why, 3f);
+                return;
+            }
+        }
+        // a tripped lighting breaker is reset before the main is touched (electrical realism, 2026-12-28)
+        if (!mainPanel)
+        {
+            int reset = power.ResetBreakers(buildingId);
+            if (reset > 0)
+            {
+                ToolStatus.Flash($"Reset {reset} tripped 15 A lighting breaker{(reset == 1 ? "" : "s")} in the {TargetName}.", 3f);
                 return;
             }
         }

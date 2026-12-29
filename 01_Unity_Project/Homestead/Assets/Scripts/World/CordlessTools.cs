@@ -104,7 +104,7 @@ public static class CordlessTools
                 continue;
             pile.Take(CordlessRules.EmptyPackId, 1);
             pile.Add(CordlessRules.PackId, 1);
-            PowerManager.Instance.AddLoadWh(CordlessRules.ChargeWhFromWall);
+            PowerManager.Instance.AddLoadWh(CordlessRules.ChargeWhFromWall, BuildingOf(pile)?.id ?? 0);
             wood.NotifyChanged(pile);
         }
     }

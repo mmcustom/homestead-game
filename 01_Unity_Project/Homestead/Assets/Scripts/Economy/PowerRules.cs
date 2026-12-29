@@ -34,13 +34,24 @@ public static class PowerRules
 
     // --- The sun ---
 
-    public const float SystemEfficiency = 0.8f;   // wiring, the inverter, dust and an imperfect angle (Power_System.md, step 3)
+    // Electrical realism (2026-12-28; Mike: "i do want to be true as possible to the actual systems equipment and hardware"). The Inverter is an all-in-one
+    // hybrid inverter/charger (like an EG4 6000XP): a built-in MPPT charge controller (8,000 W of PV input), a 6,000 W split-phase 120/240 V output and a
+    // 3,000 W charger for the Generator, whose power passes straight through to the loads.
+    public const float ArrayEfficiency = 0.85f;      // heat, dust, wiring and an imperfect angle
+    public const float MpptEfficiency = 0.98f;       // the charge controller
+    public const int PvInputWatts = 8000;            // the most the MPPT takes from the panels
+    public const float InverterEfficiency = 0.94f;   // DC to AC
+    public const float InverterIdleWatts = 50f;      // drawn whenever it is on, loads or not
+    public const float ChargerEfficiency = 0.92f;    // the Generator's AC into the batteries
 
     // What one rack's panels make in an hour (watt-hours): sunHeight is ColdFrameRules.Sun with a clear sky (0..1, the sun's height through the day at the
     // season's midday height), skyClear the weather (DayNightCycle.SunlightFor), shade 0 (none) to 1 (fully shaded). The height counts twice, for the light's
     // angle on the panel and its path through the air, which brings Ohio's year to about 4 peak sun hours (5.5 in summer, 2 in winter).
     public static float SolarWh(int panels, float sunHeight, float skyClear, float shade) =>
-        Math.Max(0, panels) * PanelWatts * SystemEfficiency * Clamp01(sunHeight) * Clamp01(sunHeight) * Clamp01(skyClear) * (1f - Clamp01(shade));
+        Math.Max(0, panels) * PanelWatts * ArrayEfficiency * MpptEfficiency * Clamp01(sunHeight) * Clamp01(sunHeight) * Clamp01(skyClear) * (1f - Clamp01(shade));
+
+    // All the racks together are clipped at the MPPT's input.
+    public static float ClipToMppt(float wh) => Math.Min(Math.Max(0f, wh), PvInputWatts * MpptEfficiency);
 
     // Trees within ShadeReach of a rack shade it, ShadePerTree each, up to MaxShade.
     public const float ShadeReachMetres = 12f, ShadePerTree = 0.15f, MaxShade = 0.9f;
@@ -90,18 +101,23 @@ public static class PowerRules
         }
         // The generator's own switch: on below 20%, off above 80%, and only with fuel.
         bool genOn = generatorHasFuel && (generatorWasOn ? chargeWh < cap * GeneratorOffAbove : chargeWh < cap * GeneratorOnBelow || cap <= 0f);
-        float genWh = 0f;
+        // Electrical realism (2026-12-28): the loads come off the batteries through the inverter at 94%, plus its 50 W idle. A running generator passes
+        // straight through to the loads and charges the batteries through the inverter's charger (at most 3,000 W, 92% of it goes in).
+        float passthrough = 0f, chargeAc = 0f;
         if (genOn)
         {
-            // It covers what the sun doesn't of the loads, and charges the batteries at up to the charger's rate into the room the sun leaves.
-            float room = Math.Max(0f, cap - chargeWh - Math.Max(0f, solarWh - loadWatts));
-            genWh = Math.Min(GeneratorWatts, Math.Max(0f, loadWatts - solarWh) + Math.Min(ChargerWatts, room));
+            passthrough = Math.Min(GeneratorWatts, loadWatts);
+            float fromBatteries = (loadWatts - passthrough) / InverterEfficiency + InverterIdleWatts;
+            float room = Math.Max(0f, cap - chargeWh - solarWh + fromBatteries);
+            chargeAc = Math.Min(Math.Min(ChargerWatts, GeneratorWatts - passthrough), room / ChargerEfficiency);
         }
+        float genWh = passthrough + chargeAc;
         h.generatorOn = genOn;
         h.generatorWh = genWh;
         h.gallons = genOn ? GallonsPerHour(genWh / GeneratorWatts) : 0f;
+        h.dcWh = (loadWatts - passthrough) / InverterEfficiency + InverterIdleWatts;
 
-        float net = solarWh + genWh - loadWatts;
+        float net = solarWh + chargeAc * ChargerEfficiency - h.dcWh;
         float next = chargeWh + net;
         if (next >= floor || net >= 0f)
         {
@@ -113,7 +129,8 @@ public static class PowerRules
         {
             // Not enough: the loads go off; what came in still charges the batteries.
             h.powered = false;
-            h.chargeWh = Math.Min(cap, chargeWh + solarWh + genWh);
+            h.chargeWh = Math.Min(cap, chargeWh + solarWh + chargeAc * ChargerEfficiency);
+            h.dcWh = 0f;   // the inverter shuts down at the floor
             h.problem = BatteriesLow;
         }
         return h;
@@ -141,6 +158,7 @@ public static class PowerRules
 public struct PowerHour
 {
     public float solarWh, generatorWh, loadWh, chargeWh, spillWh, gallons;
+    public float dcWh;   // what came out of the batteries: the loads through the inverter and its idle (electrical realism, 2026-12-28)
     public bool powered, generatorOn;
     public string problem;
 }
@@ -188,6 +206,11 @@ public class PowerState
     // Light fixtures (2026-12-28, appended): every fixture and switch mounted, and the next id to give one (light switch wiring, 2026-12-28).
     public List<LightFit> fixtures = new List<LightFit>();
     public int nextFixtureId = 1;
+    // Electrical realism (2026-12-28, appended): what came out of the batteries last hour, and what each building drew last hour and so far this hour
+    // (watt-hours), for the feeders' amps and voltage drop.
+    public float lastDcWh, lastNetWh;   // and how the charge moved (+ charging, - discharging)
+    public List<BuildingLoad> lastLoads = new List<BuildingLoad>();
+    public List<BuildingLoad> pendingLoads = new List<BuildingLoad>();
 }
 
 // A light fixture or switch mounted in a building (light fixtures, 2026-12-28): which building, what kind (LightRules.Kind), where and which way it faces.
@@ -202,6 +225,16 @@ public class LightFit
     // a switch is off (switches start on).
     public int id, link, linkFeet, panelFeet;
     public bool off;
+    // Electrical realism (2026-12-28, appended): a switch fed from the panel is a 15 A lighting circuit; its breaker has tripped.
+    public bool tripped;
 
     public LightRules.Kind Kind => (LightRules.Kind)kind;
+}
+
+// A building's draw over an hour, in watt-hours (electrical realism, 2026-12-28).
+[Serializable]
+public class BuildingLoad
+{
+    public int buildingId;
+    public float wh;
 }
