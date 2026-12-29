@@ -129,6 +129,13 @@ public static class PowerRules
         {
             // Not enough: the loads go off; what came in still charges the batteries.
             h.powered = false;
+            if (genOn)
+            {
+                // The loads are dark, so nothing passes through: the generator only charges (review, 2026-12-28).
+                chargeAc = Math.Min(Math.Min(ChargerWatts, GeneratorWatts), Math.Max(0f, cap - chargeWh - solarWh) / ChargerEfficiency);
+                h.generatorWh = chargeAc;
+                h.gallons = GallonsPerHour(chargeAc / GeneratorWatts);
+            }
             h.chargeWh = Math.Min(cap, chargeWh + solarWh + chargeAc * ChargerEfficiency);
             h.dcWh = 0f;   // the inverter shuts down at the floor
             h.problem = BatteriesLow;

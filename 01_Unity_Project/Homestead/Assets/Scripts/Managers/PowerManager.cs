@@ -397,8 +397,14 @@ public class PowerManager : MonoBehaviour, ISaveable
     }
 
     // The hour is over: each building's lights and what it drew besides become last hour's loads.
-    void CloseHourLoads()
+    void CloseHourLoads(bool powered)
     {
+        if (!powered)
+        {
+            state.lastLoads = new List<BuildingLoad>();
+            state.pendingLoads = new List<BuildingLoad>();
+            return;
+        }
         TimeManager time = TimeManager.Instance;
         bool dark = time != null && PowerRules.LightsOn(time.HourOfDay, time.SunriseHour, time.SunsetHour);
         var loads = new List<BuildingLoad>();
@@ -527,6 +533,12 @@ public class PowerManager : MonoBehaviour, ISaveable
         }
         WoodPileState gen = GeneratorPile;
         bool fuel = gen != null && (state.fuelLeft > 0f || gen.Count(WateringRules.GasolineId) > 0);
+        // A breaker trips on the overload as it happens, and only where current flows (review, 2026-12-28).
+        if (LightWiring.TripOverloaded(state, id => state.powered && WiredIn(state, id)).Count > 0)
+        {
+            RefreshLights();
+            ToolStatus.Banner(CircuitRules.TripBanner, 6f);
+        }
         float load = LoadWattsNow() + state.pendingWh;
         state.pendingWh = 0f;
         PowerHour h = PowerRules.Hour(state.chargeWh, shed.Count(PowerRules.BatteryId), true, SolarWhNow(), load, state.generatorOn, fuel);
@@ -539,9 +551,9 @@ public class PowerManager : MonoBehaviour, ISaveable
         state.lastLoadWh = h.loadWh;
         state.lastGeneratorWh = h.generatorWh;
         state.lastDcWh = h.dcWh;
-        CloseHourLoads();
-        if (LightWiring.TripOverloaded(state).Count > 0)
-            ToolStatus.Banner(CircuitRules.TripBanner, 6f);
+        CloseHourLoads(h.powered);
+        if (!h.powered)
+            state.lastLoadWh = 0f;   // the inverter is off: nothing went out (review, 2026-12-28)
         if (h.generatorOn && gen != null)
             Burn(gen, h.gallons);
         CordlessTools.Hour(WoodManager.Instance); // the Battery Chargers (E3): one pack an hour on a powered building

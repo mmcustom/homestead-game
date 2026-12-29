@@ -109,12 +109,14 @@ public class PanelSwitch : MonoBehaviour, IInteractable, ISecondaryInteractable
 
     // Electrical realism (2026-12-28; Mike: "i do want to be true as possible to the actual systems equipment and hardware"): a building's panel shows its
     // 60 A main, its 15 A lighting circuits, last hour's load and amps, and the voltage drop on its feeder; the shed's breaker its feeder.
-    public static string InfoLine(int circuits, int tripped, float watts, float drop)
+    public static string InfoLine(int circuits, int tripped, float watts, float drop, bool overContinuous)
     {
         string line = $"{CircuitRules.FeederAmps} A main, 120/240 V - {circuits} lighting circuit{(circuits == 1 ? "" : "s")} ({CircuitRules.BranchAmps} A) - " +
                       $"{watts:0} W ({CircuitRules.FeederAmpsDrawn(watts):0.0} A) - {drop:0.0}% voltage drop";
         if (drop > CircuitRules.DropWarnPercent)
             line += $" (over {CircuitRules.DropWarnPercent:0}%: a long run for this load)";
+        if (overContinuous)
+            line += $" - a lighting circuit is over 80% of its {CircuitRules.BranchAmps} A ({CircuitRules.BranchContinuousWatts:0} W continuous)";
         return tripped > 0 ? line + " - " + CircuitRules.Tripped(tripped) : line;
     }
 
@@ -128,7 +130,8 @@ public class PanelSwitch : MonoBehaviour, IInteractable, ISecondaryInteractable
             WireRun run = power.RunOfTrench(trenchId);
             return run == null ? "" : $"\n{CircuitRules.FeederAmps} A double-pole breaker, {CircuitRules.FeederWire}, {run.metres:0} m - {power.DropPercent(run.targetId):0.0}% voltage drop";
         }
-        return "\n" + InfoLine(LightWiring.Circuits(power.State, buildingId), LightWiring.TrippedIn(power.State, buildingId), power.BuildingWatts(buildingId), power.DropPercent(buildingId));
+        return "\n" + InfoLine(LightWiring.Circuits(power.State, buildingId), LightWiring.TrippedIn(power.State, buildingId), power.BuildingWatts(buildingId), power.DropPercent(buildingId),
+                                 LightWiring.OverContinuous(power.State, buildingId));
     }
 
     public bool CanInteract(PlayerController player) => PowerManager.Instance != null;

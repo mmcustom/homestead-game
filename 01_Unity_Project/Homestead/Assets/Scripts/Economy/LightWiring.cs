@@ -109,9 +109,10 @@ public static class LightWiring
     {
         if (!IsSwitch(sw))
             return null;
-        if (sw.panelFeet > 0)
-            return sw;
         LightFit p = PartnerOf(s, sw);
+        // a pair fed at both ends (before the one-feed rule) is still one circuit: the lower id's (review, 2026-12-28)
+        if (sw.panelFeet > 0 && (p == null || p.panelFeet <= 0 || sw.id < p.id))
+            return sw;
         return p != null && p.panelFeet > 0 ? p : null;
     }
 
@@ -135,14 +136,15 @@ public static class LightWiring
         return watts;
     }
 
-    // Trips every circuit carrying more than its breaker holds; returns the circuits that tripped.
-    public static List<LightFit> TripOverloaded(PowerState s)
+    // Trips every circuit carrying more than its breaker holds, in buildings where current flows (live: the building has power; review, 2026-12-28);
+    // returns the circuits that tripped.
+    public static List<LightFit> TripOverloaded(PowerState s, Func<int, bool> live)
     {
         var tripped = new List<LightFit>();
         if (s?.fixtures == null)
             return tripped;
         foreach (LightFit f in s.fixtures)
-            if (IsSwitch(f) && f.panelFeet > 0 && !f.tripped && CircuitWatts(s, f) > CircuitRules.BranchTripWatts)
+            if (IsSwitch(f) && CircuitOf(s, f) == f && !f.tripped && live(f.buildingId) && CircuitWatts(s, f) > CircuitRules.BranchTripWatts)
             {
                 f.tripped = true;
                 tripped.Add(f);
@@ -165,7 +167,11 @@ public static class LightWiring
     }
 
     // A building's lighting circuits (switches wired to its panel), and how many have tripped.
-    public static int Circuits(PowerState s, int buildingId) => s?.fixtures == null ? 0 : s.fixtures.FindAll(f => IsSwitch(f) && f.buildingId == buildingId && f.panelFeet > 0).Count;
+    public static int Circuits(PowerState s, int buildingId) => s?.fixtures == null ? 0 : s.fixtures.FindAll(f => IsSwitch(f) && f.buildingId == buildingId && CircuitOf(s, f) == f).Count;
+
+    // Whether any of a building's circuits carries more than 80% of its breaker (lighting is a continuous load).
+    public static bool OverContinuous(PowerState s, int buildingId) =>
+        s?.fixtures != null && s.fixtures.Exists(f => IsSwitch(f) && f.buildingId == buildingId && CircuitOf(s, f) == f && CircuitWatts(s, f) > CircuitRules.BranchContinuousWatts);
     public static int TrippedIn(PowerState s, int buildingId) => s?.fixtures == null ? 0 : s.fixtures.FindAll(f => f != null && f.buildingId == buildingId && f.tripped).Count;
 
     // Flips a switch; returns whether its lights' circuit is now closed.
