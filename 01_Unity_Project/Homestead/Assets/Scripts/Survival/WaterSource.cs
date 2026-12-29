@@ -104,6 +104,8 @@ public class WaterSource : MonoBehaviour, IInteractable
     // The quality zone a point is in (e.g. "Spring Hollow" or "Bass Hole pond"), or null for the default water.
     public string ZoneAt(Vector3 position)
     {
+        if (IsDug && zones.Length > 0)
+            return zones[0].name; // a dug pond's water is its pond's from anywhere on the bank (final review, 2026-12-29)
         string found = null;
         float best = float.MaxValue;
         foreach (QualityZone zone in zones)
@@ -120,6 +122,12 @@ public class WaterSource : MonoBehaviour, IInteractable
 
     public WaterQuality QualityAt(Vector3 position)
     {
+        if (IsDug && zones.Length > 0)
+        {
+            // Its pond's shift only: a dug pond is never the creek, so the creek's high water and floods don't reach it (final review, 2026-12-29).
+            WaterQuality still = zones[0].quality;
+            return (WaterQuality)Mathf.Min((int)still + PondManager.TiersWorse(zones[0].name), (int)WaterQuality.Unsafe);
+        }
         WaterQuality quality = defaultQuality;
         string found = null;
         float best = float.MaxValue;

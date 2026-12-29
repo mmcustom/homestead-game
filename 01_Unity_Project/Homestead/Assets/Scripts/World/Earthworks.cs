@@ -1143,7 +1143,7 @@ public class Earthworks : MonoBehaviour, ISaveable
         foreach (int start in dug)
         {
             int sx0 = start % res, sz0 = start / res;
-            if (seen.Contains(start) || sx0 < ax0 || sx0 > ax1 || sz0 < az0 || sz0 > az1)
+            if (seen.Contains(start))
                 continue;
             int x0 = sx0, z0 = sz0, x1 = sx0, z1 = sz0;
             seen.Add(start);
@@ -1167,7 +1167,12 @@ public class Earthworks : MonoBehaviour, ISaveable
             }
             result.Add((Mathf.Max(0, x0 - PondMargin), Mathf.Max(0, z0 - PondMargin), Mathf.Min(res - 1, x1 + PondMargin), Mathf.Min(res - 1, z1 + PondMargin)));
         }
-        return result;
+        // Windows that overlap become one, so no pond is found twice or cut by a neighbour's window edge; only then are the ones `area` touches kept
+        // (final review, 2026-12-29).
+        var merged = PondRules.MergeWindows(result);
+        if (area.HasValue)
+            merged.RemoveAll(w => w.x1 < ax0 || w.x0 > ax1 || w.z1 < az0 || w.z0 > az1);
+        return merged;
     }
 
     // The ground in a window as world heights (row-major, z * width + x), which points are dug, and the world position of its first point.

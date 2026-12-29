@@ -214,6 +214,37 @@ public static class PondRules
         return found;
     }
 
+    // --- Windows and the shown water (final review, 2026-12-29) ---
+
+    // Windows (x0, z0, x1, z1) that overlap joined into one, again and again until none overlap: a pond is flooded once, in one window holding all of
+    // it, never cut by a neighbour's window edge.
+    public static List<(int x0, int z0, int x1, int z1)> MergeWindows(List<(int x0, int z0, int x1, int z1)> windows)
+    {
+        var list = new List<(int x0, int z0, int x1, int z1)>(windows);
+        bool merged = true;
+        while (merged)
+        {
+            merged = false;
+            for (int i = 0; i < list.Count && !merged; i++)
+                for (int j = i + 1; j < list.Count; j++)
+                {
+                    var a = list[i];
+                    var b = list[j];
+                    if (a.x0 > b.x1 || b.x0 > a.x1 || a.z0 > b.z1 || b.z0 > a.z1)
+                        continue;
+                    list[i] = (Math.Min(a.x0, b.x0), Math.Min(a.z0, b.z0), Math.Max(a.x1, b.x1), Math.Max(a.z1, b.z1));
+                    list.RemoveAt(j);
+                    merged = true;
+                    break;
+                }
+        }
+        return list;
+    }
+
+    public const float RimGap = 0.03f; // a full pond's surface is drawn this far under its rim, so water and ground never fight at the shore
+
+    public static float ShownHeight(float height, float spill) => Math.Min(height, spill - RimGap);
+
     // --- The water's surface ---
 
     // A flat surface at waterHeight over every grid cell (x..x+1, z..z+1) with a corner in the pond, in window-local metres, vertices shared, faces up.

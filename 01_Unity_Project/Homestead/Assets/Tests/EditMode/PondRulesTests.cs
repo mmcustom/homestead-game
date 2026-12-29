@@ -147,6 +147,25 @@ public class PondRulesTests
         }
     }
 
+    // --- Final review fixes ---
+
+    [Test]
+    public void OverlappingWindowsMergeSoAPondIsFloodedOnce()
+    {
+        var merged = PondRules.MergeWindows(new List<(int, int, int, int)> { (0, 0, 20, 20), (15, 0, 40, 20), (100, 100, 110, 110), (35, 18, 50, 30) });
+        Assert.That(merged.Count, Is.EqualTo(2));
+        Assert.That(merged, Does.Contain((0, 0, 50, 30)));
+        Assert.That(merged, Does.Contain((100, 100, 110, 110)));
+    }
+
+    [Test]
+    public void ShownWaterStaysJustBelowTheRim()
+    {
+        Assert.That(PondRules.ShownHeight(10f, 10f), Is.EqualTo(10f - PondRules.RimGap).Within(0.0001f));
+        Assert.That(PondRules.ShownHeight(9.5f, 10f), Is.EqualTo(9.5f));
+        Assert.That(PondRules.RimGap, Is.EqualTo(0.03f));
+    }
+
     [Test]
     public void HeapSplitsOneIntoTwo()
     {

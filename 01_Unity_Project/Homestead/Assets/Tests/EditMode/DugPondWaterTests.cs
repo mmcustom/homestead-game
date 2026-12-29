@@ -65,6 +65,31 @@ public class DugPondWaterTests
         Assert.That((bool)WS.GetProperty("IsDug", Any).GetValue(dug), Is.True);
     }
 
+    // Final review I1: standing back on the bank, a dug pond's water is still that pond's water (its Low / Very Low quality, never the creek's).
+    [Test]
+    public void DugPondZoneAnswersFromTheBank()
+    {
+        Component dug = Water("Dug", true, Vector3.zero);
+        object zone = WS.GetMethod("ZoneAt", Any).Invoke(dug, new object[] { new Vector3(8f, 0f, 0f) });
+        Assert.That(zone, Is.EqualTo("Dug pond 1"));
+    }
+
+    // Final review I2: the Bass Hole's split-off part (a child of the property's water) is still drawn on the map.
+    [Test]
+    public void ChildWaterIsStampedOnTheMap()
+    {
+        Component property = Water("Property", false, Vector3.zero);
+        Object.DestroyImmediate(property.GetComponent<BoxCollider>());
+        var child = new GameObject("Bass Hole Water");
+        child.transform.SetParent(property.transform, false);
+        var mesh = new Mesh { vertices = new[] { new Vector3(10, 0, 10), new Vector3(10, 0, 20), new Vector3(20, 0, 20), new Vector3(20, 0, 10) }, triangles = new[] { 0, 1, 2, 0, 2, 3 } };
+        made.Add(mesh);
+        child.AddComponent<MeshCollider>().sharedMesh = mesh;
+        var pixels = new Color[64 * 64];
+        Game("MinimapTerrain").GetMethod("StampWater", Any).Invoke(null, new object[] { pixels, 64, property, Vector2.zero, 1f });
+        Assert.That(pixels[15 * 64 + 15], Is.Not.EqualTo(default(Color)), "the child's water is painted");
+    }
+
     [Test]
     public void DugPondWaterDoesNotBlockDigging()
     {

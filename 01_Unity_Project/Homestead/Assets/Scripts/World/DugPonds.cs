@@ -49,14 +49,17 @@ public class DugPonds : MonoBehaviour, ISaveable
 
     public event Action PondsChanged;
 
-    // The map's water layer includes dug ponds, but building the map image is costly: at most once every few seconds, not on every Shovel blow.
-    const float MinimapEvery = 5f;
+    // The map's water layer includes dug ponds, but building the map image is costly (final review, 2026-12-29): it is built again only when a
+    // pond with water appears, goes or changes its outline, and only once the ground has been still for a few seconds, never while digging.
+    const float MinimapQuiet = 3f;
     bool minimapDue;
     float nextMinimap;
 
-    void OnEnable() => PondsChanged += NoteMinimap;
-    void OnDisable() => PondsChanged -= NoteMinimap;
-    void NoteMinimap() => minimapDue = true;
+    void NoteMinimap()
+    {
+        minimapDue = true;
+        nextMinimap = Time.unscaledTime + MinimapQuiet;
+    }
 
     public IReadOnlyList<string> Names
     {
@@ -128,7 +131,6 @@ public class DugPonds : MonoBehaviour, ISaveable
         if (minimapDue && Time.unscaledTime >= nextMinimap)
         {
             minimapDue = false;
-            nextMinimap = Time.unscaledTime + MinimapEvery;
             MinimapTerrain.Invalidate();
         }
         if (Time.unscaledTime >= nextCheck)
@@ -308,9 +310,12 @@ public class DugPonds : MonoBehaviour, ISaveable
             after.Add(p.cells);
         List<(string name, float volume)> carried = PondRules.CarryWater(before, after, ref nextNumber);
 
+        // A pond that keeps its name keeps its water object (final review, 2026-12-29: no tear-down on every Shovel blow, so the Drink / Fill
+        // prompt holds while digging); only its mesh, position and zone are brought up to date.
+        var oldByName = new Dictionary<string, Pond>();
         foreach (Pond p in affected)
         {
-            DestroyPond(p);
+            oldByName[p.name] = p;
             ponds.Remove(p);
         }
         var kept = new HashSet<string>();
@@ -319,14 +324,33 @@ public class DugPonds : MonoBehaviour, ISaveable
             Pond p = found[i];
             p.name = carried[i].name;
             kept.Add(p.name);
-            pm?.SetLevel(p.name, p.capacity > 0f ? Mathf.Min(carried[i].volume, p.capacity) / p.capacity : 0f);
+            float level = p.capacity > 0f ? Mathf.Min(carried[i].volume, p.capacity) / p.capacity : 0f;
+            pm?.SetLevel(p.name, level);
             pm?.MarkDug(p.name);
+            if (oldByName.TryGetValue(p.name, out Pond old) && old.go != null)
+            {
+                p.go = old.go;
+                p.mesh = old.mesh;
+                old.go = null;
+                old.mesh = null;
+                p.go.transform.position = p.origin;
+                Configure(p);
+                if (level > 0f && !old.cells.SetEquals(p.cells))
+                    NoteMinimap(); // a pond with water changed its outline
+            }
+            else if (level > 0f)
+                NoteMinimap();
             ponds.Add(p);
             ShowLevel(p);
         }
         foreach (Pond p in affected)
+        {
+            if (p.go != null && p.go.activeSelf)
+                NoteMinimap(); // a pond with water is gone
+            DestroyPond(p);
             if (!kept.Contains(p.name))
                 pm?.Forget(p.name);
+        }
         PondsChanged?.Invoke();
     }
 
@@ -385,14 +409,15 @@ public class DugPonds : MonoBehaviour, ISaveable
             if (p.go != null && p.go.activeSelf)
             {
                 p.go.SetActive(false);
-                minimapDue = true; // dried up: off the map
+                NoteMinimap(); // dried up: off the map
             }
             p.shown = float.NaN;
             return;
         }
         if (p.go == null || !p.go.activeSelf)
-            minimapDue = true; // water at last: on the map
-        float height = PondRules.HeightForVolume(p.basin, p.heights, level * p.capacity);
+            NoteMinimap(); // water at last: on the map
+        // Drawn just under the rim when full, so water and ground never fight at the shore (final review, 2026-12-29).
+        float height = PondRules.ShownHeight(PondRules.HeightForVolume(p.basin, p.heights, level * p.capacity), p.basin.spill);
         if (p.go != null && p.go.activeSelf && !float.IsNaN(p.shown) && Mathf.Abs(height - p.shown) < rebuildStep)
             return;
         p.shown = height;
@@ -428,7 +453,17 @@ public class DugPonds : MonoBehaviour, ISaveable
         renderer.sharedMaterial = WaterMaterial();
         renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         p.go.AddComponent<MeshCollider>();
-        // The zone covers every point of the pond: centred on it, out to its farthest point.
+        p.go.AddComponent<WaterSource>();
+        Configure(p);
+    }
+
+    // The pond's name and WaterSource zone (a reused object is brought up to date the same way).
+    static void Configure(Pond p)
+    {
+        p.go.name = p.name;
+        if (p.mesh != null)
+            p.mesh.name = p.name;
+        // The zone is centred on the pond and reaches its farthest point (WaterSource answers for a dug pond from anywhere anyway).
         Vector3 centre = Vector3.zero;
         foreach (int i in p.basin.points)
             centre += new Vector3(p.origin.x + (i % p.width) * PondRules.Cell, 0f, p.origin.z + (i / p.width) * PondRules.Cell);
@@ -437,7 +472,7 @@ public class DugPonds : MonoBehaviour, ISaveable
         foreach (int i in p.basin.points)
             radius = Mathf.Max(radius, Vector2.Distance(new Vector2(centre.x, centre.z),
                 new Vector2(p.origin.x + (i % p.width) * PondRules.Cell, p.origin.z + (i / p.width) * PondRules.Cell)));
-        p.go.AddComponent<WaterSource>().ConfigureDug(p.name, centre, radius + PondRules.Cell);
+        p.go.GetComponent<WaterSource>().ConfigureDug(p.name, centre, radius + PondRules.Cell);
     }
 
     static Material WaterMaterial()
