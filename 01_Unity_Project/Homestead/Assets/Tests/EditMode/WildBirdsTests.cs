@@ -22,6 +22,23 @@ public class WildBirdsTests
     static object Call(string method, params object[] args) => Find("WildBirds").GetMethod(method, Any).Invoke(null, args);
     static object Season(string name) => Enum.Parse(Find("Season"), name);
 
+    // Playtest 2026-12-29 (Mike: "birds are getting stuck flying into the ground"): the pack finds a landing spot by a ray from the top of a ground
+    // target's box down its height. A 1 m box 0.3 m above the centre missed ground rising more than 0.8 m across the patch, and the bird landed on the
+    // box's top inside the hill. The box must reach above the highest and below the lowest ground anywhere over it, on the steepest patch allowed
+    // (a ground normal of 0.85 up), and over ground changed by digging or heaping later (2 m each way).
+    [Test]
+    public void AGroundTargetReachesTheGroundAnywhereOverIt()
+    {
+        Type wb = Find("WildBirds");
+        var size = (Vector3)wb.GetField("GroundTargetSize", Any).GetValue(null);
+        float centreAbove = (float)wb.GetField("GroundTargetCentreAbove", Any).GetValue(null);
+        float steepest = Mathf.Sqrt(1f - 0.85f * 0.85f) / 0.85f;            // rise per metre
+        float corner = Mathf.Sqrt(2f) * size.x / 2f;                       // the farthest a corner is from the centre
+        float rise = steepest * corner + 2f;                               // plus digging or heaping since it was placed
+        Assert.That(centreAbove + size.y / 2f, Is.GreaterThanOrEqualTo(rise), "its top is above the highest ground");
+        Assert.That(centreAbove - size.y / 2f, Is.LessThanOrEqualTo(-rise), "its bottom is below the lowest ground");
+    }
+
     [Test]
     public void BirdsAreOutOnlyInDaylightAndFairWeather()
     {

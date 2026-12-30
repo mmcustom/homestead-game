@@ -13,6 +13,11 @@ public class WildBirds : MonoBehaviour
 
     public const float TargetMinM = 6f, TargetMaxM = 26f, ReachM = 32f, FlushM = 3.5f, RefreshMoveM = 15f, BirdScale = 0.85f, LeaveSeconds = 8f;
     public const int GroundTargets = 8, MaxPerches = 10;
+    // A ground target's box (playtest, 2026-12-29: birds landed inside the ground). The pack lands a bird where a ray from the box's top, as long as the
+    // box is tall, first meets the ground; a box 8 m tall, centred on the ground, finds it over the steepest patch allowed and over any digging or
+    // heaping since. Before, a 1 m box 0.3 m up missed ground rising more than 0.8 m, and the bird landed on the box's top, inside the hill.
+    public static readonly Vector3 GroundTargetSize = new Vector3(3f, 8f, 3f);
+    public const float GroundTargetCentreAbove = 0f;
     public const string GroundTag = "lb_groundTarget", PerchTag = "lb_perchTarget";
 
     public static bool OutNow(bool daylight, bool precipitating, bool severe) => daylight && !precipitating && !severe;
@@ -193,7 +198,7 @@ public class WildBirds : MonoBehaviour
         }
 
         while (groundTargets.Count < GroundTargets)
-            groundTargets.Add(Target(GroundTag, new Vector3(3f, 1f, 3f)));
+            groundTargets.Add(Target(GroundTag, GroundTargetSize));
         foreach (GameObject t in groundTargets)
         {
             for (int tries = 0; tries < 12; tries++)
@@ -203,7 +208,7 @@ public class WildBirds : MonoBehaviour
                 if (Physics.Raycast(at + Vector3.up * 60f, Vector3.down, out RaycastHit hit, 120f, ~0, QueryTriggerInteraction.Ignore) &&
                     hit.collider is TerrainCollider && hit.normal.y > 0.85f)
                 {
-                    t.transform.position = hit.point + Vector3.up * 0.3f;
+                    t.transform.position = hit.point + Vector3.up * GroundTargetCentreAbove;
                     break;
                 }
             }
