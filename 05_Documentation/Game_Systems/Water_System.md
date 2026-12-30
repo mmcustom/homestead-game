@@ -944,7 +944,7 @@ Spec: docs/superpowers/specs/2026-12-29-dug-ponds-design.md. Plan: docs/superpow
 - Files: Scripts/Economy/PondRules.cs, BassHoleRules.cs; Scripts/World/DugPonds.cs, BassHoleSurface.cs; WaterSource.Property / ConfigureDug; PondManager.MarkDug / Forget / HourApplied; Earthworks.DugPatches / HeightWindow.
 - Still not built: fish in dug ponds, livestock or wildlife drinking from them, liners, freezing, feeding a pond from the creek, spring or a pipe, the creek rising.
 
-## THE CREEK RISES AND FALLS BUILT 2026-12-29 (branch creek-rising, waiting for Mike's playtest)
+## THE CREEK RISES AND FALLS BUILT 2026-12-29, playtest passed
 
 Spec: docs/superpowers/specs/2026-12-29-creek-rising-design.md.
 
