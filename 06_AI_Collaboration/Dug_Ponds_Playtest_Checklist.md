@@ -1,5 +1,7 @@
 # Dug Ponds - Playtest Checklist
 
+**PASSED - played and approved by Mike 2026-12-29** ("i would call the playtest a success"; the can't-dig-deeper report fixed before merge).
+
 Spec: docs/superpowers/specs/2026-12-29-dug-ponds-design.md. Branch: dug-ponds.
 
 Have: the Shovel, a Bucket or Canteen, some Dirt. The debug rain keys (RainDebugControls) and day skips help.
