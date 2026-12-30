@@ -29,17 +29,9 @@ public class CreekRulesTests
     [Test]
     public void SpringEndDoesNotRise()
     {
-        Assert.That(CreekRules.RiseAt(0f, 100f, 1f, 0f), Is.EqualTo(0f));
-        Assert.That(CreekRules.RiseAt(5f, 100f, 1f, 0f), Is.EqualTo(0.5f).Within(0.0001f));
-        Assert.That(CreekRules.RiseAt(20f, 100f, 1f, 0f), Is.EqualTo(1f).Within(0.0001f));
-    }
-
-    [Test]
-    public void PondEndMeetsTheBassHole()
-    {
-        Assert.That(CreekRules.RiseAt(100f, 0f, 1f, 0.25f), Is.EqualTo(0.25f).Within(0.0001f));
-        Assert.That(CreekRules.RiseAt(100f, 15f, 1f, 0.25f), Is.EqualTo(1f).Within(0.0001f));
-        Assert.That(CreekRules.RiseAt(100f, 7.5f, 1f, 0.25f), Is.EqualTo(0.625f).Within(0.0001f));
+        Assert.That(CreekRules.RiseAt(0f, 100f, 1f), Is.EqualTo(0f));
+        Assert.That(CreekRules.RiseAt(5f, 100f, 1f), Is.EqualTo(0.5f).Within(0.0001f));
+        Assert.That(CreekRules.RiseAt(20f, 100f, 1f), Is.EqualTo(1f).Within(0.0001f));
     }
 
     [Test]

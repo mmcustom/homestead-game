@@ -108,7 +108,7 @@ public class PotteryPolishTests
     // --- 4. The creek line ---
 
     static string Away(string peak, bool slept) =>
-        (string)Find("StreamManager").GetMethod("AwaySummaryText").Invoke(null, new[] { Enum.Parse(Find("StreamState"), peak), (object)slept });
+        (string)Find("StreamManager").GetMethod("AwaySummaryText", new[] { Find("StreamState"), typeof(bool) }).Invoke(null, new[] { Enum.Parse(Find("StreamState"), peak), (object)slept });
 
     [Test]
     public void TheSleptWordingIsOnlyForARealSleep()
@@ -126,7 +126,7 @@ public class PotteryPolishTests
     {
         string stream = SourceText("Scripts/Managers/StreamManager.cs");
         Assert.That(stream, Does.Contain("awaySlept |= IsAsleep"));
-        Assert.That(stream, Does.Contain("AwaySummaryText(awayPeak, awaySlept)"));
+        Assert.That(stream, Does.Contain("AwaySummaryText(awayPeak, awaySlept, awayPeakRise)"));
         // A rise is only kept for the summary while the player cannot see it (a rise on screen has already shown its own toast).
         int changed = stream.IndexOf("void StateChanged(", StringComparison.Ordinal);
         string body = stream.Substring(changed, 700);

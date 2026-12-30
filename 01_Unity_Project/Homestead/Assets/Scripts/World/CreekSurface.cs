@@ -15,8 +15,9 @@ public class CreekSurface : MonoBehaviour
     const int Across = 9;
     const float CheckEvery = 1f;
     const float SkipNearSpring = 4f;            // PropertyTerrainBuilder.WaterMesh: the strip starts 4 m from the spring
+    // The creek ends where the Bass Hole's own water begins: BassHoleSurface takes every triangle inside its zone and pins the join (review I1).
     static readonly Vector2 PondCentre = new Vector2(-185f, -150f);
-    const float StopNearPond = 0.7f * 24f;      // and stops within 0.7 x the pond's 24 m radius
+    const float PondZoneFallback = 32f;
 
     WaterSource water;
     Mesh sheet;
@@ -26,7 +27,7 @@ public class CreekSurface : MonoBehaviour
     readonly List<float> heights = new List<float>();
     readonly List<float> fromSpring = new List<float>();
     readonly List<float> toPond = new List<float>();
-    float shownRise = float.NaN, shownPond = float.NaN;
+    float shownRise = float.NaN;
     float nextCheck;
 
     // The creek's rise as now shown (0 when calm), for the crossing danger.
@@ -53,7 +54,7 @@ public class CreekSurface : MonoBehaviour
         {
             water = null;
             sheet = null;
-            shownRise = shownPond = float.NaN;
+            shownRise = float.NaN;
             if (property != null && Split(property))
                 water = property;
             nextCheck = 0f;
@@ -64,21 +65,33 @@ public class CreekSurface : MonoBehaviour
 
         StreamManager stream = StreamManager.Instance;
         float rise = stream != null ? CreekRules.Rise(stream.StageMm, stream.highWaterAtMm, stream.flashFloodAtMm) : 0f;
-        PondManager pm = PondManager.Instance;
-        float pond = pm != null ? BassHoleRules.Offset(pm.LevelOf(BassHoleSurface.PondZone), pm.IsOverflowing(BassHoleSurface.PondZone)) : 0f;
-        if (!float.IsNaN(shownRise) && Mathf.Abs(rise - shownRise) < CreekRules.RebuildStep && Mathf.Abs(pond - shownPond) < CreekRules.RebuildStep)
+        if (!float.IsNaN(shownRise) && Mathf.Abs(rise - shownRise) < CreekRules.RebuildStep)
             return;
-        Build(rise, pond);
+        Build(rise);
     }
 
-    void Build(float rise, float pond)
+    void Build(float rise)
     {
         shownRise = rise;
-        shownPond = pond;
         var rises = new List<float>(path.Count);
+        var reach = new List<(float plus, float minus)>(path.Count);
+        Terrain terrain = Terrain.activeTerrain;
         for (int i = 0; i < path.Count; i++)
-            rises.Add(CreekRules.RiseAt(fromSpring[i], toPond[i], rise, pond));
-        var (vertices, triangles) = CreekRules.Sheet(path, halfs, heights, rises, Across);
+        {
+            float r = CreekRules.RiseAt(fromSpring[i], toPond[i], rise);
+            rises.Add(r);
+            float calm = CreekRules.HalfWidth(halfs[i], 0f), flood = CreekRules.HalfWidth(halfs[i], r), level = heights[i] + r;
+            if (terrain == null || flood <= calm)
+            {
+                reach.Add((flood, flood));
+                continue;
+            }
+            var (sx, sz) = CreekRules.Side(path, i);
+            float px = path[i].x, pz = path[i].z;
+            float Ground(float d, float sign) => terrain.SampleHeight(new Vector3(px + sx * d * sign, 0f, pz + sz * d * sign)) + terrain.transform.position.y;
+            reach.Add((CreekRules.Reach(d => Ground(d, 1f), level, calm, flood), CreekRules.Reach(d => Ground(d, -1f), level, calm, flood)));
+        }
+        var (vertices, triangles) = CreekRules.Sheet(path, halfs, heights, rises, Across, reach);
         Transform t = water.transform;
         var local = new Vector3[vertices.Count];
         for (int i = 0; i < local.Length; i++)
@@ -102,9 +115,13 @@ public class CreekSurface : MonoBehaviour
         if (rest == null || !rest.isReadable || renderer == null)
             return false;
         Vector2 spring = CreekFlow.PathPoint(0);
-        float springRadius = 6f;
+        Vector2 pondCentre = PondCentre;
+        float pondRadius = PondZoneFallback;
         foreach (WaterSource.QualityZone z in source.Zones)
-            if (z.name == SpringZone) { spring = new Vector2(z.center.x, z.center.z); springRadius = z.radius; }
+        {
+            if (z.name == SpringZone) spring = new Vector2(z.center.x, z.center.z);
+            if (z.name == BassHoleSurface.PondZone) { pondCentre = new Vector2(z.center.x, z.center.z); pondRadius = z.radius; }
+        }
 
         Transform t = source.transform;
         Vector3[] verts = rest.vertices;
@@ -114,7 +131,7 @@ public class CreekSurface : MonoBehaviour
         for (int i = 0; i < tris.Length; i += 3)
         {
             Vector3 c = t.TransformPoint((verts[tris[i]] + verts[tris[i + 1]] + verts[tris[i + 2]]) / 3f);
-            if (Vector2.Distance(new Vector2(c.x, c.z), spring) <= springRadius)
+            if (CreekRules.IsSpringPool(Vector2.Distance(new Vector2(c.x, c.z), spring))) // the disc only (review I2: the strip below it is creek)
             {
                 springTris.Add(tris[i]); springTris.Add(tris[i + 1]); springTris.Add(tris[i + 2]);
             }
@@ -125,7 +142,7 @@ public class CreekSurface : MonoBehaviour
         if (creekPoints.Count == 0)
             return false;
 
-        // The creek's line, as the builder drew its strip: from 4 m below the spring to the pond's edge.
+        // The creek's line, as the builder drew its strip: from 4 m below the spring to the Bass Hole's zone edge.
         path.Clear(); halfs.Clear(); heights.Clear(); fromSpring.Clear(); toPond.Clear();
         float along = 0f;
         Vector2 previous = Vector2.zero;
@@ -134,7 +151,7 @@ public class CreekSurface : MonoBehaviour
             Vector2 p = CreekFlow.PathPoint(s);
             if (Vector2.Distance(p, spring) < SkipNearSpring)
                 continue;
-            if (Vector2.Distance(p, PondCentre) < StopNearPond)
+            if (Vector2.Distance(p, pondCentre) < pondRadius)
                 break;
             if (path.Count > 0)
                 along += Vector2.Distance(p, previous);

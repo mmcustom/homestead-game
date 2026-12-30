@@ -200,10 +200,25 @@ public class CreekCrossing : MonoBehaviour
         if (!CreekFlow.InChannel(at, margin, out _))
             return false;
 
-        float depth = Animal.IsOverWater(feet, out float surface) ? surface - feet.y : 0f;
+        float depth = CreekDepth(feet);
         WaterSource source = Source();
         bool creekZone = source == null || StreamManager.IsCreekZone(source.ZoneAt(feet)); // no WaterSource: same fallback as FishWaterAt
         return CreekFlow.InCreek(at, depth, creekEffectMinDepthMetres, margin, creekZone, out flow);
+    }
+
+    // How deep the property's water is over the feet (as Animal.IsOverWater), or 0 over a dug pond's own water: wading in your own pond beside a
+    // flooding creek is never the creek (final review I3, 2026-12-29).
+    static float CreekDepth(Vector3 feet)
+    {
+        int water = 1 << LayerMask.NameToLayer("Water");
+        if (!Physics.Raycast(new Vector3(feet.x, feet.y + 30f, feet.z), Vector3.down, out RaycastHit hit, 80f, water, QueryTriggerInteraction.Ignore))
+            return 0f;
+        WaterSource owner = hit.collider.GetComponentInParent<WaterSource>();
+        if (owner != null && owner.IsDug)
+            return 0f;
+        Terrain terrain = Terrain.activeTerrain;
+        float ground = terrain != null ? terrain.SampleHeight(hit.point) + terrain.transform.position.y : float.MinValue;
+        return ground < hit.point.y - 0.05f ? hit.point.y - feet.y : 0f;
     }
 
     WaterSource Source()
