@@ -32,9 +32,19 @@ public class TrenchVisuals : MonoBehaviour
             }
             dirty = true;
         }
+        if (seenPanelMoves != panelMoves)
+        {
+            seenPanelMoves = panelMoves;
+            dirty = true;
+        }
         if (dirty && works != null && Terrain.activeTerrain != null)
             Rebuild(works);
     }
+
+    // A panel was moved onto its wall (PanelViews, 2026-12-29): the risers into it are drawn again.
+    static int panelMoves;
+    int seenPanelMoves;
+    public static void PanelsMoved() => panelMoves++;
 
     void OnDestroy()
     {

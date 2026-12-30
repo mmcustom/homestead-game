@@ -51,6 +51,44 @@ public class PanelFitting : MonoBehaviour
         return true;
     }
 
+    // Seating a wall panel (Mike's playtest, 2026-12-29: "the panels need to actually mount to the structures"). The aim's hit, dropped to chest height,
+    // can be under the eaves, off a roof edge, a rounded log or the porch, so the panel is put on the building's own nearest wall face at that height
+    // instead: horizontal rays all round from near, only this building's colliders, only an upright face on the mount's side (outside for the outdoor
+    // panel, inside for the indoor one). The spot is on the face, at near's height; yaw faces the way the face does. False when no such face is in reach.
+    public const float SeatReach = 2f;
+    const int SeatRays = 48;
+
+    public static bool SeatOnWall(Transform building, Vector2 centre, Vector3 near, UtilityRules.Mount m, float reach, out Vector3 spot, out float yaw)
+    {
+        spot = Vector3.zero;
+        yaw = 0f;
+        if (building == null || m == UtilityRules.Mount.Disconnect)
+            return false;
+        float best = float.MaxValue;
+        for (int i = 0; i < SeatRays; i++)
+        {
+            float a = i * Mathf.PI * 2f / SeatRays;
+            var dir = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
+            foreach (RaycastHit h in Physics.RaycastAll(near, dir, reach, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (h.distance >= best || !h.collider.transform.IsChildOf(building))
+                    continue;
+                Vector3 n = h.normal;
+                if (Mathf.Abs(n.y) > 0.5f)
+                    continue;
+                n.y = 0f;
+                n.Normalize();
+                bool outward = n.x * (h.point.x - centre.x) + n.z * (h.point.z - centre.y) >= 0f;
+                if (outward != (m == UtilityRules.Mount.Outdoor))
+                    continue;
+                best = h.distance;
+                spot = new Vector3(h.point.x, near.y, h.point.z);
+                yaw = Mathf.Atan2(n.x, n.z) * Mathf.Rad2Deg;
+            }
+        }
+        return best < float.MaxValue;
+    }
+
     static string ItemName(string id) =>
         id == UtilityRules.PanelId ? "Load Center" : id == UtilityRules.OutdoorPanelId ? "Outdoor Load Center" : "Fused Disconnect";
 
@@ -164,14 +202,30 @@ public class PanelFitting : MonoBehaviour
                 problem = "aim at a wall";
             else if (face != mount)
                 problem = mount == UtilityRules.Mount.Indoor ? "aim at an inside wall" : "aim at an outside wall";
-            else if (PowerManager.Instance.PanelOf(building.id) != null)
-                problem = "it has a panel already";
-            else if (Flat(player.transform.position, at) > Reach)
-                problem = "too far";
-            else if (WoodManager.Have(UtilityRules.MountItem(mount)) <= 0)
-                problem = "needs a " + ItemName(UtilityRules.MountItem(mount));
-            else if (!InventoryManager.Instance.Player.Has(WoodManager.HammerId))
-                problem = "needs the Hammer";
+            else if (mount != UtilityRules.Mount.Disconnect)
+            {
+                // onto the wall itself at chest height, not hanging under the eave or off a log where the aim hit (Mike, 2026-12-29)
+                Vector3 off = new Vector3(normal.x, 0f, normal.z).normalized * 0.3f;
+                GameObject view = WoodManager.Instance.ViewOf(building.id);
+                if (view != null && SeatOnWall(view.transform, new Vector2(box.centre.x, box.centre.z), at + off, mount, SeatReach, out Vector3 seat, out float seatYaw))
+                {
+                    at = seat;
+                    yaw = seatYaw;
+                }
+                else
+                    problem = "aim at the wall itself";
+            }
+            if (problem == null)
+            {
+                if (PowerManager.Instance.PanelOf(building.id) != null)
+                    problem = "it has a panel already";
+                else if (Flat(player.transform.position, at) > Reach)
+                    problem = "too far";
+                else if (WoodManager.Have(UtilityRules.MountItem(mount)) <= 0)
+                    problem = "needs a " + ItemName(UtilityRules.MountItem(mount));
+                else if (!InventoryManager.Instance.Player.Has(WoodManager.HammerId))
+                    problem = "needs the Hammer";
+            }
         }
 
         if (ghost != null)

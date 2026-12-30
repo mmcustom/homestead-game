@@ -37,8 +37,54 @@ public class PanelViews : MonoBehaviour
                 power.Changed += MarkDirty;
             dirty = true;
         }
+        if (power != null && SeatFitted(power))
+        {
+            dirty = true;
+            TrenchVisuals.PanelsMoved();
+        }
         if (dirty && power != null)
             Rebuild(power);
+    }
+
+    // Panels fitted before they were seated on the wall (Mike, 2026-12-29: "the panels need to actually mount to the structures") hang where the aim hit
+    // under an eave or off a log: each wall panel is checked once, when its building is drawn, and moved onto that building's nearest wall face on its
+    // side (from a point 0.3 m in front of it, so one already on the wall stays put). True when one moved.
+    public const float OldPanelReach = 6f;
+    readonly HashSet<PanelFit> checkedFits = new HashSet<PanelFit>();
+
+    bool SeatFitted(PowerManager power)
+    {
+        bool moved = false;
+        WoodManager wood = WoodManager.Instance;
+        if (wood == null)
+            return false;
+        foreach (PanelFit p in power.State.panels)
+        {
+            if (checkedFits.Contains(p))
+                continue;
+            var m = (UtilityRules.Mount)p.mount;
+            GameObject view = m == UtilityRules.Mount.Disconnect ? null : wood.ViewOf(p.buildingId);
+            if (m != UtilityRules.Mount.Disconnect && view == null)
+                continue; // not drawn yet: check it once it is
+            checkedFits.Add(p);
+            if (view == null)
+                continue;
+            var box = PowerManager.BoxOf(p.buildingId);
+            if (!box.exists)
+                continue;
+            Vector3 at = new Vector3(p.x, p.y, p.z);
+            Vector3 front = Quaternion.Euler(0f, p.yaw, 0f) * Vector3.forward * 0.3f;
+            if (!PanelFitting.SeatOnWall(view.transform, new Vector2(box.centre.x, box.centre.z), at + front, m, OldPanelReach, out Vector3 seat, out float yaw))
+                continue;
+            float moveBy = new Vector2(seat.x - at.x, seat.z - at.z).magnitude;
+            if (moveBy < 0.03f && Mathf.Abs(Mathf.DeltaAngle(yaw, p.yaw)) < 2f)
+                continue;
+            p.x = seat.x;
+            p.z = seat.z;
+            p.yaw = yaw;
+            moved = true;
+        }
+        return moved;
     }
 
     void OnDestroy()
