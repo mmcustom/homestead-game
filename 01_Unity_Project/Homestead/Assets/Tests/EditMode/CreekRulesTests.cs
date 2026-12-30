@@ -49,6 +49,58 @@ public class CreekRulesTests
         Assert.That(CreekRules.CrossingMargin(1f, 1f), Is.EqualTo(6.4f).Within(0.0001f));
     }
 
+    // --- The sheet (Task 2) ---
+
+    static (System.Collections.Generic.List<(float x, float y, float z)> v, System.Collections.Generic.List<int> t) Sheet(int n, float rise, int across)
+    {
+        var path = new System.Collections.Generic.List<(float, float)>();
+        var halfs = new System.Collections.Generic.List<float>();
+        var heights = new System.Collections.Generic.List<float>();
+        var rises = new System.Collections.Generic.List<float>();
+        for (int i = 0; i < n; i++) { path.Add((0f, i)); halfs.Add(1f); heights.Add(5f); rises.Add(rise); }
+        return CreekRules.Sheet(path, halfs, heights, rises, across);
+    }
+
+    [Test]
+    public void CalmSheetIsTodaysStrip()
+    {
+        var (v, _) = Sheet(2, 0f, 2);
+        Assert.That(v.Count, Is.EqualTo(4));
+        foreach (var p in v)
+        {
+            Assert.That(System.Math.Abs(p.x), Is.EqualTo(1.6f).Within(0.0001f));
+            Assert.That(p.y, Is.EqualTo(5f));
+        }
+    }
+
+    [Test]
+    public void FloodSheetIsWiderAndHigher()
+    {
+        var (v, _) = Sheet(2, 1f, 2);
+        foreach (var p in v)
+        {
+            Assert.That(System.Math.Abs(p.x), Is.EqualTo(7f).Within(0.0001f));
+            Assert.That(p.y, Is.EqualTo(6f).Within(0.0001f));
+        }
+    }
+
+    [Test]
+    public void SheetHasQuadsBetweenSections()
+    {
+        var (v, t) = Sheet(3, 0f, 3);
+        Assert.That(v.Count, Is.EqualTo(9));
+        Assert.That(t.Count, Is.EqualTo(24));
+    }
+
+    [Test]
+    public void SheetFacesUp()
+    {
+        var (v, t) = Sheet(2, 0f, 2);
+        var a = v[t[0]]; var b = v[t[1]]; var c = v[t[2]];
+        float ux = b.x - a.x, uz = b.z - a.z, wx = c.x - a.x, wz = c.z - a.z;
+        Assert.That(uz * wx - ux * wz, Is.GreaterThan(0f), "the normal's y (cross of b-a and c-a) points up");
+    }
+
     [Test]
     public void SummarySaysHowHigh()
     {

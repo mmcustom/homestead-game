@@ -43,5 +43,43 @@ public static class CreekRules
     public static string RiseText(float peakRise) =>
         peakRise < 0.05f ? "" : $" It rose about {Math.Round(peakRise, 1).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} m.";
 
+    // The creek's water: one flat cross-section per path point (across vertices from one side to the other, at heights[i] + rises[i], reaching
+    // HalfWidth(halfs[i], rises[i]) each side of the line), joined by quads to the next, facing up.
+    public static (System.Collections.Generic.List<(float x, float y, float z)> vertices, System.Collections.Generic.List<int> triangles) Sheet(
+        System.Collections.Generic.IList<(float x, float z)> path, System.Collections.Generic.IList<float> halfs,
+        System.Collections.Generic.IList<float> heights, System.Collections.Generic.IList<float> rises, int across)
+    {
+        var vertices = new System.Collections.Generic.List<(float x, float y, float z)>();
+        var triangles = new System.Collections.Generic.List<int>();
+        int n = path.Count;
+        across = Math.Max(2, across);
+        for (int i = 0; i < n; i++)
+        {
+            var ahead = path[Math.Min(i + 1, n - 1)];
+            var behind = path[Math.Max(i - 1, 0)];
+            float fx = ahead.x - behind.x, fz = ahead.z - behind.z;
+            float len = (float)Math.Sqrt(fx * fx + fz * fz);
+            if (len < 1e-6f) { fx = 0f; fz = 1f; len = 1f; }
+            fx /= len; fz /= len;
+            float sx = -fz, sz = fx; // to the side
+            float w = HalfWidth(halfs[i], rises[i]), y = heights[i] + rises[i];
+            for (int j = 0; j < across; j++)
+            {
+                float t = -1f + 2f * j / (across - 1);
+                vertices.Add((path[i].x - sx * t * w, y, path[i].z - sz * t * w));
+            }
+            if (i == 0)
+                continue;
+            int prev = (i - 1) * across, cur = i * across;
+            for (int j = 0; j + 1 < across; j++)
+            {
+                int a = prev + j, b = prev + j + 1, c = cur + j + 1, d = cur + j;
+                triangles.Add(a); triangles.Add(c); triangles.Add(b);
+                triangles.Add(a); triangles.Add(d); triangles.Add(c);
+            }
+        }
+        return (vertices, triangles);
+    }
+
     static float Clamp01(float v) => v < 0f ? 0f : v > 1f ? 1f : v;
 }
