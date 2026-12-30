@@ -195,13 +195,15 @@ public class CreekCrossing : MonoBehaviour
     {
         flow = Vector2.zero;
         var at = new Vector2(feet.x, feet.z);
-        if (!CreekFlow.InChannel(at, creekEffectChannelMarginMetres, out _))
+        // In a flood the water spreads past the channel, and the danger with it (the creek rises, 2026-12-29).
+        float margin = CreekRules.CrossingMargin(creekEffectChannelMarginMetres, CreekSurface.Instance != null ? CreekSurface.Instance.CurrentRise : 0f);
+        if (!CreekFlow.InChannel(at, margin, out _))
             return false;
 
         float depth = Animal.IsOverWater(feet, out float surface) ? surface - feet.y : 0f;
         WaterSource source = Source();
         bool creekZone = source == null || StreamManager.IsCreekZone(source.ZoneAt(feet)); // no WaterSource: same fallback as FishWaterAt
-        return CreekFlow.InCreek(at, depth, creekEffectMinDepthMetres, creekEffectChannelMarginMetres, creekZone, out flow);
+        return CreekFlow.InCreek(at, depth, creekEffectMinDepthMetres, margin, creekZone, out flow);
     }
 
     WaterSource Source()

@@ -943,3 +943,13 @@ Spec: docs/superpowers/specs/2026-12-29-dug-ponds-design.md. Plan: docs/superpow
 - The Bass Hole's surface now moves with its level: full is today's height, a 1.5 m usable depth below that (its 0.35 floor is about 1 m down), 0.25 m up when it overflows; it never moves where the creek joins it. The creek still doesn't rise (next round).
 - Files: Scripts/Economy/PondRules.cs, BassHoleRules.cs; Scripts/World/DugPonds.cs, BassHoleSurface.cs; WaterSource.Property / ConfigureDug; PondManager.MarkDug / Forget / HourApplied; Earthworks.DugPatches / HeightWindow.
 - Still not built: fish in dug ponds, livestock or wildlife drinking from them, liners, freezing, feeding a pond from the creek, spring or a pipe, the creek rising.
+
+## THE CREEK RISES AND FALLS BUILT 2026-12-29 (branch creek-rising, waiting for Mike's playtest)
+
+Spec: docs/superpowers/specs/2026-12-29-creek-rising-design.md.
+
+- The creek's water stands higher with the stream stage: nothing below High water (15 mm), up to 0.3 m by a flash flood (25 mm), up to 1 m at 45 mm; it drains with the stage. It eases to nothing at the spring pool and to the Bass Hole's own level at the mouth.
+- Drawn as flat cross-sections along the creek's line that widen with the rise (0.6 m past the channel when calm, 6 m at a 1 m rise), so the ground hides the water wherever it stands higher and a flood spreads over low banks.
+- Floodwater on a bank counts as the creek for crossing (slowed at high water; pushed and knocked down in a flash flood), refuses building and dropped items, and can be drunk from. The wake-up summary says how high the creek rose.
+- Files: Scripts/Economy/CreekRules.cs, Scripts/World/CreekSurface.cs; CreekCrossing (margin widens with the flood); StreamManager (peak rise while away).
+- Not yet: damage or things washed away, floods filling dug ponds, a faster-looking current, flood sounds.

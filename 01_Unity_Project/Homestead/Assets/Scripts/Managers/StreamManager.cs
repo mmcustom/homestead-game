@@ -65,6 +65,7 @@ public class StreamManager : MonoBehaviour, ISaveable
     bool wasAway;
     bool awaySlept;          // the player really slept (or collapsed) while the creek rose, as against a pause or a screen
     StreamState awayPeak;
+    float awayPeakRise; // how high the creek's water got while away (the creek rises, 2026-12-29)
     int awaySwept;
     float summaryAt = -1f;
 
@@ -159,6 +160,8 @@ public class StreamManager : MonoBehaviour, ISaveable
         float t = Mathf.Max(0.01f, drainTimeConstantHours);
         float k = Mathf.Exp(-1f / t);
         stage = Mathf.Max(0f, stage * k + Mathf.Max(0f, mmPerHour) * t * (1f - k));
+        if (Suppressed)
+            awayPeakRise = Mathf.Max(awayPeakRise, CreekRules.Rise(stage, highWaterAtMm, flashFloodAtMm));
         Settle(before);
     }
 
@@ -284,6 +287,13 @@ public class StreamManager : MonoBehaviour, ISaveable
     }
 
     // The line after a rise nobody saw: "While you slept ..." only when the player really slept, otherwise the awake wording the live toast uses.
+    // With how high the creek's water got (the creek rises, 2026-12-29): "... It rose about 0.8 m."
+    public static string AwaySummaryText(StreamState peak, bool slept, float peakRise)
+    {
+        string text = AwaySummaryText(peak, slept);
+        return text.Length > 0 ? text + CreekRules.RiseText(peakRise) : text;
+    }
+
     public static string AwaySummaryText(StreamState peak, bool slept)
     {
         if (peak == StreamState.FlashFlood)
@@ -324,12 +334,13 @@ public class StreamManager : MonoBehaviour, ISaveable
         if (summaryAt >= 0f && Time.unscaledTime >= summaryAt)
         {
             summaryAt = -1f;
-            string text = AwaySummaryText(awayPeak, awaySlept);
+            string text = AwaySummaryText(awayPeak, awaySlept, awayPeakRise);
             if (awaySwept > 0)
                 text += (text.Length > 0 ? " " : "") + (awaySwept == 1 ? "A flood swept away a Fish Trap." : $"A flood swept away {awaySwept} Fish Traps.");
             if (text.Length > 0)
                 ToolStatus.Flash(text, 6f);
             awayPeak = StreamState.Normal;
+            awayPeakRise = 0f;
             awaySwept = 0;
             awaySlept = false;
         }
@@ -340,6 +351,7 @@ public class StreamManager : MonoBehaviour, ISaveable
         wasAway = false;
         awaySlept = false;
         awayPeak = StreamState.Normal;
+        awayPeakRise = 0f;
         awaySwept = 0;
         summaryAt = -1f;
     }
