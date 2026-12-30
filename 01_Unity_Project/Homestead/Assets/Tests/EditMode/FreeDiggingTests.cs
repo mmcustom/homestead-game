@@ -136,7 +136,7 @@ public class FreeDiggingTests
         string body = axe.Substring(dig, axe.IndexOf("int groundDirtDug;", dig) - dig);
         int tryDig = body.IndexOf("Earthworks.Instance.TryDig(point)");
         Assert.That(tryDig, Is.GreaterThan(0), "the dig lowers the ground");
-        Assert.That(tryDig, Is.LessThan(body.IndexOf("Keep(inventory, wood, DirtRules.DirtId)")), "before the Dirt is kept");
+        Assert.That(tryDig, Is.LessThan(body.IndexOf("KeepDug(inventory, wood, DirtRules.DirtId)")), "before the Dirt is kept (KeepDug heaps any overflow beside the hole, 2026-12-29)");
     }
 
     [Test]
