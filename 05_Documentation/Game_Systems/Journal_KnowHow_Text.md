@@ -692,3 +692,11 @@ You can dig Dirt anywhere, too: with the Shovel, hold click on open ground. Ever
 Trenches carry buried cable and water and sewer pipe. In the Build tab, choose Trench (cable, 0.6 m) under Power or Trench (pipe, 1.0 m) under Water and Sanitation: click the start, each bend (up to 8) and the end, up to 150 m, and press E. Stakes and a string mark the line. With the Shovel, hold click on the line to dig it a metre at a time; its earth goes onto a spoil bank beside it (3 loads a metre for cable, 5 for pipe), and E there takes Dirt and Stone as at any heap. Its ends slope, so you can walk in and out. R with the Shovel on a dug metre fills it back in, from the spoil bank first and then your pack; it leaves a low ridge that settles in about 20 days, and then the trench is gone. The Hammer takes up a trench not yet dug.
 
 Dirt fills a Raised Bed (4 loads), tops up a worn garden bed (E with 2 loads gives back one crop's worth; Fertilizer does more), and is heaped back over a Root Cellar's roof (30 loads). The Trading Post sells it for about a dollar a load but buys none back.
+
+## 59. Digging a Pond
+
+Trigger: a dug pond first holds water (dug ponds, 2026-12-29; Claude's draft text).
+
+Any hole you dig can become a pond. With the Shovel, dig a hole at least 3 m across and half a metre deeper than the lowest point of its rim. Rain fills it, and the ground round it drains in, so it fills faster than the rain alone; a hole on a slope holds water only up to its low side. Dig it deeper or wider and it holds more; heap Dirt in and it holds less.
+
+A dug pond has no spring to feed it: in a hot, dry summer it drops and can dry right up. Its water is still water, Questionable at best and worse when it is low: boil it before you drink it. Aim at it with the Bucket or Canteen to fill them. No fish live in a dug pond yet.

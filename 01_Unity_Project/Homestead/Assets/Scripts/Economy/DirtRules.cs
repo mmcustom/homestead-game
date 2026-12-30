@@ -10,6 +10,33 @@ public static class DirtRules
     public const long DirtCents = 100;   // about a dollar a load at the Trading Post; it buys none back
     public const float DirtKg = 10f;
 
+    // --- Dirt that won't fit in the pack (playtest, 2026-12-29: dropped down in the hole, it stopped the Shovel as "something built") ---
+
+    public const float SpillAhead = 0.8f;   // on undug ground it goes just in front, as before
+    public const float SpillReach = 8f;     // otherwise on the nearest undug ground within this, a little back from the edge
+    const float SpillBack = 1.5f;           // clear of the Shovel's 1.4 m brush, so the heap doesn't stop the hole being dug wider
+
+    // Where Dirt the pack can't hold is heaped: just in front of the homesteader (facing yawDegrees, 0 = +z) if that ground isn't dug, else the nearest
+    // undug ground round them (null if there is none within SpillReach). dug(x, z): whether the ground there has been dug down.
+    public static (float x, float z)? SpillSpot(float px, float pz, float yawDegrees, Func<float, float, bool> dug)
+    {
+        double yaw = yawDegrees * Math.PI / 180.0;
+        float ax = px + (float)Math.Sin(yaw) * SpillAhead, az = pz + (float)Math.Cos(yaw) * SpillAhead;
+        if (!dug(ax, az))
+            return (ax, az);
+        for (float r = 1f; r <= SpillReach; r += 0.5f)
+            for (int k = 0; k < 16; k++)
+            {
+                double a = yaw + k * Math.PI / 8.0;
+                float dx = (float)Math.Sin(a), dz = (float)Math.Cos(a);
+                if (dug(px + dx * r, pz + dz * r))
+                    continue;
+                float back = Math.Min(r + SpillBack, SpillReach);
+                return dug(px + dx * back, pz + dz * back) ? (px + dx * r, pz + dz * r) : (px + dx * back, pz + dz * back);
+            }
+        return null;
+    }
+
     // What a dig has given by a progress (0 to 1), of a full dig's fullDirt Dirt and fullStone Stone.
     public static int DirtUpTo(float progress, int fullDirt) => UpTo(progress, fullDirt);
 

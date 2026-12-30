@@ -27,6 +27,17 @@ public static class MinimapTerrain
     static Terrain cachedTerrain;
     static int cachedSize;
 
+    // Bumped whenever the image must be built again (a dug pond appears, changes or goes; 2026-12-29), so a holder of the old image fetches a new one.
+    public static int Version { get; private set; }
+
+    public static void Invalidate()
+    {
+        if (cached != null)
+            Object.Destroy(cached);
+        cached = null;
+        Version++;
+    }
+
     // The image for this terrain, built on first use and shared by the minimap and World Map. A newly loaded World
     // has a new Terrain instance, so its image is rebuilt then.
     public static Texture2D Get(Terrain terrain, Vector2 worldMin, float worldSize, int size)
@@ -187,6 +198,11 @@ public static class MinimapTerrain
     // failing that, the water's bounding rectangle is painted so the minimap still shows where it is.
     static void StampWater(Color[] pixels, int size, WaterSource water, Vector2 worldMin, float metresPerPixel)
     {
+        // The Bass Hole is split off the property's water into a child at play time (2026-12-29): every child's water is painted too.
+        foreach (MeshCollider part in water.GetComponentsInChildren<MeshCollider>())
+            if (part.gameObject != water.gameObject && part.sharedMesh != null && part.sharedMesh.isReadable)
+                StampMesh(pixels, size, part.sharedMesh, part.transform, worldMin, metresPerPixel);
+
         Mesh mesh = null;
         var collider = water.GetComponent<MeshCollider>();
         if (collider != null && collider.sharedMesh != null && collider.sharedMesh.isReadable)
@@ -206,7 +222,11 @@ public static class MinimapTerrain
             return;
         }
 
-        Transform transform = water.transform;
+        StampMesh(pixels, size, mesh, water.transform, worldMin, metresPerPixel);
+    }
+
+    static void StampMesh(Color[] pixels, int size, Mesh mesh, Transform transform, Vector2 worldMin, float metresPerPixel)
+    {
         Vector3[] vertices = mesh.vertices;
         int[] triangles = mesh.triangles;
         var points = new Vector2[vertices.Length];

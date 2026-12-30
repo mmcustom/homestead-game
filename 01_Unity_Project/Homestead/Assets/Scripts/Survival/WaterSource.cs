@@ -66,9 +66,46 @@ public class WaterSource : MonoBehaviour, IInteractable
         zones = qualityZones ?? Array.Empty<QualityZone>();
     }
 
+    // --- Dug ponds (2026-12-29, docs/superpowers/specs/2026-12-29-dug-ponds-design.md) ---
+    // A dug pond carries its own WaterSource: still water (Questionable, then its pond's Low / Very Low shift), one zone named for the pond. It is not
+    // the property's water: everything that means "the creek, the spring and the Bass Hole" asks for Property, never FindAnyObjectByType.
+
+    public bool IsDug { get; private set; }
+
+    public void ConfigureDug(string pondName, Vector3 centre, float radius)
+    {
+        IsDug = true;
+        defaultQuality = WaterQuality.Questionable;
+        zones = new[] { new QualityZone { name = pondName, center = centre, radius = radius, quality = WaterQuality.Questionable } };
+    }
+
+    static WaterSource property;
+
+    // The property's one water surface (spring, creek, Bass Hole): the first enabled WaterSource that isn't a dug pond, found again once gone.
+    public static WaterSource Property
+    {
+        get
+        {
+            if (property != null && property.isActiveAndEnabled && !property.IsDug)
+                return property;
+            property = null;
+            foreach (WaterSource w in FindObjectsByType<WaterSource>(FindObjectsSortMode.None))
+            {
+                if (w.isActiveAndEnabled && !w.IsDug)
+                {
+                    property = w;
+                    break;
+                }
+            }
+            return property;
+        }
+    }
+
     // The quality zone a point is in (e.g. "Spring Hollow" or "Bass Hole pond"), or null for the default water.
     public string ZoneAt(Vector3 position)
     {
+        if (IsDug && zones.Length > 0)
+            return zones[0].name; // a dug pond's water is its pond's from anywhere on the bank (final review, 2026-12-29)
         string found = null;
         float best = float.MaxValue;
         foreach (QualityZone zone in zones)
@@ -85,6 +122,12 @@ public class WaterSource : MonoBehaviour, IInteractable
 
     public WaterQuality QualityAt(Vector3 position)
     {
+        if (IsDug && zones.Length > 0)
+        {
+            // Its pond's shift only: a dug pond is never the creek, so the creek's high water and floods don't reach it (final review, 2026-12-29).
+            WaterQuality still = zones[0].quality;
+            return (WaterQuality)Mathf.Min((int)still + PondManager.TiersWorse(zones[0].name), (int)WaterQuality.Unsafe);
+        }
         WaterQuality quality = defaultQuality;
         string found = null;
         float best = float.MaxValue;

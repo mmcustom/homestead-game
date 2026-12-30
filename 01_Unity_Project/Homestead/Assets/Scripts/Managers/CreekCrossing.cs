@@ -209,7 +209,7 @@ public class CreekCrossing : MonoBehaviour
         if (water == null && Time.unscaledTime >= nextWaterSearch)
         {
             nextWaterSearch = Time.unscaledTime + 1f;
-            water = FindAnyObjectByType<WaterSource>();
+            water = WaterSource.Property;
         }
         return water;
     }

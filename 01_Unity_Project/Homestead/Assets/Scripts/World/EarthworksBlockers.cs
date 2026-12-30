@@ -105,8 +105,15 @@ public static class EarthworksBlockers
         if (water < 0)
             return false;
         Physics.SyncTransforms();
-        // The water's surface lies below the bank: reach down for it too.
-        return Physics.CheckCapsule(at + Vector3.up * 1f, at + Vector3.down * 3f, radius, 1 << water, QueryTriggerInteraction.Collide);
+        // The water's surface lies below the bank: reach down for it too. A dug pond's own water never stops the Shovel (dug ponds, 2026-12-29: you
+        // dig a pond deeper or wider with water in it).
+        foreach (Collider c in Physics.OverlapCapsule(at + Vector3.up * 1f, at + Vector3.down * 3f, radius, 1 << water, QueryTriggerInteraction.Collide))
+        {
+            WaterSource source = c.GetComponentInParent<WaterSource>();
+            if (source == null || !source.IsDug)
+                return true;
+        }
+        return false;
     }
 
     // --- Trees: the terrain's tree instances, kept in 4 m cells and rebuilt when a tree is felled or grows back ---

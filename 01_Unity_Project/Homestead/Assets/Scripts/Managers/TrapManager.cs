@@ -248,13 +248,13 @@ public class TrapManager : MonoBehaviour, ISaveable
     // The pond zone a trap sits in (for the pond-level effect), or null for creek water.
     static string PondNameAt(Vector3 position)
     {
-        WaterSource source = FindAnyObjectByType<WaterSource>();
+        WaterSource source = WaterSource.Property;
         return source != null && FishingManager.WaterAt(source, position) == FishWater.Pond ? source.ZoneAt(position) : null;
     }
 
     static FishWater FishWaterAt(Vector3 position)
     {
-        WaterSource source = FindAnyObjectByType<WaterSource>();
+        WaterSource source = WaterSource.Property;
         return source != null ? FishingManager.WaterAt(source, position) : FishWater.Creek;
     }
 

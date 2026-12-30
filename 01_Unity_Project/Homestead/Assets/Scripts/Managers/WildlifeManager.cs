@@ -345,7 +345,7 @@ public class WildlifeManager : MonoBehaviour
     bool PondSurface(Vector3 near, out Vector3 surface)
     {
         surface = near;
-        WaterSource water = FindAnyObjectByType<WaterSource>();
+        WaterSource water = WaterSource.Property;
         if (water == null)
             return false;
 
