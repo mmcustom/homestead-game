@@ -506,14 +506,56 @@ public class AxeTool : MonoBehaviour
         blows = 0f;
         groundDirtDug++;
         bool stone = DirtRules.StoneWith(groundDirtDug, GroundStoneSeed);
-        Keep(inventory, wood, DirtRules.DirtId);
+        KeepDug(inventory, wood, DirtRules.DirtId);
         if (stone)
-            Keep(inventory, wood, WoodManager.StoneId);
+            KeepDug(inventory, wood, WoodManager.StoneId);
         ToolStatus.Flash(stone ? "Dug up a Dirt - and a Stone with it" : "Dug up a Dirt");
     }
 
     int groundDirtDug;              // the open-ground Dirt dug this session, for StoneWith
     const int GroundStoneSeed = 7919;
+
+    // What the Shovel digs up from open ground: into the pack, or, when it won't fit, onto a Dirt Heap on undug ground beside the hole (playtest,
+    // 2026-12-29: dropped at the homesteader's feet it lay down in the hole and stopped the Shovel as "something built"). Heaps within 2 m take it.
+    void KeepDug(InventoryManager inventory, WoodManager wood, string itemId)
+    {
+        ItemDefinition item = ItemDatabase.Get(itemId);
+        if (item != null && inventory.Player.SpaceFor(item) > 0)
+        {
+            inventory.AddToPlayer(itemId, 1);
+            return;
+        }
+        if (wood == null)
+            return;
+        Earthworks works = Earthworks.Instance;
+        Terrain ground = Terrain.activeTerrain;
+        Vector3 at = player.transform.position;
+        var spot = DirtRules.SpillSpot(at.x, at.z, player.transform.eulerAngles.y,
+            (x, z) => works != null && works.NearestPoint(new Vector3(x, 0f, z), out int px, out int pz) && works.ChangeAt(px, pz) < -0.01f);
+        if (!spot.HasValue || ground == null)
+        {
+            Keep(inventory, wood, itemId);
+            return;
+        }
+        var heapAt = new Vector3(spot.Value.x, 0f, spot.Value.z);
+        heapAt.y = ground.SampleHeight(heapAt) + ground.transform.position.y;
+        WoodPileState heap = null;
+        foreach (WoodPileState p in wood.Piles)
+            if (p.kind == PileKind.DirtHeap && (new Vector2(p.position.x - heapAt.x, p.position.z - heapAt.z)).magnitude <= 2f)
+            {
+                heap = p;
+                break;
+            }
+        if (heap == null)
+            heap = wood.PlaceByCrew(PileKind.DirtHeap, heapAt, player.transform.eulerAngles.y);
+        if (heap == null)
+        {
+            Keep(inventory, wood, itemId);
+            return;
+        }
+        heap.Add(itemId, 1);
+        wood.NotifyChanged(heap);
+    }
 
     // One of an item into the pack, or on the ground beside the homesteader when it won't fit.
     void Keep(InventoryManager inventory, WoodManager wood, string itemId)
