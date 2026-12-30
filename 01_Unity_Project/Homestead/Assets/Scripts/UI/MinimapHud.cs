@@ -57,11 +57,14 @@ public class MinimapHud : MonoBehaviour
 
     int imageVersion;
 
+    // The image was built again (a dug pond came, changed or went; 2026-12-29), or the one held was destroyed by that rebuild or never came:
+    // fetch it again. Holding a destroyed image hid the minimap for good on loading a save with dug ponds (Mike's playtest, 2026-12-29).
+    static bool ImageOutOfDate(int heldVersion, Texture2D image) => image == null || heldVersion != MinimapTerrain.Version;
+
     void LateUpdate()
     {
         MapManager map = MapManager.Instance;
-        // The image was built again (a dug pond came, changed or went; 2026-12-29): show the new one.
-        if (map != null && terrainImage != null && imageVersion != MinimapTerrain.Version)
+        if (map != null && ImageOutOfDate(imageVersion, terrainImage))
         {
             terrainImage = MinimapTerrain.Get(Terrain.activeTerrain, map.WorldMin, map.WorldSize, terrainImageSize);
             mapImage.texture = terrainImage;
