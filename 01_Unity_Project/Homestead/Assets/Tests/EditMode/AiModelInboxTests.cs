@@ -15,7 +15,8 @@ public class AiModelInboxTests
 {
     const string ArtDir = "Assets/Resources/Art/";
     static string Fixtures => Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "../../Art/AI_Models/_testfixtures"));
-    static string Scratch => Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "../../Art/AI_Models/_testscratch"));
+    // Outside OneDrive (2026-12-29): under Art/ OneDrive marked the job folders read-only and TearDown could not delete them, failing all 18 tests.
+    static string Scratch => Path.Combine(Path.GetTempPath(), "HomesteadAiTestScratch");
 
     [Serializable] class Check { public string name; public bool ok; public string detail; }
     [Serializable] class Result { public bool pass; public string id; public Check[] checks; public string backup; public string[] files; public string error; }
@@ -41,6 +42,15 @@ public class AiModelInboxTests
 
     static Check CheckNamed(Result r, string name) => r.checks.First(c => c.name == name);
 
+    // OneDrive marks the folders it syncs read-only, and Directory.Delete refuses those (2026-12-29): clear the flags first.
+    static void ForceDelete(string dir)
+    {
+        foreach (string p in Directory.GetFileSystemEntries(dir, "*", SearchOption.AllDirectories))
+            File.SetAttributes(p, FileAttributes.Normal);
+        File.SetAttributes(dir, FileAttributes.Directory);
+        Directory.Delete(dir, true);
+    }
+
     [TearDown]
     public void TearDown()
     {
@@ -49,12 +59,12 @@ public class AiModelInboxTests
             foreach (string p in new[] { ArtDir + id + ".prefab", ArtDir + id + "_previous.prefab", ArtDir + "AI/" + id })
                 AssetDatabase.DeleteAsset(p);
             string outside = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "../../Art/AI_Models/" + id));
-            if (Directory.Exists(outside)) Directory.Delete(outside, true);
+            if (Directory.Exists(outside)) ForceDelete(outside);
         }
-        if (Directory.Exists(Scratch)) Directory.Delete(Scratch, true);
+        if (Directory.Exists(Scratch)) ForceDelete(Scratch);
         string backups = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "../../Art/AI_Models/_backups"));
         if (Directory.Exists(backups))
-            foreach (string d in Directory.GetDirectories(backups, "*_aitest*")) Directory.Delete(d, true);
+            foreach (string d in Directory.GetDirectories(backups, "*_aitest*")) ForceDelete(d);
         if (AssetDatabase.IsValidFolder(ArtDir + "AI") && !Directory.EnumerateFileSystemEntries(ArtDir + "AI").Any())
             AssetDatabase.DeleteAsset(ArtDir + "AI");
         Find("ArtSwap").GetMethod("ResetCache").Invoke(null, null);
@@ -110,7 +120,7 @@ public class AiModelInboxTests
             Assert.IsFalse(CheckNamed(r, "supported_id").ok);
             Assert.IsNull(AssetDatabase.LoadAssetAtPath<GameObject>(ArtDir + "tool_aitest.prefab"));
         }
-        finally { Directory.Delete(dst, true); }
+        finally { ForceDelete(dst); }
     }
 
     [Test]
@@ -247,7 +257,7 @@ public class AiModelInboxTests
                     // OneDrive folders can be read-only; clear that before deleting the test's own folders
                     foreach (string f in Directory.GetFileSystemEntries(d, "*", SearchOption.AllDirectories).Append(d))
                         File.SetAttributes(f, File.GetAttributes(f) & ~FileAttributes.ReadOnly);
-                    Directory.Delete(d, true);
+                    ForceDelete(d);
                 }
         }
     }
