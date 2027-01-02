@@ -37,15 +37,34 @@ public class BassHoleSurface : MonoBehaviour
         instance = go.AddComponent<BassHoleSurface>();
     }
 
+    WaterSource tried;          // the property water last split (or failed to split), so a failure isn't retried every frame
+
+    void OnDestroy() => Release();
+
+    // The two meshes are made here, so destroyed here (loose ends, 2027-01-01: they leaked on every world reload).
+    void Release()
+    {
+        if (pondMesh != null) Destroy(pondMesh);
+        if (restMesh != null) Destroy(restMesh);
+        pondMesh = null; restMesh = null; pondCollider = null;
+        water = null;
+        shownOffset = float.NaN;
+    }
+
     void Update()
     {
         WaterSource property = WaterSource.Property;
-        if (property != water)
+        if (property != tried)
         {
-            water = property;
-            shownOffset = float.NaN;
-            if (water != null && !Split(water))
-                water = null;
+            Release();
+            tried = property;
+            if (property != null)
+            {
+                if (Split(property))
+                    water = property;
+                else
+                    Debug.LogWarning("[BassHoleSurface] The Bass Hole can't rise or fall this session: the property water has no readable collider mesh, renderer or \"Bass Hole pond\" zone.");
+            }
         }
         if (water == null || pondMesh == null || Time.unscaledTime < nextCheck)
             return;
@@ -106,8 +125,10 @@ public class BassHoleSurface : MonoBehaviour
         if (pondTris.Count == 0)
             return false;
 
-        pondMesh = Part(verts, pondTris, "Bass Hole water", out Vector3[] pondVerts);
-        restMesh = Part(verts, restTris, "Creek and spring water", out Vector3[] restVerts);
+        var flow = new List<Vector4>();
+        original.GetUVs(1, flow);
+        pondMesh = Part(verts, flow, pondTris, "Bass Hole water", out Vector3[] pondVerts);
+        restMesh = Part(verts, flow, restTris, "Creek and spring water", out Vector3[] restVerts);
         baseVertices = pondVerts;
         Distances(pondMesh, pondVerts, restVerts);
 
@@ -120,10 +141,13 @@ public class BassHoleSurface : MonoBehaviour
     }
 
     // A mesh of some of the original's triangles, with only the vertices they use.
-    static Mesh Part(Vector3[] verts, List<int> tris, string name, out Vector3[] used)
+    // The flow in UV1 (the water shader's ripples) goes with each vertex (loose ends, 2027-01-01: it was dropped, so the split water sat still).
+    static Mesh Part(Vector3[] verts, List<Vector4> flow, List<int> tris, string name, out Vector3[] used)
     {
+        bool hasFlow = flow != null && flow.Count == verts.Length;
         var map = new Dictionary<int, int>();
         var list = new List<Vector3>();
+        var partFlow = new List<Vector4>();
         var remapped = new int[tris.Count];
         for (int i = 0; i < tris.Count; i++)
         {
@@ -132,6 +156,7 @@ public class BassHoleSurface : MonoBehaviour
                 v = list.Count;
                 map[tris[i]] = v;
                 list.Add(verts[tris[i]]);
+                if (hasFlow) partFlow.Add(flow[tris[i]]);
             }
             remapped[i] = v;
         }
@@ -140,6 +165,7 @@ public class BassHoleSurface : MonoBehaviour
         if (used.Length > 65535)
             mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
         mesh.vertices = used;
+        if (hasFlow) mesh.SetUVs(1, partFlow);
         mesh.triangles = remapped;
         mesh.RecalculateNormals();
         mesh.RecalculateBounds();

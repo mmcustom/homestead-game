@@ -160,6 +160,11 @@ public class TrapSetter : MonoBehaviour
                 reason = "No fish live in a dug pond yet."; // dug ponds, 2026-12-29 (Claude's call)
                 return false;
             }
+            if (CreekSurface.IsFloodwater(surface, point)) // loose ends, 2027-01-01: floodwater over the bank is no place for a trap
+            {
+                reason = "That's floodwater over the bank — set it in the creek itself";
+                return false;
+            }
             if (water == null || FishingManager.WaterAt(water, point) == FishWater.None)
             {
                 reason = water == null ? $"{name} — aim at water close by" : "Too shallow for fish here";

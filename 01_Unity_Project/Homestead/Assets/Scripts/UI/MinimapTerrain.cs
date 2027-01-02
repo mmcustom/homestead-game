@@ -199,9 +199,16 @@ public static class MinimapTerrain
     static void StampWater(Color[] pixels, int size, WaterSource water, Vector2 worldMin, float metresPerPixel)
     {
         // The Bass Hole is split off the property's water into a child at play time (2026-12-29): every child's water is painted too.
+        // The creek's flood sheet is painted at its calm width, so a map drawn mid-flood doesn't keep the flood (loose ends, 2027-01-01).
         foreach (MeshCollider part in water.GetComponentsInChildren<MeshCollider>())
-            if (part.gameObject != water.gameObject && part.sharedMesh != null && part.sharedMesh.isReadable)
-                StampMesh(pixels, size, part.sharedMesh, part.transform, worldMin, metresPerPixel);
+        {
+            if (part.gameObject == water.gameObject)
+                continue;
+            Mesh calm = CreekSurface.MapMeshFor(part);
+            Mesh shape = calm != null ? calm : part.sharedMesh;
+            if (shape != null && shape.isReadable)
+                StampMesh(pixels, size, shape, part.transform, worldMin, metresPerPixel);
+        }
 
         Mesh mesh = null;
         var collider = water.GetComponent<MeshCollider>();
