@@ -329,6 +329,8 @@ public class StreamManager : MonoBehaviour, ISaveable
             wasAway = false;
             if (awayPeak > StreamState.Normal || awaySwept > 0)
                 summaryAt = Time.unscaledTime + wakeSummaryDelaySeconds;
+            else if (summaryAt < 0f)
+                ClearAway(); // loose ends, 2027-01-01: a rise with no new state (the creek was already high) left its height for the next summary
         }
 
         if (summaryAt >= 0f && Time.unscaledTime >= summaryAt)

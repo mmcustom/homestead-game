@@ -99,5 +99,33 @@ public static class CreekRules
         return (vertices, triangles);
     }
 
+    // Floodwater: the creek's water out past where it reaches when calm (loose ends, 2027-01-01). A Fish Trap can't be set in it.
+    public static bool IsFloodwater(float distanceFromLine, float channelHalf) => distanceFromLine > HalfWidth(channelHalf, 0f);
+
+    // The flow the water shader carries its ripples on, one per Sheet vertex in the same order: downstream along the creek's line, gathering pace
+    // over the first metres below the spring (as the built creek did), quicker as the creek rises, and slower out over the banks than mid-channel.
+    public const float FlowSpeed = 0.5f, FlowNearSpring = 4f, FlowAtFullFlood = 2.5f, FlowAtBankEdge = 0.4f;
+    public static System.Collections.Generic.List<(float dx, float dz, float speed)> Flow(
+        System.Collections.Generic.IList<(float x, float z)> path, System.Collections.Generic.IList<float> fromSpring,
+        System.Collections.Generic.IList<float> rises, int across)
+    {
+        var flow = new System.Collections.Generic.List<(float dx, float dz, float speed)>();
+        across = Math.Max(2, across);
+        for (int i = 0; i < path.Count; i++)
+        {
+            var (sx, sz) = Side(path, i);
+            float dx = sz, dz = -sx;  // Side turns the downstream direction a quarter left; this turns it back
+            float gather = 0.3f + 0.7f * Clamp01(fromSpring[i] / FlowNearSpring);
+            float flood = 1f + (FlowAtFullFlood - 1f) * Clamp01(rises[i] / FloodRise);
+            for (int j = 0; j < across; j++)
+            {
+                float t = Math.Abs(-1f + 2f * j / (across - 1));
+                float bank = 1f - (1f - FlowAtBankEdge) * t;
+                flow.Add((dx, dz, FlowSpeed * gather * flood * bank));
+            }
+        }
+        return flow;
+    }
+
     static float Clamp01(float v) => v < 0f ? 0f : v > 1f ? 1f : v;
 }

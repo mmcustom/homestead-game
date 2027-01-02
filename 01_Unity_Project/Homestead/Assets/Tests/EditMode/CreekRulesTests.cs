@@ -99,4 +99,30 @@ public class CreekRulesTests
         Assert.That(CreekRules.RiseText(0.82f), Is.EqualTo(" It rose about 0.8 m."));
         Assert.That(CreekRules.RiseText(0.02f), Is.EqualTo(""));
     }
+
+    // Loose ends (2027-01-01): a Fish Trap can't go in the floodwater past the calm creek's reach.
+    [Test]
+    public void FloodwaterIsPastTheCalmReach()
+    {
+        Assert.That(CreekRules.IsFloodwater(1.5f, 1f), Is.False);   // calm reach 1.6 m
+        Assert.That(CreekRules.IsFloodwater(1.7f, 1f), Is.True);
+        Assert.That(CreekRules.IsFloodwater(5f, 1f), Is.True);
+    }
+
+    // Loose ends (2027-01-01): the ripples run downstream, gather pace below the spring, speed up in a flood, and slow over the banks.
+    [Test]
+    public void FlowRunsDownstreamAndQuickensInAFlood()
+    {
+        var path = new[] { (0f, 0f), (0f, 10f), (0f, 20f) };
+        var fromSpring = new[] { 0f, 10f, 20f };
+        var flow = CreekRules.Flow(path, fromSpring, new[] { 0f, 0f, 0f }, 3);
+        Assert.That(flow.Count, Is.EqualTo(9));
+        Assert.That(flow[4].dx, Is.EqualTo(0f).Within(0.0001f));
+        Assert.That(flow[4].dz, Is.EqualTo(1f).Within(0.0001f));                                    // downstream is +z here
+        Assert.That(flow[4].speed, Is.EqualTo(CreekRules.FlowSpeed).Within(0.0001f));              // mid-channel, calm
+        Assert.That(flow[1].speed, Is.LessThan(flow[4].speed));                                      // just below the spring
+        Assert.That(flow[3].speed, Is.LessThan(flow[4].speed));                                      // over the bank
+        var flood = CreekRules.Flow(path, fromSpring, new[] { 0f, 1f, 1f }, 3);
+        Assert.That(flood[4].speed, Is.EqualTo(CreekRules.FlowSpeed * CreekRules.FlowAtFullFlood).Within(0.0001f));
+    }
 }

@@ -20,8 +20,13 @@ public class CreekSurface : MonoBehaviour
     const float PondZoneFallback = 32f;
 
     WaterSource water;
-    Mesh sheet;
+    WaterSource tried;                  // the property water last split (or failed to split), so a failure isn't retried every frame
+    WaterSource waitingFor;             // the property water being set up for, and since when
+    float waitingSince;
+    const float WaitForSplit = 5f;
+    Mesh sheet, calmSheet, springMesh;  // made here, so destroyed here (loose ends, 2027-01-01: they leaked on every world reload)
     MeshCollider sheetCollider;
+    GameObject sheetObject;
     readonly List<(float x, float z)> path = new List<(float x, float z)>();
     readonly List<float> halfs = new List<float>();
     readonly List<float> heights = new List<float>();
@@ -47,16 +52,46 @@ public class CreekSurface : MonoBehaviour
         Instance = go.AddComponent<CreekSurface>();
     }
 
+    void OnDestroy() => Release();
+
+    // Drops everything made for the last property water: the three meshes, and the sheet's object if it outlived its parent.
+    void Release()
+    {
+        if (sheetObject != null) Destroy(sheetObject);
+        if (sheet != null) Destroy(sheet);
+        if (calmSheet != null) Destroy(calmSheet);
+        if (springMesh != null) Destroy(springMesh);
+        sheetObject = null; sheet = null; calmSheet = null; springMesh = null; sheetCollider = null;
+        water = null;
+        shownRise = float.NaN;
+    }
+
     void Update()
     {
         WaterSource property = WaterSource.Property;
-        if (property != water)
+        if (property != tried)
         {
-            water = null;
-            sheet = null;
-            shownRise = float.NaN;
-            if (property != null && Split(property))
+            if (property != waitingFor)
+            {
+                Release();
+                waitingFor = property;
+                waitingSince = Time.unscaledTime;
+            }
+            if (property == null)
+                tried = null;
+            else if (Split(property, out string why))
+            {
+                tried = property;
                 water = property;
+                calmSheet = new Mesh { name = "Creek water (calm, for the map)", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+                Fill(calmSheet, 0f);
+            }
+            // BassHoleSurface makes "Creek Water" on its own first frame with the new water: wait for it a while before giving up.
+            else if (property.transform.Find("Creek Water") != null || Time.unscaledTime - waitingSince > WaitForSplit)
+            {
+                tried = property;
+                Debug.LogWarning($"[CreekSurface] The creek can't rise or flood this session: {why}. It stays at its calm level.");
+            }
             nextCheck = 0f;
         }
         if (water == null || sheet == null || Time.unscaledTime < nextCheck)
@@ -73,6 +108,33 @@ public class CreekSurface : MonoBehaviour
     void Build(float rise)
     {
         shownRise = rise;
+        Fill(sheet, rise);
+        sheetCollider.sharedMesh = null;
+        sheetCollider.sharedMesh = sheet;
+    }
+
+    // The map paints the creek at its calm width, whatever it is doing when the map is drawn (loose ends, 2027-01-01).
+    public static Mesh MapMeshFor(MeshCollider part) =>
+        Instance != null && Instance.sheetCollider != null && part == Instance.sheetCollider ? Instance.calmSheet : null;
+
+    // True for the flood sheet's water that lies out over the banks, past where the calm creek reaches: floodwater, not the creek proper.
+    public static bool IsFloodwater(Collider surface, Vector3 point)
+    {
+        CreekSurface s = Instance;
+        if (s == null || s.sheetCollider == null || surface != s.sheetCollider || s.path.Count == 0)
+            return false;
+        int nearest = 0;
+        float best = float.MaxValue;
+        for (int i = 0; i < s.path.Count; i++)
+        {
+            float dx = s.path[i].x - point.x, dz = s.path[i].z - point.z, d = dx * dx + dz * dz;
+            if (d < best) { best = d; nearest = i; }
+        }
+        return CreekRules.IsFloodwater(Mathf.Sqrt(best), s.halfs[nearest]);
+    }
+
+    void Fill(Mesh target, float rise)
+    {
         var rises = new List<float>(path.Count);
         var reach = new List<(float plus, float minus)>(path.Count);
         Terrain terrain = Terrain.activeTerrain;
@@ -96,23 +158,35 @@ public class CreekSurface : MonoBehaviour
         var local = new Vector3[vertices.Count];
         for (int i = 0; i < local.Length; i++)
             local[i] = t.InverseTransformPoint(new Vector3(vertices[i].x, vertices[i].y, vertices[i].z));
-        sheet.Clear();
-        sheet.vertices = local;
-        sheet.triangles = triangles.ToArray();
-        sheet.RecalculateNormals();
-        sheet.RecalculateBounds();
-        sheetCollider.sharedMesh = null;
-        sheetCollider.sharedMesh = sheet;
+        // The water shader's ripples ride the flow in UV1 (direction on the ground, speed): downstream, quicker as it rises (loose ends, 2027-01-01).
+        var flows = CreekRules.Flow(path, fromSpring, rises, Across);
+        var flow = new List<Vector4>(flows.Count);
+        foreach (var f in flows)
+        {
+            Vector3 d = t.InverseTransformDirection(new Vector3(f.dx, 0f, f.dz));
+            flow.Add(new Vector4(d.x, d.z, f.speed, 0f));
+        }
+        target.Clear();
+        target.vertices = local;
+        target.SetUVs(1, flow);
+        target.triangles = triangles.ToArray();
+        target.RecalculateNormals();
+        target.RecalculateBounds();
     }
 
     // The spring pool stays on "Creek Water"; the creek strip's heights are read off it at each point of the creek's line, then it is dropped.
-    bool Split(WaterSource source)
+    bool Split(WaterSource source, out string why)
     {
         Transform creek = source.transform.Find("Creek Water");
         var filter = creek != null ? creek.GetComponent<MeshFilter>() : null;
         var renderer = creek != null ? creek.GetComponent<MeshRenderer>() : null;
         Mesh rest = filter != null ? filter.sharedMesh : null;
-        if (rest == null || !rest.isReadable || renderer == null)
+        why = creek == null ? "no \"Creek Water\" under the property water (BassHoleSurface hasn't split it)"
+            : renderer == null ? "\"Creek Water\" has no renderer"
+            : rest == null ? "\"Creek Water\" has no mesh"
+            : !rest.isReadable ? "\"Creek Water\"'s mesh isn't readable"
+            : null;
+        if (why != null)
             return false;
         Vector2 spring = CreekFlow.PathPoint(0);
         Vector2 pondCentre = PondCentre;
@@ -140,7 +214,10 @@ public class CreekSurface : MonoBehaviour
                     creekPoints.Add(t.TransformPoint(verts[tris[i + k]]));
         }
         if (creekPoints.Count == 0)
+        {
+            why = "\"Creek Water\" holds only the spring pool, no creek strip";
             return false;
+        }
 
         // The creek's line, as the builder drew its strip: from 4 m below the spring to the Bass Hole's zone edge.
         path.Clear(); halfs.Clear(); heights.Clear(); fromSpring.Clear(); toPond.Clear();
@@ -162,14 +239,22 @@ public class CreekSurface : MonoBehaviour
             fromSpring.Add(along);
         }
         if (path.Count < 2)
+        {
+            why = $"the creek's line has {path.Count} point(s) between the spring and the Bass Hole";
             return false;
+        }
         for (int i = 0; i < path.Count; i++)
             toPond.Add(along - fromSpring[i]);
 
         // The spring pool keeps "Creek Water" (and the parent's collider); the sheet is new.
-        var springMesh = new Mesh { name = "Spring water" };
+        springMesh = new Mesh { name = "Spring water" };
         var map = new Dictionary<int, int>();
         var springVerts = new List<Vector3>();
+        // The spring's outflow for the ripples (UV1) goes with it; it was dropped before (loose ends, 2027-01-01).
+        var sourceFlow = new List<Vector4>();
+        rest.GetUVs(1, sourceFlow);
+        bool hasFlow = sourceFlow.Count == verts.Length;
+        var springFlow = new List<Vector4>();
         var springIdx = new int[springTris.Count];
         for (int i = 0; i < springTris.Count; i++)
         {
@@ -178,10 +263,12 @@ public class CreekSurface : MonoBehaviour
                 v = springVerts.Count;
                 map[springTris[i]] = v;
                 springVerts.Add(verts[springTris[i]]);
+                if (hasFlow) springFlow.Add(sourceFlow[springTris[i]]);
             }
             springIdx[i] = v;
         }
         springMesh.SetVertices(springVerts);
+        if (hasFlow) springMesh.SetUVs(1, springFlow);
         springMesh.triangles = springIdx;
         springMesh.RecalculateNormals();
         springMesh.RecalculateBounds();
@@ -193,7 +280,7 @@ public class CreekSurface : MonoBehaviour
             parentCollider.sharedMesh = springMesh;
         }
 
-        var go = new GameObject("Creek Flood Water");
+        var go = sheetObject = new GameObject("Creek Flood Water");
         go.transform.SetParent(source.transform, false);
         go.layer = source.gameObject.layer;
         sheet = new Mesh { name = "Creek water", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };

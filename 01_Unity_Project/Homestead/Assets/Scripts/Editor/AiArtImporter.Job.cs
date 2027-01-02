@@ -86,8 +86,35 @@ public static partial class AiArtImporter
     public static string ImportJob(string jobDir, bool skipBackup)
     {
         var res = new JobResult();
-        int errors = 0;
-        Application.LogCallback onLog = (msg, st, type) => { if (type == LogType.Error || type == LogType.Exception) errors++; };
+        int errors = 0, metaErrors = 0;
+        Application.LogCallback onLog = (msg, st, type) =>
+        {
+            if (type != LogType.Error && type != LogType.Exception)
+                return;
+            errors++;
+            if (IsMetaWriteError(msg))
+                metaErrors++;
+        };
+        // The project sits in OneDrive, which holds a folder it is syncing for a moment, so Unity can fail to write a new file's .meta
+        // ("Cannot open file '....meta' for write"). A step that hit that is waited on and run again; only a failure that lasts counts (2027-01-01).
+        bool WithMetaRetry(Action step)
+        {
+            for (int attempt = 0; attempt < MetaRetries; attempt++)
+            {
+                int metaBefore = metaErrors;
+                step();
+                int hit = metaErrors - metaBefore;
+                if (hit == 0)
+                    return true;
+                if (attempt + 1 < MetaRetries)
+                {
+                    errors -= hit;            // any other error this try logged still counts; the meta ones are tried again
+                    metaErrors = metaBefore;
+                    System.Threading.Thread.Sleep(MetaRetryWaitMs);
+                }
+            }
+            return false;
+        }
         Application.logMessageReceived += onLog;
         string id = "", prefabPath = "", previous = "", stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss_fff");
         bool saved = false, hadOld = false, backedUp = false;
@@ -138,14 +165,18 @@ public static partial class AiArtImporter
                     res.files.Add(dir + n);
                 }
             }
-            AssetDatabase.Refresh();
-            var bc = JobTexture(dir + id + "_basecolor.png", t => { t.sRGBTexture = true; });
-            var nm = JobTexture(dir + id + "_normal.png", t => { t.textureType = TextureImporterType.NormalMap; });
-            var mk = JobTexture(dir + id + "_mask.png", t => { t.sRGBTexture = false; t.alphaSource = TextureImporterAlphaSource.FromInput; });
-            var mi = (ModelImporter)AssetImporter.GetAtPath(dir + fbxName);
-            mi.importAnimation = false; mi.animationType = ModelImporterAnimationType.None; mi.importCameras = false; mi.importLights = false;
-            mi.materialImportMode = ModelImporterMaterialImportMode.None;
-            mi.SaveAndReimport();
+            WithMetaRetry(AssetDatabase.Refresh);
+            Texture2D bc = null, nm = null, mk = null;
+            WithMetaRetry(() => bc = JobTexture(dir + id + "_basecolor.png", t => { t.sRGBTexture = true; }));
+            WithMetaRetry(() => nm = JobTexture(dir + id + "_normal.png", t => { t.textureType = TextureImporterType.NormalMap; }));
+            WithMetaRetry(() => mk = JobTexture(dir + id + "_mask.png", t => { t.sRGBTexture = false; t.alphaSource = TextureImporterAlphaSource.FromInput; }));
+            WithMetaRetry(() =>
+            {
+                var mi = (ModelImporter)AssetImporter.GetAtPath(dir + fbxName);
+                mi.importAnimation = false; mi.animationType = ModelImporterAnimationType.None; mi.importCameras = false; mi.importLights = false;
+                mi.materialImportMode = ModelImporterMaterialImportMode.None;
+                mi.SaveAndReimport();
+            });
 
             // 2. one HDRP/Lit material, from the axe's as Import() does
             var mat = new Material(AssetDatabase.LoadAssetAtPath<Material>(ArtDir + "tool_axe_wood.mat"));
@@ -340,6 +371,12 @@ public static partial class AiArtImporter
             MoveOutOfAssets(prefabPath, id + "_failed", stamp);
         ArtSwap.ResetCache();
     }
+
+    const int MetaRetries = 8, MetaRetryWaitMs = 250;
+
+    // Unity's two messages when it can't write a .meta file (OneDrive holding the folder).
+    public static bool IsMetaWriteError(string message) =>
+        message != null && ((message.Contains(".meta'") && message.Contains("for write")) || message.StartsWith("Failed to write meta file"));
 
     static Texture2D JobTexture(string path, Action<TextureImporter> set)
     {
