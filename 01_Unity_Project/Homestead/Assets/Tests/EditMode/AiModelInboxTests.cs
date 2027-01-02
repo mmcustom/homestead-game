@@ -70,6 +70,19 @@ public class AiModelInboxTests
         Find("ArtSwap").GetMethod("ResetCache").Invoke(null, null);
     }
 
+    // 2027-01-01: OneDrive holding a folder makes Unity fail to write a new .meta; the import waits and tries that step again instead of failing.
+    [Test]
+    public void MetaWriteErrorsAreRecognised()
+    {
+        var m = Find("AiArtImporter").GetMethod("IsMetaWriteError", BindingFlags.Public | BindingFlags.Static);
+        bool Is(string s) => (bool)m.Invoke(null, new object[] { s });
+        Assert.IsTrue(Is("Cannot open file 'Assets/Resources/Art/AI/prop_aitest/20270101_142255_999/prop_aitest_normal.png.meta' for write."));
+        Assert.IsTrue(Is("Failed to write meta file 'Assets/Resources/Art/AI/prop_aitest/x/prop_aitest_normal.png.meta'"));
+        Assert.IsFalse(Is("Cannot open file 'Assets/Resources/Art/prop_aitest.prefab' for write."));
+        Assert.IsFalse(Is("NullReferenceException: Object reference not set"));
+        Assert.IsFalse(Is(null));
+    }
+
     [Test]
     public void ImportJob_NewId_CreatesPrefab()
     {
